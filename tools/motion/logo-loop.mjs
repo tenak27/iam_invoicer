@@ -66,13 +66,13 @@ function loopSvg({ color }, img) {
     <clipPath id="card"><rect width="${S}" height="${S}" rx="72"/></clipPath>
     ${img.round ? `<clipPath id="disc"><circle cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" r="${r.toFixed(1)}"/></clipPath>` : ''}
     <style>
-      .float { animation: fl 4.6s ease-in-out infinite; transform-origin: ${S / 2}px ${S / 2}px; }
+      .float { animation: fl 4.8s ease-in-out infinite; transform-origin: ${S / 2}px ${S / 2}px; }
       @keyframes fl { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-11px) scale(1.03); } }
-      .ring { animation: spin 3.4s linear infinite; transform-origin: ${S / 2}px ${S / 2}px; }
+      .ring { animation: spin 4.8s linear infinite; transform-origin: ${S / 2}px ${S / 2}px; }
       @keyframes spin { to { transform: rotate(360deg); } }
-      .ring2 { animation: spin2 5.2s linear infinite; transform-origin: ${S / 2}px ${S / 2}px; opacity: .5; }
+      .ring2 { animation: spin2 4.8s linear infinite; transform-origin: ${S / 2}px ${S / 2}px; opacity: .5; }
       @keyframes spin2 { to { transform: rotate(-360deg); } }
-      .shine { animation: sw 4.6s ease-in-out infinite; }
+      .shine { animation: sw 4.8s ease-in-out infinite; }
       @keyframes sw { 0%,8% { transform: translateX(-320px) skewX(-16deg); opacity: 0; } 34% { opacity: .85; } 56%,100% { transform: translateX(760px) skewX(-16deg); opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { .float,.ring,.ring2,.shine { animation: none; } .shine { opacity: 0; } }
     </style>
