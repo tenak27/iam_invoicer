@@ -5,7 +5,7 @@
 //    de la société, pour la consulter de l'extérieur.
 
 import { useEffect, useState } from 'react'
-import { ArrowsClockwise, CloudArrowUp, CloudCheck, CloudSlash, Copy, DesktopTower, WifiHigh } from '@phosphor-icons/react'
+import { ArrowsClockwise, CloudArrowUp, CloudCheck, CloudSlash, Copy, DesktopTower, WarningCircle, WifiHigh } from '@phosphor-icons/react'
 import { formatDate } from '@shared/format'
 import { run, unwrap } from '../api'
 import { Field, Loading, notify } from './ui'
@@ -15,14 +15,14 @@ const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')
 
 export function EnterpriseCard() {
   const [info, setInfo] = useState<EnterpriseInfo | null>(null)
-  const [form, setForm] = useState({ port: '8080', cloudUrl: '', cloudKey: '', cloudMinutes: '15' })
+  const [form, setForm] = useState({ port: '8080', localOnly: false, cloudUrl: '', cloudKey: '', cloudMinutes: '15' })
   const [busy, setBusy] = useState(false)
 
   const load = async (fill = false) => {
     const r = await window.erp.enterprise!.get()
     if (!r.ok) return
     setInfo(r.data)
-    if (fill) setForm({ port: String(r.data.port ?? 8080), cloudUrl: r.data.cloudUrl ?? '', cloudKey: '', cloudMinutes: String(r.data.cloudMinutes ?? 15) })
+    if (fill) setForm({ port: String(r.data.port ?? 8080), localOnly: !!r.data.localOnly, cloudUrl: r.data.cloudUrl ?? '', cloudKey: '', cloudMinutes: String(r.data.cloudMinutes ?? 15) })
   }
   useEffect(() => {
     void load(true)
@@ -48,28 +48,43 @@ export function EnterpriseCard() {
       <div className="card ent-card">
         <div className="row space-between wrap gap">
           <h3><DesktopTower size={22} aria-hidden="true" /> Serveur de l'entreprise</h3>
-          <span className={`badge ${info.listening ? 'badge-valide' : 'badge-brouillon'}`}>{info.listening ? 'En service sur le réseau' : 'Arrêté'}</span>
+          <span className={`badge ${info.listening ? 'badge-valide' : 'badge-brouillon'}`}>{info.listening ? (info.localOnly ? 'En service sur ce poste' : 'En service sur le réseau') : 'Arrêté'}</span>
         </div>
         <p className="muted">Ce poste partage sa base sur le réseau de l'entreprise : les autres ordinateurs, tablettes et téléphones s'y connectent, sans rien installer d'autre. Laissez l'application ouverte sur ce poste pendant les heures de travail.</p>
+        <fieldset className="ent-scope">
+          <legend className="field-label">Accessible depuis</legend>
+          <label className="inline check"><input type="radio" name="ent-scope" checked={!form.localOnly} onChange={() => setForm({ ...form, localOnly: false })} /> Le réseau de l'entreprise</label>
+          <label className="inline check"><input type="radio" name="ent-scope" checked={form.localOnly} onChange={() => setForm({ ...form, localOnly: true })} /> Seulement cet ordinateur</label>
+        </fieldset>
+        {form.localOnly
+          ? <p className="muted small">Seul ce poste peut ouvrir l'application à cette adresse (navigateur, outil installé sur ce poste) : les autres appareils ne peuvent pas s'y connecter.</p>
+          : (
+            <div className="info-box warn-box" role="note">
+              <WarningCircle size={18} aria-hidden="true" />
+              <span><strong>Partage sans chiffrement.</strong> Sur le réseau, les échanges avec ce poste passent en http, sans chiffrement : toute personne connectée au même réseau peut atteindre la page de connexion et lire ce qui circule. Partagez seulement sur le réseau de confiance de l'entreprise, jamais sur un Wi-Fi public ou ouvert aux visiteurs, et donnez à chaque compte un mot de passe solide.</span>
+            </div>
+          )}
         {info.error && <p className="error-text" role="alert">{info.error}</p>}
         {info.listening && (
           <div className="ent-addresses">
             {(info.addresses ?? []).length === 0 ? <p className="muted">Aucune adresse réseau détectée : branchez ce poste au réseau ou au Wi-Fi de l'entreprise.</p> : info.addresses!.map((a) => (
               <button key={a} type="button" className="ent-address" onClick={() => copy(a)} title="Copier l'adresse"><WifiHigh size={20} aria-hidden="true" /><code>{a}</code><Copy size={18} aria-hidden="true" /></button>
             ))}
-            <ol className="muted small">
-              <li><strong>Sur un autre ordinateur</strong> : ouvrez IAM INVOICER, choisissez « Serveur en ligne ou de l'entreprise » et saisissez cette adresse.</li>
-              <li><strong>Sur un téléphone ou dans un navigateur</strong> : saisissez la même adresse, sur le même réseau.</li>
-              <li>Au premier démarrage, autorisez IAM INVOICER dans le pare-feu de Windows s'il le demande.</li>
-            </ol>
+            {!info.localOnly && (
+              <ol className="muted small">
+                <li><strong>Sur un autre ordinateur</strong> : ouvrez IAM INVOICER, choisissez « Serveur en ligne ou de l'entreprise » et saisissez cette adresse.</li>
+                <li><strong>Sur un téléphone ou dans un navigateur</strong> : saisissez la même adresse, sur le même réseau.</li>
+                <li>Au premier démarrage, autorisez IAM INVOICER dans le pare-feu de Windows s'il le demande.</li>
+              </ol>
+            )}
           </div>
         )}
         <div className="row gap wrap ent-actions">
           <Field label="Port"><input inputMode="numeric" value={form.port} onChange={(e) => setForm({ ...form, port: e.target.value })} style={{ width: 110 }} /></Field>
           {info.serve
             ? <button className="btn" disabled={busy} onClick={() => save({ serve: false }, 'Serveur arrêté : les autres postes ne peuvent plus se connecter.')}>Arrêter le partage</button>
-            : <button className="btn btn-primary" disabled={busy} onClick={() => save({ serve: true, port: Number(form.port) }, 'Serveur démarré.')}>Partager sur le réseau</button>}
-          {info.serve && <button className="btn" disabled={busy} onClick={() => save({ serve: true, port: Number(form.port) }, 'Port enregistré.')}>Appliquer le port</button>}
+            : <button className="btn btn-primary" disabled={busy} onClick={() => save({ serve: true, port: Number(form.port), localOnly: form.localOnly }, 'Serveur démarré.')}>{form.localOnly ? 'Démarrer sur ce poste' : 'Partager sur le réseau'}</button>}
+          {info.serve && <button className="btn" disabled={busy} onClick={() => save({ serve: true, port: Number(form.port), localOnly: form.localOnly }, 'Réglages du serveur enregistrés.')}>Appliquer</button>}
         </div>
       </div>
 

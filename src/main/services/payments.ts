@@ -1,10 +1,25 @@
 // Encaissements (clients) et décaissements (fournisseurs, remboursements d'avoirs).
 
-import { can, DOC_TYPES, type DocType } from '@shared/domain'
+import { can, DOC_TYPES, LIST_LIMITS, type DocType } from '@shared/domain'
 import { todayISO } from '@shared/format'
+import { WITHHOLDING_METHOD } from '@shared/taxes'
 import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { requireConfirm } from './auth'
 import { postPayment, removeSourceEntry } from './accounting'
+
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * « Retenue à la source » est réservé aux retenues enregistrées à la validation d'une facture
+ * (avec le compte de la taxe) : un règlement saisi ne peut pas s'en donner l'apparence, même
+ * écrit autrement (casse, accents, ponctuation).
+ */
+export function isWithholdingMethod(method: string): boolean {
+  return fold(method) === fold(WITHHOLDING_METHOD)
+}
+
+/** Retenue à la source véritable : enregistrée à la validation, avec le compte de la taxe. */
+export const isWithholding = (p: { method: string; tax_account?: string | null }) => p.method === WITHHOLDING_METHOD && !!p.tax_account
 
 /** Côtés que l'utilisateur peut voir et régler : ventes (encaissements), achats (décaissements) ; la comptabilité voit tout. */
 function sides(ctx: Ctx): { sale: boolean; purchase: boolean } {
@@ -27,7 +42,7 @@ export async function listPayments(ctx: Ctx, args: { direction?: string; from?: 
        AND (($5 AND p.kind = 'client') OR ($6 AND p.kind <> 'client'))
        AND ($2 = '' OR py.date >= $2) AND ($3 = '' OR py.date <= $3)
        AND (lower(p.name) LIKE $4 OR lower(COALESCE(d.number, '')) LIKE $4 OR lower(py.reference) LIKE $4)
-     ORDER BY py.date DESC, py.id DESC LIMIT 2000`,
+     ORDER BY py.date DESC, py.id DESC LIMIT ${LIST_LIMITS.payments}`,
     [str(args.direction), str(args.from), str(args.to), search, see.sale, see.purchase]
   )
 }
@@ -60,6 +75,8 @@ export async function addPayment(
     const remaining = doc.total_ttc - doc.paid
     if (amount > remaining + 0.5) fail(`Le montant dépasse le reste à régler (${Math.round(remaining)}).`)
     if (!str(input.method)) fail('Choisissez un mode de paiement.')
+    if (isWithholdingMethod(str(input.method)))
+      fail('« Retenue à la source » est réservé aux retenues enregistrées à la validation de la facture : choisissez le mode de paiement réellement utilisé.')
     const date = isoDate(input.date, todayISO())
     // Ventes au comptoir : tous les règlements sont rattachés à la caisse. Ailleurs, seules les
     // espèces reçues ou versées par un utilisateur dont la caisse est ouverte y passent.
@@ -93,7 +110,7 @@ export async function addPayment(
 export async function deletePayment(ctx: Ctx, args: { id: number; password?: string; assertion?: any }) {
   await requireConfirm(ctx, { password: args?.password, assertion: args?.assertion })
   return ctx.db.tx(async (db) => {
-    const p = await db.one('SELECT * FROM payments WHERE id = $1', [args.id])
+    const p = await db.one('SELECT py.*, d.number AS document_number FROM payments py LEFT JOIN documents d ON d.id = py.document_id WHERE py.id = $1 FOR UPDATE OF py', [args.id])
     if (!p) fail('Paiement introuvable.')
     if (!sides(ctx)[p.direction === 'in' ? 'sale' : 'purchase']) fail("Vous n'avez pas les droits pour supprimer ce paiement.")
     if (p.cash_session_id) {
@@ -105,7 +122,10 @@ export async function deletePayment(ctx: Ctx, args: { id: number; password?: str
     }
     await removeSourceEntry(db, 'payment', args.id)
     await db.query('DELETE FROM payments WHERE id = $1', [args.id])
-    await audit(db, ctx, 'suppression', 'paiement', args.id, `${p.amount} du ${p.date}`)
+    // Retenue à la source retirée (le client ou le fournisseur ne l'a finalement pas appliquée) : la pièce
+    // redevient due pour ce montant et la retenue sort de la déclaration ; le journal le dit explicitement.
+    const what = isWithholding(p) ? `Retenue à la source ${p.reference} de ${p.amount} sur ${p.document_number ?? 'document supprimé'}` : `${p.amount} du ${p.date}`
+    await audit(db, ctx, 'suppression', 'paiement', args.id, what)
     return true
   })
 }

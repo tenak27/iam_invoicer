@@ -4,13 +4,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle, ClipboardText, Copy, Eye, FlagBanner, HourglassMedium, PaperPlaneTilt, PencilSimple, Plus, Printer, ShoppingCart, Trash, X, SealCheck } from '@phosphor-icons/react'
+import { LIST_LIMITS } from '@shared/domain'
 import { formatDate, formatMoney, todayISO } from '@shared/format'
 import { REQUEST_PRIORITIES, REQUEST_STATUS, REQUEST_STEPS, stepIndex, type RequestPriority, type RequestStatus } from '@shared/workflow'
 import { api, run, unwrap, useQuery } from '../api'
 import { DocumentPreview } from '../components/DocumentPreview'
 import { requestHtml } from '../components/workflowPrint'
 import { KpiStrip } from '../components/KpiStrip'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, ListLimit, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
 import { DecideModal, WfBadge, WfSteps, WfTimeline } from '../components/Workflow'
 import { useSession } from '../session'
 
@@ -48,6 +49,7 @@ export function RequestsPage() {
         <Tabs<Filter> value={status} onChange={setStatus} tabs={[{ value: '', label: 'Toutes' }, ...(Object.keys(REQUEST_STATUS) as RequestStatus[]).map((s) => ({ value: s, label: REQUEST_STATUS[s].label }))]} />
         <SearchInput value={search} onChange={setSearch} placeholder="Objet, service, numéro…" />
       </div>
+      <ListLimit count={rows.length} limit={LIST_LIMITS.requests} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? (
         <Empty>Aucune expression de besoin{status ? ' dans cet état' : ''}. Cliquez sur « Nouvelle expression de besoin ».</Empty>
       ) : (

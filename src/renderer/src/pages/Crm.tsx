@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarBlank, CaretRight, ChatsCircle, CheckCircle, Circle, FileText, Phone, Plus, Target, Trophy, UsersThree, type Icon } from '@phosphor-icons/react'
+import { LIST_LIMITS } from '@shared/domain'
 import { formatDate, formatMoney, formatNumber } from '@shared/format'
 import { api, run, useQuery } from '../api'
-import { ErrorBox, Field, Loading, Modal, PageHeader, SearchInput, useForm } from '../components/ui'
+import { ErrorBox, Field, ListLimit, Loading, Modal, PageHeader, SearchInput, useForm } from '../components/ui'
 import { useCan } from '../session'
 
 const STAGES: { id: string; label: string; tone: string }[] = [
@@ -56,6 +57,7 @@ export function CrmPage() {
         </div>
       )}
       <div className="toolbar"><SearchInput value={search} onChange={setSearch} placeholder="Opportunité, client, contact…" /></div>
+      <ListLimit count={rows.length} limit={LIST_LIMITS.opportunities} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : (
         <div className="kanban" role="list" aria-label="Pipeline commercial">
           {STAGES.map((s) => {

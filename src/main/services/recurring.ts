@@ -5,7 +5,7 @@
 
 import { addDays, todayISO } from '@shared/format'
 import { audit, fail, isoDate, num, str, type Ctx } from './context'
-import { saveDocument, validateDocument } from './documents'
+import { lastNumberedDate, saveDocument, validateDocument } from './documents'
 
 export type Frequency = 'mensuel' | 'trimestriel' | 'semestriel' | 'annuel'
 const MONTHS: Record<Frequency, number> = { mensuel: 1, trimestriel: 3, semestriel: 6, annuel: 12 }
@@ -109,8 +109,15 @@ export async function runDue(ctx: Ctx, input: { today?: string } = {}) {
         if (!cur || !cur.active || String(cur.next_date) !== next) return null
         const c: Ctx = { ...ctx, db }
         const period = `${next.split('-').reverse().join('/')}`
+        // Facture validée d'office : numérotation chronologique, une échéance rattrapée est datée au plus
+        // tôt du jour de la dernière facture numérotée (l'échéance reste indiquée dans les notes)
+        let date = next
+        if (r.auto_validate) {
+          const last = await lastNumberedDate(db, 'FAC', next.slice(0, 4))
+          if (last && last > next && last <= real) date = last
+        }
         const { id } = await saveDocument(c, {
-          type: 'FAC', party_id: r.party_id, date: next, project_id: r.project_id,
+          type: 'FAC', party_id: r.party_id, date, project_id: r.project_id,
           reference: r.label, notes: `${r.label} — échéance du ${period}`, lines: r.lines, taxes: r.taxes
         })
         if (r.auto_validate) await validateDocument(c, { id })

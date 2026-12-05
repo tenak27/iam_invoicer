@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DOC_TYPES, type DocType } from '@shared/domain'
+import { DOC_TYPES, LIST_LIMITS, type DocType } from '@shared/domain'
 import { formatDate, formatMoney } from '@shared/format'
 import { api, exportCsv, run, useQuery } from '../api'
 import { confirmSensitive } from '../biometric'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, Money, PageHeader, RowActions, SearchInput, Tabs } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, ListLimit, Loading, Modal, Money, PageHeader, RowActions, SearchInput, Tabs } from '../components/ui'
 import { Eye, Trash, ArrowCircleDown, ArrowCircleUp, Scales, Receipt } from '@phosphor-icons/react'
 import { useCan } from '../session'
 import { KpiStrip } from '../components/KpiStrip'
@@ -56,6 +56,7 @@ export function Payments() {
           {Object.entries(byMethod).map(([m, v]) => <span key={m} className="chip">{m} : <strong>{formatMoney(v)}</strong></span>)}
         </div>
       )}
+      <ListLimit count={rows.length} limit={LIST_LIMITS.payments} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? <Empty>Aucun règlement sur la période.</Empty> : (
         <div className="table-wrap">
           <table className="table">

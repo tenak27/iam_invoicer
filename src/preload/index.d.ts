@@ -20,6 +20,9 @@ interface EnterpriseInfo {
   serve?: boolean
   listening?: boolean
   port?: number
+  /** Écoute sur 127.0.0.1 seulement (invisible du réseau). */
+  localOnly?: boolean
+  host?: string | null
   addresses?: string[]
   error?: string | null
   cloudUrl?: string
@@ -70,19 +73,22 @@ interface ErpBridge {
   sendDocumentEmail(input: { documentId: number; to: string; subject: string; body: string }): Promise<Result>
   pickImage(): Promise<Result<string | null>>
   backup(): Promise<Result>
-  restore(): Promise<Result>
+  /** Sauvegarde chiffrée : le premier appel renvoie { needPassword, token, name }, puis rappel avec le mot de passe. */
+  restore(input?: { token: string; password: string }): Promise<Result<boolean | { needPassword: true; token: string; name: string }>>
   /** Ordinateur qui détient la base : partage sur le réseau local et copie en ligne. */
   enterprise?: {
     get(): Promise<Result<EnterpriseInfo>>
-    save(input: { serve?: boolean; port?: number; cloudUrl?: string; cloudKey?: string; cloudMinutes?: number }): Promise<Result<EnterpriseInfo>>
+    save(input: { serve?: boolean; port?: number; localOnly?: boolean; cloudUrl?: string; cloudKey?: string; cloudMinutes?: number }): Promise<Result<EnterpriseInfo>>
     push(): Promise<Result>
   }
   /** Ordinateur, base de ce poste : sauvegardes automatiques. */
   backupAuto?: {
-    get(): Promise<Result<{ enabled: boolean; dir: string; keep: number; last: string | null; lastError: string | null; available: boolean; files: { name: string; size: number; date: string }[] }>>
+    get(): Promise<Result<{ enabled: boolean; dir: string; keep: number; last: string | null; lastError: string | null; encrypted: boolean; available: boolean; files: { name: string; size: number; date: string }[] }>>
     set(input: { enabled?: boolean; keep?: number }): Promise<Result>
     chooseDir(): Promise<Result<string | null>>
     now(): Promise<Result<string | null>>
+    /** Mot de passe des sauvegardes ; vide : les prochaines sauvegardes ne sont plus chiffrées. */
+    setPassword(password: string): Promise<Result<boolean>>
   }
   /** Mode hors ligne : web, mobile, et ordinateur relié à un serveur en ligne. */
   offline?: {

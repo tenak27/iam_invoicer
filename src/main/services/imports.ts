@@ -5,7 +5,7 @@
 import { can } from '@shared/domain'
 import { importDefs, type ImportKind } from '@shared/imports'
 import { saveAccount } from './accounting'
-import { AppError, fail, type Ctx } from './context'
+import { AppError, fail, str, type Ctx } from './context'
 import { saveEmployee } from './hr'
 import { saveParty } from './parties'
 import { saveProduct } from './products'
@@ -66,9 +66,12 @@ export async function runImport(ctx: Ctx, args: { kind: ImportKind; rows: Record
   const warehouses = args.kind === 'stock' ? await ctx.db.query<{ id: number; code: string }>('SELECT id, code FROM warehouses WHERE active') : []
 
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i] ?? {}
     const line = i + 2 // ligne 1 = en-têtes
     try {
+      const raw = rows[i]
+      if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) fail('ligne illisible.')
+      // Cellules vides (null, absentes) ou numériques (Excel, appel d'API) : toujours ramenées à du texte
+      const row: Record<string, string> = Object.fromEntries(Object.entries(raw ?? {}).map(([k, v]) => [k, str(v)]))
       for (const c of def.columns) if (c.required && !String(row[c.key] ?? '').trim()) fail(`colonne « ${c.label} » obligatoire.`)
       if (args.kind === 'clients' || args.kind === 'suppliers') {
         const kind = args.kind === 'clients' ? 'client' : 'supplier'

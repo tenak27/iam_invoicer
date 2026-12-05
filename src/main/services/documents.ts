@@ -7,15 +7,15 @@
 
 import { assertPeriodOpen } from './fiscal'
 import { randomBytes } from 'node:crypto'
-import { DOC_TYPES, lineHT, type DocType, type LineInput } from '@shared/domain'
+import { DOC_TYPES, LIST_LIMITS, lineHT, type DocType, type LineInput } from '@shared/domain'
 import { computeFullTotals, WITHHOLDING_METHOD, type AppliedTax, type TaxDef } from '@shared/taxes'
 import { resolveTaxes } from './taxes'
-import { addDays, searchText, todayISO } from '@shared/format'
+import { addDays, formatDate, searchText, todayISO } from '@shared/format'
 import type { Db } from '../db'
 import { AppError, audit, fail, isoDate, num, str, type Ctx } from './context'
 import { requireConfirm } from './auth'
 import { getSettings } from './settings'
-import { applyStockMovement, lineLots, moveLots } from './stock'
+import { applyStockMovement, lineLots, lockProducts, moveLots, parseRefs } from './stock'
 import { postDocument, postPayment, removeSourceEntry } from './accounting'
 import { certify } from './secef'
 
@@ -42,7 +42,7 @@ export async function listDocuments(
        AND ($6::int IS NULL OR d.party_id = $6)
        AND (NOT $7 OR (d.status = 'valide' AND d.total_ttc > ${PAID_SQL}))
      ORDER BY d.date DESC, d.id DESC
-     LIMIT 1000`,
+     LIMIT ${LIST_LIMITS.documents}`,
     [args.types, search, str(args.status), str(args.from), str(args.to), args.partyId ?? null, !!args.unpaidOnly]
   )
 }
@@ -173,9 +173,11 @@ export async function saveDocument(ctx: Ctx, input: any): Promise<{ id: number }
   return ctx.db.tx(async (db) => {
     let type: string = input.type
     let revised: string | null = null
+    let currentWarehouse: number | null = null
     if (input.id) {
-      const existing = await db.one('SELECT type, status, number FROM documents WHERE id = $1 FOR UPDATE', [input.id])
+      const existing = await db.one('SELECT type, status, number, warehouse_id FROM documents WHERE id = $1 FOR UPDATE', [input.id])
       if (!existing) fail('Document introuvable.')
+      currentWarehouse = existing.warehouse_id
       if (existing.status === 'valide' && existing.type === 'DEV') {
         if (ctx.user?.role !== 'admin') fail('Un devis validé ne peut être modifié que par un administrateur.')
         if (await db.one('SELECT 1 FROM signatures WHERE document_id = $1', [input.id])) fail('Ce devis a été signé par le client : il ne peut plus être modifié. Dupliquez-le pour établir un nouveau devis.')
@@ -194,7 +196,8 @@ export async function saveDocument(ctx: Ctx, input: any): Promise<{ id: number }
     let due: string | null = isoDate(input.due_date, '') || null
     if (!due && info.payable) due = addDays(date, party.payment_terms)
     const lines = cleanLines(input.lines)
-    const warehouse = Number(input.warehouse_id) || 1
+    // Dépôt non précisé à la modification (API, saisie hors ligne…) : on garde celui du brouillon
+    const warehouse = Number(input.warehouse_id) || currentWarehouse || 1
     if (!(await db.one('SELECT 1 FROM warehouses WHERE id = $1 AND active', [warehouse]))) fail('Dépôt inconnu ou inactif.')
     const project = input.project_id ? Number(input.project_id) : null
 
@@ -351,6 +354,45 @@ export async function nextNumber(db: Db, type: DocType, date: string): Promise<s
   return `${type}-${year}-${String(row!.value).padStart(4, '0')}`
 }
 
+/** Pièces dont la numérotation suit l'ordre des dates (factures, avoirs, factures fournisseurs). */
+const CHRONOLOGICAL: Partial<Record<DocType, string>> = {
+  FAC: 'date de la dernière facture numérotée',
+  AV: 'date du dernier avoir numéroté',
+  FF: 'date de la dernière facture fournisseur numérotée'
+}
+
+/** Date la plus récente des pièces déjà numérotées de la série (type et année), annulées comprises. */
+export async function lastNumberedDate(db: Db, type: DocType, year: string, exceptId = 0): Promise<string | null> {
+  const row = await db.one<{ d: string | null }>(
+    'SELECT MAX(date) AS d FROM documents WHERE type = $1 AND number LIKE $2 AND id <> $3',
+    [type, `${type}-${year}-%`, exceptId]
+  )
+  return row?.d ?? null
+}
+
+/**
+ * Sortie de stock d'un article suivi par lot ou par numéro de série : la référence est obligatoire
+ * (un lot par ligne ; autant de numéros de série que d'unités, chacun une seule fois sur le document).
+ * Contrôle ligne par ligne, après celui du stock disponible du dépôt.
+ */
+function trackingRefsCheck() {
+  const seen = new Set<string>()
+  return (p: { id: number; name: string; tracking: string }, l: { quantity: number; lot_refs: string }) => {
+    const refs = parseRefs(l.lot_refs)
+    if (p.tracking === 'serie') {
+      if (!Number.isInteger(l.quantity)) fail(`« ${p.name} » est suivi par numéro de série : la quantité doit être un nombre entier.`)
+      if (refs.length !== l.quantity) fail(`« ${p.name} » est suivi par numéro de série : saisissez ${l.quantity} numéro(s) de série sur la ligne (${refs.length} saisi(s)).`)
+      for (const r of refs) {
+        if (seen.has(`${p.id}|${r}`)) fail(`Le numéro de série ${r} de « ${p.name} » figure deux fois sur ce document.`)
+        seen.add(`${p.id}|${r}`)
+      }
+    } else {
+      if (refs.length === 0) fail(`« ${p.name} » est suivi par lot : indiquez le lot sur la ligne.`)
+      if (refs.length > 1) fail(`« ${p.name} » : une ligne ne porte qu'un seul lot, créez une ligne par lot.`)
+    }
+  }
+}
+
 /**
  * Le stock a-t-il déjà été mouvementé pour cette chaîne : par un document en amont (BL pour une facture,
  * BR pour une facture fournisseur) ou par un document frère issu de la même pièce (devis transformé à la
@@ -407,6 +449,8 @@ export async function validateDocument(ctx: Ctx, args: { id: number; applyStock?
       type === 'AV' ? args.applyStock !== false : info.stock !== 0 && !(await upstreamMovedStock(db, doc.source_id, doc.id))
 
     if (moveStock) {
+      const checkRefs = info.stock < 0 ? trackingRefsCheck() : null
+      await lockProducts(db, lines.map((l) => l.product_id))
       const settings = await getSettings(db)
       for (const l of lines) {
         if (!l.product_id) continue
@@ -422,13 +466,20 @@ export async function validateDocument(ctx: Ctx, args: { id: number; applyStock?
           warehouseId: doc.warehouse_id,
           allowNegative: settings.allow_negative_stock
         })
-        const prod = await db.one<{ tracking: string }>('SELECT tracking FROM products WHERE id = $1', [l.product_id])
-        if (prod && prod.tracking !== 'aucun' && l.lot_refs) {
-          await moveLots(db, l.product_id, doc.warehouse_id, lineLots(prod.tracking, l.lot_refs, l.quantity), info.stock > 0 ? 1 : -1)
-        }
+        const prod = await db.one<{ name: string; kind: string; tracking: string }>('SELECT name, kind, tracking FROM products WHERE id = $1', [l.product_id])
+        if (!prod || prod.tracking === 'aucun') continue
+        if (checkRefs && prod.kind === 'produit') checkRefs({ id: l.product_id, name: prod.name, tracking: prod.tracking }, l)
+        if (l.lot_refs) await moveLots(db, l.product_id, doc.warehouse_id, lineLots(prod.tracking, l.lot_refs, l.quantity), info.stock > 0 ? 1 : -1)
       }
     }
     const number = await nextNumber(db, type, doc.date)
+    // Numérotation chronologique : la série est verrouillée par l'attribution du numéro (deux validations
+    // simultanées passent l'une après l'autre), puis la date est comparée aux pièces déjà numérotées.
+    const chrono = CHRONOLOGICAL[type]
+    if (chrono) {
+      const last = await lastNumberedDate(db, type, String(doc.date).slice(0, 4), doc.id)
+      if (last && doc.date < last) fail(`La date doit être postérieure ou égale au ${formatDate(last)}, ${chrono}.`)
+    }
     await db.query(
       "UPDATE documents SET status='valide', number=$1, stock_applied=$2, validated_at=now(), updated_at=now() WHERE id=$3",
       [number, moveStock, doc.id]
@@ -456,18 +507,22 @@ export async function cancelDocument(ctx: Ctx, args: { id: number; password?: st
     if (doc.type !== 'DEV' && doc.type !== 'BC') await assertPeriodOpen(db, doc.date)
     if ((doc.type === 'FAC' || doc.type === 'AV') && ctx.user?.role !== 'admin')
       fail("Une facture ou un avoir validé ne peut pas être annulé : établissez un avoir (ou demandez à l'administrateur).")
-    const pay = await db.one<{ n: number }>('SELECT COUNT(*)::int AS n FROM payments WHERE document_id = $1 AND method <> $2', [doc.id, WITHHOLDING_METHOD])
+    // Retenue à la source = règlement enregistré à la validation (mode réservé ET compte de la taxe) ;
+    // tout autre règlement, même libellé « Retenue à la source », se supprime d'abord à part.
+    const pay = await db.one<{ n: number }>('SELECT COUNT(*)::int AS n FROM payments WHERE document_id = $1 AND NOT (method = $2 AND tax_account IS NOT NULL)', [doc.id, WITHHOLDING_METHOD])
     if (pay!.n > 0) fail("Supprimez d'abord les paiements liés à ce document.")
-    // Retenues à la source enregistrées automatiquement : annulées avec le document.
-    for (const r of await db.query<{ id: number }>('SELECT id FROM payments WHERE document_id = $1 AND method = $2', [doc.id, WITHHOLDING_METHOD])) {
+    // Retenues à la source enregistrées automatiquement : annulées avec le document (tracé au journal).
+    for (const r of await db.query<{ id: number; amount: number; reference: string }>('SELECT id, amount, reference FROM payments WHERE document_id = $1 AND method = $2 AND tax_account IS NOT NULL', [doc.id, WITHHOLDING_METHOD])) {
       await removeSourceEntry(db, 'payment', r.id)
       await db.query('DELETE FROM payments WHERE id = $1', [r.id])
+      await audit(db, ctx, 'suppression', 'paiement', r.id, `Retenue à la source ${r.reference} de ${r.amount} retirée avec l'annulation de ${doc.number}`)
     }
     await removeSourceEntry(db, 'document', doc.id)
     const child = await db.one("SELECT number FROM documents WHERE source_id = $1 AND status = 'valide'", [doc.id])
     if (child) fail(`Ce document a été transformé en ${child.number} ; annulez d'abord ce dernier.`)
     if (doc.stock_applied) {
       const moves = await db.query("SELECT product_id, quantity, unit_cost, warehouse_id FROM stock_movements WHERE document_id = $1 AND kind = 'document'", [doc.id])
+      await lockProducts(db, moves.map((m) => m.product_id))
       for (const m of moves) {
         await applyStockMovement(db, ctx, {
           productId: m.product_id,
@@ -540,5 +595,7 @@ export async function convertDocument(ctx: Ctx, args: { id: number; to: DocType 
 /** Duplique n'importe quel document en nouveau brouillon du même type. */
 export async function duplicateDocument(ctx: Ctx, args: { id: number }) {
   const src = await loadDocument(ctx.db, args.id)
-  return saveDocument(ctx, { type: src.type, party_id: src.party_id, date: todayISO(), notes: src.notes, lines: src.lines, taxes: (src.taxes ?? []).map((t: AppliedTax) => t.code) })
+  // Même dépôt que l'original, s'il est toujours actif
+  const warehouse = (await ctx.db.one('SELECT 1 FROM warehouses WHERE id = $1 AND active', [src.warehouse_id])) ? src.warehouse_id : 1
+  return saveDocument(ctx, { type: src.type, party_id: src.party_id, date: todayISO(), notes: src.notes, warehouse_id: warehouse, lines: src.lines, taxes: (src.taxes ?? []).map((t: AppliedTax) => t.code) })
 }

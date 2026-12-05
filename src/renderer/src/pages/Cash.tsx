@@ -8,7 +8,7 @@ import { KpiStrip } from '../components/KpiStrip'
 import { CashRegister as CashRegisterIcon, Coins, LockOpen, Warning } from '@phosphor-icons/react'
 import { useCan, useSession } from '../session'
 
-type CartLine = LineInput & { key: number; ref?: string; stock?: number; kind?: string }
+type CartLine = LineInput & { key: number; ref?: string; stock?: number; kind?: string; tracking?: string; lot_refs?: string }
 
 const parseAmount = (s: string) => {
   const n = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'))
@@ -76,7 +76,7 @@ function Pos({ summary, reload }: { summary: any; reload: () => void }) {
     setCart((c) => {
       const i = c.findIndex((l) => l.product_id === p.id)
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l))
-      return [...c, { key: Date.now() + Math.random(), product_id: p.id, description: p.name, quantity: 1, unit_price: p.sale_price, discount: 0, tva_rate: p.tva_rate ?? company.default_tva, ref: p.ref, stock: p.stock_qty, kind: p.kind }]
+      return [...c, { key: Date.now() + Math.random(), product_id: p.id, description: p.name, quantity: 1, unit_price: p.sale_price, discount: 0, tva_rate: p.tva_rate ?? company.default_tva, ref: p.ref, stock: p.stock_qty, kind: p.kind, tracking: p.tracking ?? 'aucun', lot_refs: '' }]
     })
   }
   const setQty = (key: number, q: number) => setCart((c) => (q <= 0 ? c.filter((l) => l.key !== key) : c.map((l) => (l.key === key ? { ...l, quantity: q } : l))))
@@ -146,6 +146,12 @@ function Pos({ summary, reload }: { summary: any; reload: () => void }) {
                   <div className="grow">
                     <div className="strong">{l.description}</div>
                     <div className="muted small">{formatNumber(l.unit_price)} HT · TVA {formatNumber(l.tva_rate)} %{l.kind === 'produit' && l.stock !== undefined && l.quantity > l.stock ? <span className="text-warn"> · stock {formatQty(l.stock)}</span> : null}</div>
+                    {/* Article suivi : la sortie de stock exige le lot ou les numéros de série (un par unité) */}
+                    {l.tracking && l.tracking !== 'aucun' && (
+                      <input className="lot-input" value={l.lot_refs ?? ''} onChange={(e) => setCart((c) => c.map((x) => (x.key === l.key ? { ...x, lot_refs: e.target.value } : x)))}
+                        placeholder={l.tracking === 'serie' ? `${l.quantity} numéro(s) de série, séparés par des virgules` : 'Numéro de lot'}
+                        aria-label={l.tracking === 'serie' ? 'Numéros de série' : 'Numéro de lot'} />
+                    )}
                   </div>
                   <div className="qty">
                     <button className="btn btn-sm" onClick={() => setQty(l.key, l.quantity - 1)} aria-label="Moins">−</button>

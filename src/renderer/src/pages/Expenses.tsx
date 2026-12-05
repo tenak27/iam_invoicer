@@ -3,14 +3,14 @@
 
 import { useMemo, useState } from 'react'
 import { CheckCircle, Coins, HourglassMedium, Paperclip, PaperPlaneTilt, PencilSimple, Plus, Printer, Receipt, Trash, Wallet, ArrowCounterClockwise, Eye } from '@phosphor-icons/react'
-import { PAYMENT_METHODS } from '@shared/domain'
+import { LIST_LIMITS, PAYMENT_METHODS } from '@shared/domain'
 import { formatDate, formatMoney, todayISO } from '@shared/format'
 import { EXPENSE_CATEGORIES, EXPENSE_STATUS, EXPENSE_STEPS, stepIndex, type ExpenseCategory, type ExpenseStatus } from '@shared/workflow'
 import { api, run, unwrap, useQuery } from '../api'
 import { BarList } from '../components/charts'
 import { expenseHtml } from '../components/workflowPrint'
 import { KpiStrip } from '../components/KpiStrip'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, ListLimit, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
 import { DecideModal, WfBadge, WfSteps, WfTimeline } from '../components/Workflow'
 import { useSession } from '../session'
 
@@ -52,6 +52,7 @@ export function ExpensesPage() {
         <Tabs<Filter> value={status} onChange={setStatus} tabs={[{ value: '', label: 'Toutes' }, ...(Object.keys(EXPENSE_STATUS) as ExpenseStatus[]).map((s) => ({ value: s, label: EXPENSE_STATUS[s].label }))]} />
         <SearchInput value={search} onChange={setSearch} placeholder="Objet, bénéficiaire, numéro…" />
       </div>
+      <ListLimit count={rows.length} limit={LIST_LIMITS.expenses} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? (
         <Empty>Aucune dépense{status ? ' dans cet état' : ''}. Cliquez sur « Nouvelle dépense » pour en saisir une.</Empty>
       ) : (

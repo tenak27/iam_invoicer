@@ -126,10 +126,11 @@ export function ConfirmHost() {
 
 // Confirmation d'une action sensible par mot de passe (repli quand Face ID / empreinte n'est
 // pas disponible : application installée, ou aucune clé d'accès enregistrée).
-type PwState = { message: string; detail?: string; resolve: (pw: string | null) => void } | null
+type PwOptions = { detail?: string; title?: string; label?: string; confirm?: string; autoComplete?: string }
+type PwState = ({ message: string; resolve: (pw: string | null) => void } & PwOptions) | null
 let openPw: ((s: PwState) => void) | null = null
 
-export function passwordDialog(message: string, opts: { detail?: string } = {}): Promise<string | null> {
+export function passwordDialog(message: string, opts: PwOptions = {}): Promise<string | null> {
   return new Promise((resolve) => { if (openPw) openPw({ message, ...opts, resolve }); else resolve(null) })
 }
 
@@ -148,20 +149,20 @@ export function PasswordPromptHost() {
   }
   return (
     <Modal
-      title="Confirmation"
+      title={state.title ?? 'Confirmation'}
       onClose={() => close(null)}
       footer={
         <>
           <button className="btn" onClick={() => close(null)}>Annuler</button>
-          <button className="btn btn-primary" disabled={!pw} onClick={() => close(pw)}>Confirmer</button>
+          <button className="btn btn-primary" disabled={!pw} onClick={() => close(pw)}>{state.confirm ?? 'Confirmer'}</button>
         </>
       }
     >
       <p className="confirm-msg">{state.message}</p>
       {state.detail && <p className="muted">{state.detail}</p>}
       <label className="field span-1" style={{ marginTop: 8 }}>
-        <span className="field-label">Votre mot de passe</span>
-        <input type="password" value={pw} autoFocus autoComplete="current-password"
+        <span className="field-label">{state.label ?? 'Votre mot de passe'}</span>
+        <input type="password" value={pw} autoFocus autoComplete={state.autoComplete ?? 'current-password'}
           onChange={(e) => setPw(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && pw) close(pw) }} />
       </label>
@@ -272,6 +273,12 @@ export function Empty({ children }: { children: ReactNode }) {
       <div>{children}</div>
     </div>
   )
+}
+
+/** Liste coupée par le serveur (voir LIST_LIMITS) : le dire, plutôt que laisser croire qu'elle est complète. */
+export function ListLimit({ count, limit }: { count: number; limit: number }) {
+  if (count < limit) return null
+  return <p className="muted small list-limit" role="status">Affichage limité aux {limit.toLocaleString('fr-FR')} premiers éléments : précisez la recherche ou la période pour voir les autres.</p>
 }
 
 export function Loading() {

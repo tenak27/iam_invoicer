@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { configureVendorKey } from './services/licensing'
 import { normalizeServerUrl, openBackend, RemoteBackend, type AppConfig, type Backend, type SavedLogin, type SessionVault } from './backend'
 import { openDb, restoreLocal } from './db'
-import { backupDue, listBackups, readBackupConfig, runBackup, writeBackupConfig } from './autoBackup'
+import { backupBytes, backupDue, listBackups, readBackupConfig, runBackup, writeBackupConfig, type BackupConfig } from './autoBackup'
+import { checkBackupPassword, isEncryptedBackup, openBackup } from './backupCrypto'
 import type { PrintFormat, PrintOptions } from './printing'
 import { AppError, type SessionUser } from './services/context'
 import { diag, diagInit, errText } from './diag'
@@ -47,7 +48,7 @@ async function autoBackupIfDue(force = false) {
   const cfg = readBackupConfig(backupConfigPath(), defaultBackupDir())
   if (!force && !backupDue(cfg)) return null
   try {
-    const r = await runBackup(db, cfg)
+    const r = await runBackup(db, cfg, backupPassword(cfg))
     writeBackupConfig(backupConfigPath(), { ...cfg, last: new Date().toISOString(), lastError: null })
     return r
   } catch (e) {
@@ -148,6 +149,30 @@ function localSecretKey(): Buffer | null {
   }
 }
 setSecretKeyProvider(localSecretKey)
+
+/**
+ * Mot de passe des sauvegardes, conservé pour les sauvegardes automatiques : uniquement chiffré par
+ * le système. Sans chiffrement du système disponible, il n'est pas conservé (jamais en clair).
+ */
+function protectBackupPassword(password: string): string {
+  let available = false
+  try {
+    available = safeStorage.isEncryptionAvailable()
+  } catch {}
+  if (!available) throw new AppError("Le chiffrement du système n'est pas disponible sur ce poste : le mot de passe des sauvegardes ne peut pas y être conservé.")
+  return OS_PREFIX + safeStorage.encryptString(password).toString('base64')
+}
+
+/** Mot de passe des sauvegardes (null : sauvegardes en clair). Illisible sur ce poste : refus plutôt qu'une sauvegarde en clair. */
+function backupPassword(cfg: BackupConfig): string | null {
+  if (!cfg.passwordEnc) return null
+  const pw = cfg.passwordEnc.startsWith(OS_PREFIX) ? osVault.reveal(cfg.passwordEnc) : ''
+  if (!pw) throw new AppError('Mot de passe des sauvegardes illisible sur ce poste (autre session Windows ?) : saisissez-le de nouveau dans les réglages des sauvegardes.')
+  return pw
+}
+
+/** Restauration en deux temps (sauvegarde chiffrée) : fichier choisi, puis mot de passe saisi dans la fenêtre. */
+let pendingRestore: { token: string; path: string } | null = null
 
 function readConfig(): AppConfig {
   try {
@@ -546,8 +571,23 @@ function registerIpc(): void {
   ipcMain.handle('backup.auto.get', () =>
     guard(async () => {
       requireSession()
+      const { passwordEnc, ...cfg } = readBackupConfig(backupConfigPath(), defaultBackupDir())
+      return { ...cfg, encrypted: !!passwordEnc, available: readConfig().mode === 'local', files: listBackups(cfg.dir).slice(0, 30) }
+    })
+  )
+  // Mot de passe des sauvegardes : vide = ne plus chiffrer les prochaines sauvegardes
+  ipcMain.handle('backup.auto.setPassword', (_e, input: { password?: string }) =>
+    guard(async () => {
+      if (requireSession().role !== 'admin') throw new AppError('Réservé aux administrateurs.')
       const cfg = readBackupConfig(backupConfigPath(), defaultBackupDir())
-      return { ...cfg, available: readConfig().mode === 'local', files: listBackups(cfg.dir).slice(0, 30) }
+      const password = typeof input?.password === 'string' ? input.password : ''
+      if (!password) {
+        const { passwordEnc: _removed, ...rest } = cfg
+        writeBackupConfig(backupConfigPath(), rest)
+        return false
+      }
+      writeBackupConfig(backupConfigPath(), { ...cfg, passwordEnc: protectBackupPassword(checkBackupPassword(password)) })
+      return true
     })
   )
   ipcMain.handle('backup.auto.set', (_e, input: { enabled?: boolean; keep?: number }) =>
@@ -581,24 +621,45 @@ function registerIpc(): void {
       if (requireSession().role !== 'admin') throw new AppError('Réservé aux administrateurs.')
       const d = requireBackend().db
       if (!d?.dump) throw new AppError('Avec un serveur, la sauvegarde se fait sur le serveur PostgreSQL (pg_dump).')
+      // Mot de passe défini dans les réglages des sauvegardes : cette sauvegarde est chiffrée aussi
+      const password = backupPassword(readBackupConfig(backupConfigPath(), defaultBackupDir()))
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+      const ext = password ? 'tar.gz.enc' : 'tar.gz'
       const r = await dialog.showSaveDialog(mainWindow!, {
-        defaultPath: join(app.getPath('documents'), `iam-invoicer-sauvegarde-${stamp}.tar.gz`),
-        filters: [{ name: 'Sauvegarde IAM INVOICER', extensions: ['gz'] }]
+        defaultPath: join(app.getPath('documents'), `iam-invoicer-sauvegarde-${stamp}.${ext}`),
+        filters: [{ name: password ? 'Sauvegarde chiffrée IAM INVOICER' : 'Sauvegarde IAM INVOICER', extensions: [password ? 'enc' : 'gz'] }]
       })
       if (r.canceled || !r.filePath) return false
-      const blob = await d.dump()
-      writeFileSync(r.filePath, Buffer.from(await blob.arrayBuffer()))
+      const { data } = await backupBytes(d, password)
+      writeFileSync(r.filePath, data)
       return r.filePath
     })
   )
 
-  ipcMain.handle('backup.restore', () =>
+  // Sauvegarde chiffrée : premier appel sans mot de passe → { needPassword, token } ; la fenêtre demande
+  // le mot de passe puis rappelle avec { token, password } (le chemin du fichier reste dans ce processus).
+  ipcMain.handle('backup.restore', (_e, input?: { token?: string; password?: string }) =>
     guard(async () => {
       if (requireSession().role !== 'admin') throw new AppError('Réservé aux administrateurs.')
       if (readConfig().mode !== 'local') throw new AppError('Avec un serveur, la restauration se fait sur le serveur PostgreSQL.')
-      const r = await dialog.showOpenDialog(mainWindow!, { filters: [{ name: 'Sauvegarde IAM INVOICER', extensions: ['gz'] }] })
-      if (r.canceled || !r.filePaths[0]) return false
+      let path: string
+      if (input?.token) {
+        if (!pendingRestore || pendingRestore.token !== input.token) throw new AppError('Choisissez de nouveau la sauvegarde à restaurer.')
+        path = pendingRestore.path
+      } else {
+        pendingRestore = null
+        const r = await dialog.showOpenDialog(mainWindow!, { filters: [{ name: 'Sauvegarde IAM INVOICER', extensions: ['gz', 'enc'] }] })
+        if (r.canceled || !r.filePaths[0]) return false
+        path = r.filePaths[0]
+      }
+      const file = readFileSync(path)
+      if (isEncryptedBackup(file) && !input?.password) {
+        pendingRestore = { token: randomBytes(18).toString('base64url'), path }
+        return { needPassword: true, token: pendingRestore.token, name: path.split(/[\\/]/).pop() }
+      }
+      // Mauvais mot de passe : erreur affichée, le fichier reste choisi pour un nouvel essai
+      const content = await openBackup(file, input?.password)
+      pendingRestore = null
       const confirm = await dialog.showMessageBox(mainWindow!, {
         type: 'warning',
         buttons: ['Annuler', 'Restaurer'],
@@ -608,7 +669,7 @@ function registerIpc(): void {
         detail: "Les données actuelles seront conservées dans un dossier « data-avant-restauration ». L'application va redémarrer."
       })
       if (confirm.response !== 1) return false
-      const archive = new Blob([readFileSync(r.filePaths[0])])
+      const archive = new Blob([new Uint8Array(content)])
       const staging = localDataDir() + '-restauration'
       rmSync(staging, { recursive: true, force: true })
       await restoreLocal(archive, staging) // vérifie que l'archive est lisible avant de toucher aux données

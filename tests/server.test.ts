@@ -184,7 +184,9 @@ describe('Accueil de la société et assistant du jour', () => {
 
   it('l’assistant signale retards, devis sans suite et brouillons, selon les droits', async () => {
     const client = await rpc('parties.save', { kind: 'client', name: 'Client Assistant' })
-    await rpc('documents.save', { type: 'FAC', party_id: client.id, validate: true, date: '2026-01-10', due_date: '2026-02-10', taxes: [], lines: [{ description: 'Retard', quantity: 1, unit_price: 100000, tva_rate: 18 }] })
+    // Facture de l'an dernier (numérotation chronologique : pas d'antidate dans l'année en cours)
+    const lastYear = new Date().getFullYear() - 1
+    await rpc('documents.save', { type: 'FAC', party_id: client.id, validate: true, date: `${lastYear}-01-10`, due_date: `${lastYear}-02-10`, taxes: [], lines: [{ description: 'Retard', quantity: 1, unit_price: 100000, tva_rate: 18 }] })
     const old = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10)
     await rpc('documents.save', { type: 'DEV', party_id: client.id, validate: true, date: old, taxes: [], lines: [{ description: 'Devis', quantity: 1, unit_price: 50000, tva_rate: 18 }] })
     await rpc('documents.save', { type: 'FAC', party_id: client.id, taxes: [], lines: [{ description: 'Brouillon', quantity: 1, unit_price: 1, tva_rate: 0 }] })

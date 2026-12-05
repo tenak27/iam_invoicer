@@ -150,6 +150,21 @@ export type DocLayout = (typeof DOC_LAYOUTS)[number]['id']
 
 export const PAYMENT_METHODS = ['Espèces', 'Orange Money', 'Moov Money', 'Wave', 'Virement', 'Chèque', 'Carte bancaire', 'Autre'] as const
 
+/**
+ * Nombre maximal de lignes renvoyées par les grandes listes. Une liste qui atteint ce nombre est
+ * signalée à l'écran (rechercher ou réduire la période pour voir les autres).
+ */
+export const LIST_LIMITS = {
+  documents: 1000,
+  payments: 2000,
+  movements: 2000,
+  lots: 2000,
+  expenses: 1000,
+  entries: 500,
+  requests: 1000,
+  opportunities: 1000
+} as const
+
 /** Comptes de trésorerie SYSCOHADA et journal associés à chaque mode de paiement. */
 export function treasuryFor(method: string): { account: string; journal: 'CA' | 'MM' | 'BQ' } {
   if (method === 'Espèces') return { account: '571', journal: 'CA' }

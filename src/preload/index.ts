@@ -31,7 +31,7 @@ const bridge = {
   printHtml: (html: string, filename: string) => ipcRenderer.invoke('print.html', html, filename),
   pickImage: () => ipcRenderer.invoke('file.pickImage'),
   backup: () => ipcRenderer.invoke('backup.create'),
-  restore: () => ipcRenderer.invoke('backup.restore'),
+  restore: (input?: { token: string; password: string }) => ipcRenderer.invoke('backup.restore', input),
   brand: (url?: string) => ipcRenderer.invoke('app.brand', url),
   enterprise: {
     get: () => ipcRenderer.invoke('enterprise.get'),
@@ -42,7 +42,8 @@ const bridge = {
     get: () => ipcRenderer.invoke('backup.auto.get'),
     set: (input: { enabled?: boolean; keep?: number }) => ipcRenderer.invoke('backup.auto.set', input),
     chooseDir: () => ipcRenderer.invoke('backup.auto.chooseDir'),
-    now: () => ipcRenderer.invoke('backup.auto.now')
+    now: () => ipcRenderer.invoke('backup.auto.now'),
+    setPassword: (password: string) => ipcRenderer.invoke('backup.auto.setPassword', { password })
   },
   offline: {
     pending: () => syncState?.pending ?? 0,
