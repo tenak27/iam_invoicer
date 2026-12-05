@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { RemoteBackend, type SavedLogin, type SessionVault } from '../src/main/backend'
+import { hashOfflinePassword, RemoteBackend, type SavedLogin, type SessionVault } from '../src/main/backend'
 import { openDb, type Db } from '../src/main/db'
 import { createFileStore } from '../src/main/localStore'
 import { createHandler } from '../src/server/app'
@@ -127,6 +127,48 @@ describe('Base locale et synchronisation (ordinateur ↔ serveur en ligne)', () 
     await offline.login('admin', 'secret123')
     expect(offline.state().needsLogin).toBe(true)
     await startServer()
+  })
+})
+
+describe('Connexion sans réseau : empreinte du mot de passe gardée sur le poste', () => {
+  it('la connexion en ligne garde une empreinte scrypt N = 2^15, avec son coût', async () => {
+    const v = memoryVault()
+    const b = new RemoteBackend(url, { dataDir: mkdtempSync(join(tmpdir(), 'iam-sync-n-')), vault: v })
+    await b.login('admin', 'secret123')
+    const saved = v.get(url, 'admin')!
+    expect(saved.n).toBe(2 ** 15)
+    expect(saved.hash).toBe(hashOfflinePassword('secret123', saved.salt, 2 ** 15))
+    expect(saved.hash).not.toBe(hashOfflinePassword('secret123', saved.salt, 2 ** 14))
+    await b.close()
+  })
+
+  it('une empreinte d’une version précédente (N = 2^14, sans coût) ouvre encore la session sans réseau, puis est refaite en ligne', async () => {
+    const v = memoryVault()
+    const dir = mkdtempSync(join(tmpdir(), 'iam-sync-ancien-'))
+    const first = new RemoteBackend(url, { dataDir: dir, vault: v })
+    await first.login('admin', 'secret123')
+    await first.close()
+    const saved = v.get(url, 'admin')!
+    const { n: _cost, ...rest } = saved
+    const legacy: SavedLogin = { ...rest, hash: hashOfflinePassword('secret123', saved.salt, 2 ** 14) }
+    v.put(legacy)
+    await stopServer()
+    await expect(new RemoteBackend(url, { dataDir: dir, vault: v }).login('admin', 'mauvais')).rejects.toThrow(/incorrect/)
+    const offline = new RemoteBackend(url, { dataDir: dir, vault: v })
+    expect((await offline.login('admin', 'secret123')).username).toBe('admin')
+    await offline.close()
+    // Coût altéré dans le coffre : refusé, sans lancer un calcul démesuré
+    for (const n of [3, 2 ** 13, 2 ** 30]) {
+      v.put({ ...saved, n })
+      await expect(new RemoteBackend(url, { dataDir: dir, vault: v }).login('admin', 'secret123')).rejects.toThrow(/incorrect/)
+    }
+    await startServer()
+    // Retour en ligne : l'empreinte ancienne est remplacée par une empreinte au coût actuel
+    v.put(legacy)
+    const online = new RemoteBackend(url, { dataDir: dir, vault: v })
+    await online.login('admin', 'secret123')
+    expect(v.get(url, 'admin')!.n).toBe(2 ** 15)
+    await online.close()
   })
 })
 

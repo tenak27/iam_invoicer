@@ -83,6 +83,8 @@ export interface SavedLogin {
   token: string | null
   salt: string
   hash: string
+  /** Coût scrypt (N) de l'empreinte. Absent : empreinte d'une version précédente (N = 2^14). */
+  n?: number
   at: string
 }
 
@@ -147,12 +149,23 @@ const PREFETCH: [string, unknown][] = [
 /** Dates de dernière synchronisation, gardées dans la base locale. */
 const META_KEY = 'iam.sync.meta'
 
-function hashPassword(password: string, salt: string): string {
-  return scryptSync(password, salt, 32).toString('hex')
+// Empreinte du mot de passe gardée sur le poste pour la connexion sans réseau : scrypt N = 2^15, r = 8, p = 1
+// (32 Mo par calcul), comme les comptes du serveur. Le coût est inscrit avec l'empreinte ; celles d'une version
+// précédente (N = 2^14, sans « n ») restent vérifiables et sont refaites à la connexion en ligne suivante.
+const OFFLINE_N = 2 ** 15
+const LEGACY_N = 2 ** 14
+/** Coûts acceptés à la lecture (64 Mo au plus) : une valeur altérée dans le coffre ne doit pas figer le poste. */
+const knownCost = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= LEGACY_N && n <= 2 ** 16 && (n & (n - 1)) === 0
+
+export function hashOfflinePassword(password: string, salt: string, n = OFFLINE_N): string {
+  // Le plafond de mémoire par défaut de Node (32 Mo) est juste trop court pour N = 2^15
+  return scryptSync(password, salt, 32, { N: n, r: 8, p: 1, maxmem: 256 * n * 8 + 1024 * 1024 }).toString('hex')
 }
 
 function samePassword(password: string, saved: SavedLogin): boolean {
-  const a = Buffer.from(hashPassword(password, saved.salt), 'hex')
+  const n = saved.n === undefined ? LEGACY_N : saved.n
+  if (!knownCost(n)) return false
+  const a = Buffer.from(hashOfflinePassword(password, saved.salt, n), 'hex')
   const b = Buffer.from(saved.hash, 'hex')
   return a.length === b.length && timingSafeEqual(a, b)
 }
@@ -307,7 +320,7 @@ export class RemoteBackend implements Backend {
       this.needsLogin = false
       if (this.opts.vault && this.opts.dataDir) {
         const salt = randomBytes(16).toString('hex')
-        this.opts.vault.put({ url: this.url, username, user: r.data.user, token: r.data.token, salt, hash: hashPassword(password, salt), at: new Date().toISOString() })
+        this.opts.vault.put({ url: this.url, username, user: r.data.user, token: r.data.token, salt, hash: hashOfflinePassword(password, salt), n: OFFLINE_N, at: new Date().toISOString() })
       }
       this.attach(r.data.user)
       void this.sync().then(() => this.prefetch())
