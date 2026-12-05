@@ -19,7 +19,7 @@ import { DemoService, type DemoSeed } from './demo'
 import { ExportService } from './exports'
 import { IntegrationsService, type IntegrationsConfig } from './integrations'
 import { RecoveryService, type RecoveryConfig } from './recovery'
-import { LicenceService, type LicenceConfig } from './licence'
+import { LicenceService, visitorIp, type LicenceConfig } from './licence'
 export { purgeRows, spaceDemo, userDemo } from './demo'
 export { emitEvent, IntegrationLock, LOCKED_MESSAGE, UNLOCK_BLOCKED, UNLOCK_REFUSED, UNLOCK_REFUSED_CODE } from './integrations'
 import { listDownloads, serveDownload } from './downloads'
@@ -58,19 +58,6 @@ export interface SocleOptions {
 export type SocleHandler = ((req: IncomingMessage, res: ServerResponse, path: string) => Promise<boolean>) & { notifier: Notifier | null; agent: ConsoleAgent | null; licence: LicenceService | null; integrations: IntegrationsService | null; recovery: RecoveryService | null }
 
 let current: Notifier | null = null
-
-const PRIVATE = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|::ffff:(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|f[cd])/i
-
-/** Adresse du visiteur : la dernière ajoutée par le serveur mandataire (nginx) quand la connexion vient de lui, sinon celle de la connexion. */
-function visitorIp(req: IncomingMessage): string {
-  const peer = req.socket.remoteAddress ?? ''
-  if (PRIVATE.test(peer)) {
-    const chain = String(req.headers['x-forwarded-for'] ?? '').split(',').map((v) => v.trim()).filter(Boolean)
-    const last = chain[chain.length - 1]
-    if (last && /^[0-9a-fA-F.:]{3,45}$/.test(last)) return last
-  }
-  return peer
-}
 
 /** Notifie des utilisateurs (sans attendre ; sans effet tant que le serveur n'est pas démarré, ex. tests). */
 export function notify(userIds: number[], n: Notice) {

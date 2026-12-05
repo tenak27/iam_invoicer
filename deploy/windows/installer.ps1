@@ -116,7 +116,7 @@ function Get-ServerPackage {
     $actual = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
     if (-not $expected -or $actual -ne $expected.ToLower()) { Die 'Empreinte du paquet serveur incorrecte : téléchargement corrompu, relancez le script.' }
     Write-Host '  Empreinte SHA-256 vérifiée.'
-  } else { Warn 'Pas de fichier d''empreintes dans cette publication : vérification impossible.' }
+  } else { Die 'Pas de fichier d''empreintes (SHA256SUMS.txt) dans cette publication : installation refusée, le paquet ne peut pas être vérifié. Indiquez une autre version avec -Version, ou un fichier vérifié avec -Zip.' }
   return $out
 }
 
@@ -141,7 +141,9 @@ if (-not $NoService -and -not (Test-Admin)) { Die 'Lancez PowerShell « en tant 
 
 foreach ($d in @('', 'data', 'config', 'sauvegardes', 'journal', 'telechargements')) { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $d) | Out-Null }
 $configDir = Join-Path $Dir 'config'
-if (-not $NoService) { Protect-Folder $configDir }
+# Tout le dossier (données, sauvegardes, journal, programme) réservé au système et aux administrateurs :
+# un compte ordinaire du poste ne lit pas la base et ne remplace pas le programme lancé en SYSTEM
+if (-not $NoService) { Protect-Folder $Dir; Protect-Folder $configDir }
 
 # Réglages : ceux de l'installation précédente, sauf ce qui est donné en paramètre
 $settingsFile = Join-Path $configDir 'parametres.json'

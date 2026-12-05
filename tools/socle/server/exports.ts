@@ -21,7 +21,11 @@ interface Kept {
   name: string
   body: Buffer
   expires: number
+  owner?: number
 }
+
+/** Fichiers gardés en même temps pour un même compte : un compte ne peut pas évincer ceux des autres. */
+const MAX_PER_OWNER = 5
 
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -49,9 +53,13 @@ export class ExportService {
   constructor(private resolveUser: (token: string) => Promise<{ id: number } | null | undefined>) {}
 
   /** Garde un fichier 10 minutes ; renvoie son adresse. */
-  keep(name: string, content: string): string {
+  keep(name: string, content: string, owner?: number): string {
     const now = Date.now()
     for (const [k, f] of this.files) if (f.expires < now) this.files.delete(k)
+    if (owner != null) {
+      const mine = [...this.files].filter(([, f]) => f.owner === owner)
+      for (const [k] of mine.slice(0, Math.max(0, mine.length - MAX_PER_OWNER + 1))) this.files.delete(k)
+    }
     const body = Buffer.from(content, 'utf8')
     // Nombre et poids total bornés : les plus anciens partent d'abord
     let total = body.length
@@ -62,7 +70,7 @@ export class ExportService {
       this.files.delete(k)
     }
     const key = randomBytes(24).toString('base64url')
-    this.files.set(key, { name: exportName(name), body, expires: now + TTL_MS })
+    this.files.set(key, { name: exportName(name), body, expires: now + TTL_MS, owner })
     return `/api/socle/export/${key}`
   }
 
@@ -85,7 +93,7 @@ export class ExportService {
         return json(res, 400, { ok: false, error: 'JSON invalide.' }), true
       }
       if (typeof body.content !== 'string' || !body.content) return json(res, 400, { ok: false, error: 'Rien à exporter.' }), true
-      return json(res, 200, { ok: true, data: { url: this.keep(String(body.name ?? ''), body.content) } }), true
+      return json(res, 200, { ok: true, data: { url: this.keep(String(body.name ?? ''), body.content, user.id) } }), true
     }
     if (path.startsWith('/api/socle/export/') && (req.method === 'GET' || req.method === 'HEAD')) {
       const f = this.files.get(path.slice('/api/socle/export/'.length))

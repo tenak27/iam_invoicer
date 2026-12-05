@@ -139,10 +139,16 @@ async function readJson(req: IncomingMessage): Promise<any> {
   }
 }
 
-/** Adresse du visiteur : la dernière ajoutée par nginx quand la connexion vient de lui. */
-function visitorIp(req: IncomingMessage): string {
+const PRIVATE_PEER = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|::ffff:(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|f[cd])/i
+
+/**
+ * Adresse du visiteur : la dernière ajoutée par le serveur mandataire (nginx) quand la connexion vient de lui,
+ * sinon celle de la connexion. TRUST_PROXY=0 (serveur joint directement : NAS, Windows) : l'en-tête
+ * X-Forwarded-For n'est jamais cru, un voisin du réseau local ne peut pas se faire passer pour un autre.
+ */
+export function visitorIp(req: IncomingMessage): string {
   const peer = req.socket.remoteAddress ?? ''
-  if (/^(127[.]|10[.]|192[.]168[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|::1$|::ffff:(127[.]|10[.]|192[.]168[.]))/i.test(peer)) {
+  if (process.env.TRUST_PROXY !== '0' && PRIVATE_PEER.test(peer)) {
     const chain = String(req.headers['x-forwarded-for'] ?? '').split(',').map((v) => v.trim()).filter(Boolean)
     const last = chain[chain.length - 1]
     if (last && /^[0-9a-fA-F.:]{3,45}$/.test(last)) return last

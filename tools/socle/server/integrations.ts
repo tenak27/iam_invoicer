@@ -255,13 +255,14 @@ export class IntegrationLock {
     return this.ready
   }
 
-  async state(space: string): Promise<LockState> {
+  /** État du verrou ; avec `userId`, la fenêtre de déverrouillage ne vaut que pour l'administrateur qui l'a ouverte. */
+  async state(space: string, userId?: number): Promise<LockState> {
     await this.init()
-    const r = await this.db.one<{ locked: boolean; locked_at: string | null; locked_by: number | null; open: boolean; unlocked_until: string | null }>(
-      'SELECT locked, locked_at, locked_by, unlocked_until, COALESCE(unlocked_until > now(), FALSE) AS open FROM socle_integration_lock WHERE space_id = $1',
+    const r = await this.db.one<{ locked: boolean; locked_at: string | null; locked_by: number | null; unlocked_by: number | null; open: boolean; unlocked_until: string | null }>(
+      'SELECT locked, locked_at, locked_by, unlocked_by, unlocked_until, COALESCE(unlocked_until > now(), FALSE) AS open FROM socle_integration_lock WHERE space_id = $1',
       [space]
     )
-    const open = !!r?.open
+    const open = !!r?.open && (userId == null || Number(r?.unlocked_by) === Number(userId))
     return { locked: !!r?.locked, editable: !r?.locked || open, locked_at: r?.locked_at ?? null, locked_by: r?.locked_by ?? null, unlocked_until: open ? r!.unlocked_until : null }
   }
 
@@ -284,8 +285,8 @@ export class IntegrationLock {
     return 'ok'
   }
 
-  async editable(space: string): Promise<boolean> {
-    return (await this.state(space)).editable
+  async editable(space: string, userId?: number): Promise<boolean> {
+    return (await this.state(space, userId)).editable
   }
 }
 
@@ -393,14 +394,14 @@ export class IntegrationsService {
     this.admin(user)
     await this.init()
     if (await this.isDemo(user, space)) this.fail('La version de démonstration ne relie pas de logiciel extérieur : créez votre compte pour configurer API et webhooks.')
-    if (!(await this.lockOf.editable(space))) this.fail(LOCKED_MESSAGE)
+    if (!(await this.lockOf.editable(space, Number(user?.id)))) this.fail(LOCKED_MESSAGE)
   }
 
   async overview(user: any, space: string, baseUrl: string) {
     this.admin(user)
     await this.init()
     const db = this.opts.db
-    const lock = await this.lockOf.state(space)
+    const lock = await this.lockOf.state(space, Number(user?.id))
     const demo = await this.isDemo(user, space)
     const by = lock.locked_by ? await this.opts.config.userById(lock.locked_by).catch(() => null) : null
     const keys = await db.query<any>('SELECT id, name, prefix, scope, created_by, created_at, last_used_at, revoked FROM socle_api_keys WHERE space_id = $1 ORDER BY revoked, id DESC', [space])
@@ -522,7 +523,7 @@ export class IntegrationsService {
     } catch {
       /* notification facultative */
     }
-    return this.lockOf.state(space)
+    return this.lockOf.state(space, Number(user?.id))
   }
 
   /** Clé d'API → administrateur qui l'a créée, avec la portée de la clé. */

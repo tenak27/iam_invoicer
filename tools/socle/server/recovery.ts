@@ -111,6 +111,11 @@ class Window {
   }
 }
 
+/** Nom transmis à la console pour le message : lettres, chiffres, espaces, apostrophes et tirets seulement (ni lien ni texte d'hameçonnage). */
+export function relayName(name: unknown): string {
+  return String(name ?? '').replace(/[^\p{L}\p{N} '-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+}
+
 export class RecoveryService {
   private ready: Promise<unknown> | null = null
   private perIp = new Window(5, 60 * 60_000)
@@ -119,7 +124,8 @@ export class RecoveryService {
   private passwordTries = new Window(5, 15 * 60_000)
   private consoleUrl = (process.env.CONSOLE_URL || 'https://pilotage.iamtechnology.store').replace(/\/+$/, '')
   private consoleToken = process.env.CONSOLE_TOKEN ?? ''
-  private pepper = process.env.SECRETS_KEY || process.env.CONSOLE_TOKEN || 'iam-socle'
+  // Sous-clé propre aux codes de récupération : la clé du coffre n'est jamais employée telle quelle
+  private pepper = createHmac('sha256', process.env.SECRETS_KEY || process.env.CONSOLE_TOKEN || 'iam-socle').update('socle-recovery-v1').digest()
   private cache: { at: number; value: { email: boolean; whatsapp: boolean } } | null = null
 
   constructor(private opts: { db: SocleDb; app: string; config: RecoveryConfig; resolveUser: (token: string) => Promise<any>; notify?: (userIds: number[], n: Notice) => void }) {}
@@ -186,7 +192,7 @@ export class RecoveryService {
       const r = await fetch(`${this.consoleUrl}/api/agent/recovery`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${this.consoleToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel, to, code, name: u.name, minutes: MINUTES, app: this.opts.app }),
+        body: JSON.stringify({ channel, to, code, name: relayName(u.name), minutes: MINUTES, app: this.opts.app }),
         signal: AbortSignal.timeout(25_000)
       })
       const j: any = await r.json().catch(() => null)
@@ -219,11 +225,15 @@ export class RecoveryService {
       return
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    await this.opts.db.query(
+    // Un code envoyé il y a moins de 2 minutes reste valable : des demandes en rafale ne peuvent pas l'annuler sans cesse
+    const fresh = await this.opts.db.query(
       `INSERT INTO socle_recovery_codes (user_id, code_hash, expires_at, attempts, created_at) VALUES ($1, $2, now() + interval '${MINUTES} minutes', 0, now())
-       ON CONFLICT (user_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0, created_at = now()`,
+       ON CONFLICT (user_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0, created_at = now()
+       WHERE socle_recovery_codes.created_at < now() - interval '2 minutes' OR socle_recovery_codes.expires_at <= now()
+       RETURNING user_id`,
       [u.id, this.hash(u.id, code)]
     )
+    if (!fresh.length) return
     const sent: string[] = []
     for (const w of ways) if (await this.relay(w, w === 'email' ? email : phone, u, code)) sent.push(w === 'email' ? 'e-mail' : 'WhatsApp')
     if (!sent.length) await this.opts.db.query('DELETE FROM socle_recovery_codes WHERE user_id = $1', [u.id])

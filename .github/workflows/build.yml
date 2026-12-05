@@ -10,6 +10,10 @@ on:
   push:
     tags: ['v*']
 
+# Droits minimaux par défaut ; seuls les jobs qui publient demandent plus (release, server)
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -85,7 +89,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      # Seulement « y a-t-il une clé ? » au niveau du job ; la clé elle-même n'est donnée qu'à l'étape qui signe
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -99,8 +104,9 @@ jobs:
       # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) : APK de publication signé.
       # Sans clé : APK de test (signé avec la clé de débogage), installable directement.
       - name: APK signé
-        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.HAS_KEYSTORE == 'true'
         env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -110,7 +116,7 @@ jobs:
           cd android && ./gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "../IAM-INVOICER-$(node -p "require('../package.json').version")-android.apk"
       - name: APK de test
-        if: env.ANDROID_KEYSTORE_BASE64 == ''
+        if: env.HAS_KEYSTORE != 'true'
         run: |
           cd android && ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "../IAM-INVOICER-$(node -p "require('../package.json').version")-android.apk"

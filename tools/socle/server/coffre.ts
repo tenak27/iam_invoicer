@@ -39,6 +39,8 @@ function current(): Buffer | null {
       }
     }
     key = parse(raw)
+    // En production, des secrets gardés en clair doivent se voir dans le journal du serveur
+    if (!key && process.env.NODE_ENV === 'production') console.warn('[coffre] SECRETS_KEY absente : les secrets (webhooks, jetons, mots de passe de messagerie) restent en clair dans la base.')
   }
   return key
 }
@@ -71,7 +73,9 @@ export function unseal(stored: string | null | undefined): string {
   if (!k) throw unreadable()
   try {
     const [iv, tag, body] = stored.slice(PREFIX.length).split('.').map((s) => Buffer.from(s, 'base64url'))
-    const d = createDecipheriv('aes-256-gcm', k, iv)
+    // Étiquette complète exigée : une étiquette tronquée (4 octets…) rendrait la falsification bien plus facile
+    if (iv?.length !== 12 || tag?.length !== 16 || !body) throw new Error('format')
+    const d = createDecipheriv('aes-256-gcm', k, iv, { authTagLength: 16 })
     d.setAuthTag(tag)
     return Buffer.concat([d.update(body), d.final()]).toString('utf8')
   } catch {

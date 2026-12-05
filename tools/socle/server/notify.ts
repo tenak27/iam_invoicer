@@ -190,7 +190,7 @@ export class Notifier {
       } catch {
         /* adresse invalide : refusée ci-dessous */
       }
-      const knownPush = /(^|[.])(googleapis[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com|push[.]apple[.]com)$/.test(pushHost)
+      const knownPush = /(^|[.])(fcm[.]googleapis[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com|push[.]apple[.]com)$/.test(pushHost)
       if (!/^https:\/\//.test(endpoint) || !knownPush || !s?.keys?.p256dh || !s?.keys?.auth) {
         json(res, 400, { ok: false, error: 'Abonnement invalide.' })
         return true
@@ -200,6 +200,8 @@ export class Notifier {
          ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, device = EXCLUDED.device`,
         [user.id, endpoint.slice(0, 1000), String(s.keys.p256dh).slice(0, 200), String(s.keys.auth).slice(0, 100), String(body?.device ?? '').slice(0, 120)]
       )
+      // 10 appareils au plus par compte : les plus anciens abonnements sont retirés
+      await this.opts.db.query('DELETE FROM socle_push WHERE user_id = $1 AND id NOT IN (SELECT id FROM socle_push WHERE user_id = $1 ORDER BY id DESC LIMIT 10)', [user.id])
       json(res, 200, { ok: true, data: true })
       return true
     }

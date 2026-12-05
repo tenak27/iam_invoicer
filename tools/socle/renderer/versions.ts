@@ -18,6 +18,20 @@ export function compareVersions(a: string | null | undefined, b: string | null |
   return 0
 }
 
+/**
+ * Adresse de téléchargement de l'installateur, seulement si elle reste sur le serveur de l'application
+ * (même origine) : une liste falsifiée ne peut pas faire installer un fichier venu d'ailleurs.
+ */
+export function sameOriginUrl(url: string, server: string): string | null {
+  try {
+    const base = new URL(server.replace(/\/+$/, '') + '/')
+    const u = new URL(url, base)
+    return u.origin === base.origin ? u.href : null
+  } catch {
+    return null
+  }
+}
+
 /** Installateur le plus récent pour cet appareil, parmi ceux proposés par le serveur. */
 export function pickFile(files: RemoteFile[], platform: string, arch: string | null): RemoteFile | null {
   const mine = files.filter((f) => f.platform === platform && f.version)

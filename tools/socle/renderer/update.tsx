@@ -8,7 +8,7 @@
 // au plus) et toutes les six heures. « Plus tard » fait taire cette version pendant un jour.
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { compareVersions, pickFile } from './versions'
+import { compareVersions, pickFile, sameOriginUrl } from './versions'
 
 declare const __APP_VERSION__: string
 
@@ -53,7 +53,9 @@ export async function checkUpdate(server: string): Promise<Update | null> {
   const data = await get('/api/downloads')
   const file = pickFile(data?.files ?? [], d.platform, d.arch)
   if (!file?.version || compareVersions(file.version, current) <= 0) return null
-  return { current, latest: file.version, url: new URL(file.url, server + '/').href, reload: false, size: file.size }
+  const url = sameOriginUrl(file.url, server)
+  if (!url) return null
+  return { current, latest: file.version, url, reload: false, size: file.size }
 }
 
 const SNOOZE_KEY = 'iam.socle.update.snooze'

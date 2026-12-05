@@ -850,6 +850,16 @@ describe('récupération des comptes : code envoyé par la console, nouveau mot 
   })
 
   it('limites : 3 demandes par heure et par compte, 5 par heure et par appareil', async () => {
+    // Un code de moins de 2 minutes n'est pas remplacé : des demandes en rafale ne l'annulent pas sans cesse
+    await db.query(`INSERT INTO socle_recovery_codes (user_id, code_hash, expires_at, attempts, created_at)
+      SELECT id, 'garde', now() + interval '15 minutes', 0, now() FROM users WHERE username = 'visiteur'
+      ON CONFLICT (user_id) DO UPDATE SET code_hash = 'garde', created_at = now(), expires_at = now() + interval '15 minutes'`)
+    const quiet = relayed.length
+    expect((await ask('visiteur')).json.data).toEqual({ sent: true })
+    expect(relayed.length - quiet).toBe(0)
+    expect((await db.query("SELECT code_hash FROM socle_recovery_codes c JOIN users u ON u.id = c.user_id WHERE u.username = 'visiteur'"))[0]).toEqual({ code_hash: 'garde' })
+    // Plus de 2 minutes : un nouveau code part
+    await db.query("UPDATE socle_recovery_codes SET created_at = now() - interval '3 minutes'")
     const before = relayed.length
     // « issa » a déjà fait deux demandes (dont une sans moyen d'envoi) : une de plus (e-mail et WhatsApp), puis plus rien
     for (let i = 0; i < 3; i++) expect((await ask('issa')).json.data).toEqual({ sent: true })
