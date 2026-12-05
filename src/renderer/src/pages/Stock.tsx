@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { LIST_LIMITS } from '@shared/domain'
 import { formatDate, formatMoney, formatQty, todayISO } from '@shared/format'
 import { api, exportCsv, run, useQuery } from '../api'
 import { KpiStrip } from '../components/KpiStrip'
 import { Package, Coins, WarningCircle, Stack } from '@phosphor-icons/react'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, Money, notify, PageHeader, SearchInput, useForm } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, ListLimit, Loading, Modal, Money, notify, PageHeader, SearchInput, useForm } from '../components/ui'
 
 const KIND_LABELS: Record<string, string> = { document: 'Document', inventaire: 'Inventaire', ajustement: 'Ajustement', annulation: 'Annulation' }
 
@@ -115,6 +116,7 @@ export function StockMovements() {
         <label className="inline">Du <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="inline">au <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
+      <ListLimit count={data?.length ?? 0} limit={LIST_LIMITS.movements} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? <Empty>Aucun mouvement.</Empty> : (
         <div className="table-wrap">
           <table className="table">

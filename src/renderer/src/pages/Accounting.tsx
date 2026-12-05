@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { JOURNALS } from '@shared/domain'
+import { JOURNALS, LIST_LIMITS } from '@shared/domain'
 import { formatDate, formatMoney, formatNumber, todayISO } from '@shared/format'
 import { api, exportCsv, run, unwrap, useQuery } from '../api'
 import { reportHtml, type ReportTable } from '../components/reportPrint'
 import { useSession } from '../session'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, ListLimit, Loading, Modal, PageHeader, RowActions, SearchInput, Tabs, useForm } from '../components/ui'
 import { PencilSimple, Printer, Trash } from '@phosphor-icons/react'
 
 const amount = (n: number) => (n ? formatNumber(n, n % 1 ? 2 : 0) : '')
@@ -77,6 +77,7 @@ export function Entries() {
         <SearchInput value={search} onChange={setSearch} placeholder="Libellé, n° de pièce…" />
         <Period from={from} to={to} setFrom={setFrom} setTo={setTo} />
       </div>
+      <ListLimit count={rows.length} limit={LIST_LIMITS.entries} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? <Empty>Aucune écriture sur la période.</Empty> : (
         <div className="table-wrap">
           <table className="table compact">
@@ -100,7 +101,7 @@ export function Entries() {
                 ))}
               </tbody>
             ))}
-            <tfoot><tr><td colSpan={4}>Total ({rows.length} écritures{rows.length >= 500 ? ', 500 plus récentes' : ''})</td><td className="num">{formatNumber(totals.d)}</td><td className="num">{formatNumber(totals.c)}</td></tr></tfoot>
+            <tfoot><tr><td colSpan={4}>Total ({rows.length} écritures{rows.length >= LIST_LIMITS.entries ? `, ${LIST_LIMITS.entries} plus récentes` : ''})</td><td className="num">{formatNumber(totals.d)}</td><td className="num">{formatNumber(totals.c)}</td></tr></tfoot>
           </table>
         </div>
       )}

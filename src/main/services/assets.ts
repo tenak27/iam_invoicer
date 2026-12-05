@@ -121,6 +121,11 @@ export async function saveAsset(ctx: Ctx, input: any) {
   })
 }
 
+/** Total des dotations déjà comptabilisées pour un bien. */
+async function postedTotal(db: Db, assetId: number): Promise<number> {
+  return Number((await db.one<{ s: number }>('SELECT COALESCE(SUM(amount), 0)::float AS s FROM asset_postings WHERE asset_id = $1', [assetId]))?.s ?? 0)
+}
+
 async function ensureAccount(db: Db, number: string, label: string) {
   await db.query('INSERT INTO accounts (number, label) VALUES ($1, $2) ON CONFLICT (number) DO NOTHING', [number, label])
 }
@@ -140,10 +145,13 @@ export async function postYear(ctx: Ctx, input: { year: number }) {
       if (await db.one('SELECT 1 FROM asset_postings WHERE asset_id = $1 AND year = $2', [a.id, year])) continue
       const row = schedule(a).find((r) => r.year === year)
       if (!row || row.dotation <= 0) continue
+      // Jamais plus que la base amortissable, dotations déjà comptabilisées comprises
+      const amount = Math.min(row.dotation, round(a.value - (a.residual || 0) - (await postedTotal(db, a.id))))
+      if (amount <= 0) continue
       const amort = amortAccount(a.account)
       await ensureAccount(db, amort, `Amortissements — compte ${a.account}`)
-      lines.push({ account: amort, label: `${a.code} ${a.name}`, credit: row.dotation })
-      todo.push({ id: a.id, amount: row.dotation })
+      lines.push({ account: amort, label: `${a.code} ${a.name}`, credit: amount })
+      todo.push({ id: a.id, amount })
     }
     if (todo.length === 0) fail(`Aucune dotation à comptabiliser pour ${year} : déjà fait ou aucun bien amortissable.`)
     const total = todo.reduce((s, t) => s + t.amount, 0)
@@ -170,21 +178,35 @@ export async function dispose(ctx: Ctx, input: { id: number; date: string; price
     if (a.status !== 'actif') fail('Ce bien est déjà sorti du patrimoine.')
     if (date < a.acquisition_date) fail("La cession ne peut pas précéder l'acquisition.")
     const year = Number(date.slice(0, 4))
+    const postings = await db.query<{ year: number; amount: number }>('SELECT year, amount FROM asset_postings WHERE asset_id = $1', [a.id])
+    const later = postings.find((p) => Number(p.year) > year)
+    if (later) fail(`Des dotations ont déjà été comptabilisées pour ${later.year} : la sortie ne peut pas être datée d'un exercice antérieur.`)
+    // Amortissement dû jusqu'à la sortie, année par année, comparé à ce qui a été comptabilisé :
+    //  - années non encore comptabilisées : dotation complémentaire (et l'année est marquée faite,
+    //    pour qu'une comptabilisation ultérieure de l'exercice ne la passe pas une seconde fois) ;
+    //  - année de sortie déjà dotée en entier : l'excédent est contre-passé (sortie en cours d'exercice).
+    // Au total, les amortissements comptabilisés égalent le cumul du plan, sans dépasser la base.
     const plan = schedule({ ...a, disposal_date: date })
     const cumulated = plan.at(-1)?.cumulated ?? 0
-    const posted = (await db.one<{ s: number }>('SELECT COALESCE(SUM(amount), 0) AS s FROM asset_postings WHERE asset_id = $1', [a.id]))!.s
+    const had = new Map(postings.map((p) => [Number(p.year), Number(p.amount)]))
+    const changes = plan.map((r) => ({ year: r.year, due: r.dotation, diff: round(r.dotation - (had.get(r.year) ?? 0)) })).filter((c) => c.diff !== 0)
+    const adjust = round(changes.reduce((s, c) => s + c.diff, 0))
     const amort = amortAccount(a.account)
     await ensureAccount(db, amort, `Amortissements — compte ${a.account}`)
-    const complement = round(cumulated - posted)
-    if (complement > 0) {
-      const entryId = await postEntry(db, ctx, {
-        journal: 'OD', date, label: `Dotation complémentaire ${a.code} (sortie)`,
-        lines: [{ account: '681', debit: complement }, { account: amort, credit: complement }]
+    if (changes.length) {
+      const entryId = adjust === 0 ? null : await postEntry(db, ctx, {
+        journal: 'OD', date,
+        label: adjust > 0 ? `Dotation complémentaire ${a.code} (sortie)` : `Dotation de l'exercice ramenée à la date de sortie ${a.code}`,
+        lines: adjust > 0
+          ? [{ account: '681', debit: adjust }, { account: amort, credit: adjust }]
+          : [{ account: amort, debit: -adjust }, { account: '681', credit: -adjust }]
       })
-      await db.query(
-        'INSERT INTO asset_postings (asset_id, year, amount, entry_id) VALUES ($1,$2,$3,$4) ON CONFLICT (asset_id, year) DO UPDATE SET amount = asset_postings.amount + EXCLUDED.amount',
-        [a.id, year, complement, entryId]
-      )
+      for (const c of changes) {
+        await db.query(
+          'INSERT INTO asset_postings (asset_id, year, amount, entry_id) VALUES ($1,$2,$3,$4) ON CONFLICT (asset_id, year) DO UPDATE SET amount = EXCLUDED.amount, entry_id = COALESCE(EXCLUDED.entry_id, asset_postings.entry_id)',
+          [a.id, c.year, c.due, entryId]
+        )
+      }
     }
     const net = round(a.value - cumulated)
     const lines: EntryLine[] = [

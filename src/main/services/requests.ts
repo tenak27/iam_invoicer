@@ -8,7 +8,7 @@
 //   Commande              : module « Achats » ; la demande devient un bon de commande en brouillon.
 // Personne ne vise ni ne valide sa propre demande, sauf un administrateur.
 
-import { can } from '@shared/domain'
+import { can, LIST_LIMITS } from '@shared/domain'
 import { todayISO } from '@shared/format'
 import { REQUEST_PRIORITIES, type RequestStatus } from '@shared/workflow'
 import { audit, fail, num, str, type Ctx } from './context'
@@ -54,7 +54,7 @@ export async function listRequests(ctx: Ctx, args: { status?: string; search?: s
      FROM purchase_requests r JOIN users u ON u.id = r.user_id LEFT JOIN documents d ON d.id = r.document_id
      WHERE ($1 OR r.user_id = $2) AND ($3 = '' OR r.status = $3)
        AND ($4 = '' OR lower(r.title) LIKE $4 OR lower(r.department) LIKE $4 OR lower(COALESCE(r.number, '')) LIKE $4 OR lower(u.full_name) LIKE $4)
-     ORDER BY r.id DESC LIMIT 1000`,
+     ORDER BY r.id DESC LIMIT ${LIST_LIMITS.requests}`,
     [all, ctx.user!.id, str(args.status), str(args.search) ? `%${str(args.search).toLowerCase()}%` : '']
   )
   const counts = await ctx.db.query<{ status: RequestStatus; n: number; total: number }>(
@@ -163,18 +163,18 @@ export async function decideRequest(ctx: Ctx, args: { id: number; approve: boole
 /** Le service achats transforme la demande validée en bon de commande (brouillon à compléter). */
 export async function orderRequest(ctx: Ctx, args: { id: number; supplier_id: number }) {
   if (!can(ctx.user!.role, 'purchases')) fail('La commande est passée par le service achats (droit « Achats »).')
-  const r = await owned(ctx.db, ctx, args?.id)
-  if (r.status !== 'validee') fail("Cette demande n'est pas encore validée : elle ne peut pas être commandée.")
-  const supplier = await ctx.db.one<{ kind: string }>('SELECT kind FROM parties WHERE id = $1 AND active', [Number(args.supplier_id) || 0])
-  if (!supplier || supplier.kind !== 'supplier') fail('Choisissez le fournisseur de la commande.')
-  const lines = await ctx.db.query<Line>('SELECT product_id, description, quantity, unit_price FROM purchase_request_lines WHERE request_id = $1 ORDER BY position', [r.id])
-  const doc = await saveDocument(ctx, {
-    type: 'BC', party_id: Number(args.supplier_id), date: todayISO(), reference: r.number, notes: `Expression de besoin ${r.number} — ${r.title}`,
-    lines: lines.map((l) => ({ product_id: l.product_id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, discount: 0, tva_rate: 0 })), taxes: []
-  })
+  // Une seule transaction, demande verrouillée d'abord : deux commandes simultanées (double appui, deux
+  // postes) ne créent pas deux bons de commande, et un refus ne laisse pas de bon de commande orphelin.
   return ctx.db.tx(async (db) => {
-    const again = await db.one<{ status: string }>('SELECT status FROM purchase_requests WHERE id = $1 FOR UPDATE', [r.id])
-    if (again?.status !== 'validee') fail('Cette demande vient d’être traitée par quelqu’un d’autre.')
+    const r = await owned(db, ctx, args?.id, true)
+    if (r.status !== 'validee') fail("Cette demande n'est pas encore validée : elle ne peut pas être commandée.")
+    const supplier = await db.one<{ kind: string }>('SELECT kind FROM parties WHERE id = $1 AND active', [Number(args.supplier_id) || 0])
+    if (!supplier || supplier.kind !== 'supplier') fail('Choisissez le fournisseur de la commande.')
+    const lines = await db.query<Line>('SELECT product_id, description, quantity, unit_price FROM purchase_request_lines WHERE request_id = $1 ORDER BY position', [r.id])
+    const doc = await saveDocument({ ...ctx, db }, {
+      type: 'BC', party_id: Number(args.supplier_id), date: todayISO(), reference: r.number, notes: `Expression de besoin ${r.number} — ${r.title}`,
+      lines: lines.map((l) => ({ product_id: l.product_id, description: l.description, quantity: l.quantity, unit_price: l.unit_price, discount: 0, tva_rate: 0 })), taxes: []
+    })
     await db.query(`UPDATE purchase_requests SET status='commandee', document_id=$2, updated_at=now() WHERE id=$1`, [r.id, doc.id])
     await event(db, ctx, r.id, 'commande')
     await audit(db, ctx, 'commande', 'besoin', r.id, r.number)

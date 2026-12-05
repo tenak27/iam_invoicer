@@ -4,7 +4,7 @@
 // Les montants viennent des écritures (bilan) ou des pièces validées (TVA,
 // retenues), qui sont la source des écritures automatiques.
 
-import type { AppliedTax } from '@shared/taxes'
+import { WITHHOLDING_METHOD, type AppliedTax } from '@shared/taxes'
 import { countryProfile } from '@shared/countries'
 import { fail, type Ctx } from './context'
 
@@ -105,12 +105,17 @@ export async function monthlyDeclarations(ctx: Ctx, args: { month: string }) {
     [from, to]
   )
 
-  // Retenues à la source : subies (sur nos factures) et opérées (sur les factures fournisseurs)
-  const docs = await ctx.db.query<{ type: string; number: string; date: string; party_name: string; taxes: AppliedTax[] }>(
-    `SELECT d.type, d.number, d.date, p.name AS party_name, d.taxes FROM documents d JOIN parties p ON p.id = d.party_id
+  // Retenues à la source : subies (sur nos factures) et opérées (sur les factures fournisseurs).
+  // Seules comptent les retenues toujours enregistrées en règlement : une retenue retirée (le tiers ne
+  // l'a pas appliquée, la pièce redevient due) ne figure plus dans la déclaration.
+  const rows = await ctx.db.query<{ type: string; number: string; date: string; party_name: string; taxes: AppliedTax[]; recorded: string[] | null }>(
+    `SELECT d.type, d.number, d.date, p.name AS party_name, d.taxes,
+            (SELECT array_agg(py.reference) FROM payments py WHERE py.document_id = d.id AND py.method = $3 AND py.tax_account IS NOT NULL) AS recorded
+     FROM documents d JOIN parties p ON p.id = d.party_id
      WHERE d.status = 'valide' AND d.type IN ('FAC','FF') AND d.total_withheld > 0 AND d.date BETWEEN $1 AND $2 ORDER BY d.date, d.number`,
-    [from, to]
+    [from, to, WITHHOLDING_METHOD]
   )
+  const docs = rows.map((d) => ({ ...d, taxes: (d.taxes ?? []).filter((t) => t.kind !== 'withholding' || (d.recorded ?? []).includes(t.code)) }))
   const withholding = (type: 'FAC' | 'FF') => {
     const byTax = new Map<string, { code: string; label: string; basis: number; amount: number; documents: { number: string; date: string; party: string; basis: number; amount: number }[] }>()
     for (const d of docs.filter((x) => x.type === type)) {

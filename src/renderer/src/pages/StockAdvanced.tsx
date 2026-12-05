@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowsLeftRight, Barcode, MagnifyingGlass, Plus, Warehouse } from '@phosphor-icons/react'
+import { LIST_LIMITS } from '@shared/domain'
 import { formatDate, formatMoney, formatQty } from '@shared/format'
 import { api, exportCsv, run, useQuery } from '../api'
-import { Empty, ErrorBox, Field, Loading, Modal, PageHeader, SearchInput, Tabs, useForm } from '../components/ui'
+import { Empty, ErrorBox, Field, ListLimit, Loading, Modal, PageHeader, SearchInput, Tabs, useForm } from '../components/ui'
 
 type Tab = 'stock' | 'depots' | 'transferts' | 'lots'
 
@@ -215,6 +216,7 @@ function Lots() {
         )}
       </div>
       <div className="toolbar"><SearchInput value={search} onChange={setSearch} placeholder="Lot, numéro de série, article…" /></div>
+      <ListLimit count={data?.length ?? 0} limit={LIST_LIMITS.lots} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : data!.length === 0 ? (
         <Empty>Aucun lot en stock. Activez le suivi « lot » ou « numéro de série » sur un article, puis saisissez les références lors des réceptions.</Empty>
       ) : (

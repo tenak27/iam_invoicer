@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { DOC_TYPES, type DocType } from '@shared/domain'
+import { DOC_TYPES, LIST_LIMITS, type DocType } from '@shared/domain'
 import { formatDate, todayISO } from '@shared/format'
 import { api, exportCsv, run, unwrap, useQuery } from '../api'
 import { confirmSensitive } from '../biometric'
 import { useSession } from '../session'
-import { confirmDialog, Empty, ErrorBox, Loading, Money, PageHeader, PaymentBadge, RowActions, SearchInput, StatusBadge } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, ListLimit, Loading, Money, PageHeader, PaymentBadge, RowActions, SearchInput, StatusBadge } from '../components/ui'
 import { Copy, Eye, FilePdf, Printer, Trash, Files, Coins, HourglassMedium, Warning, PencilLine, Prohibit } from '@phosphor-icons/react'
 import { KpiStrip } from '../components/KpiStrip'
 import { DocumentPreview } from '../components/DocumentPreview'
@@ -98,6 +98,7 @@ function DocumentListInner({ type }: { type: DocType }) {
           <label className="inline check"><input type="checkbox" checked={unpaidOnly} onChange={(e) => setUnpaidOnly(e.target.checked)} /> Non soldés</label>
         )}
       </div>
+      <ListLimit count={rows.length} limit={LIST_LIMITS.documents} />
       {error ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Loading /> : rows.length === 0 ? (
         <Empty>Aucun document. Cliquez sur « {info.fem ? 'Nouvelle' : 'Nouveau'} {info.label.toLowerCase()} » pour commencer.</Empty>
       ) : (

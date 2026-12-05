@@ -111,9 +111,10 @@ export async function seedDemo(db: Db): Promise<SessionUser> {
     }
     return id
   }
+  // Dans l'ordre des dates : une facture fournisseur n'est pas numérotée avant une plus récente
   await buy(suppliers.cfao, day(-75), [[p.laptop, 12, 398_000], [p.desktop, 8, 345_000], [p.printer, 6, 128_000], [p.toner, 30, 36_000]], true)
-  await buy(suppliers.solaire, day(-70), [[p.ups, 15, 72_000], [p.panel, 24, 104_000], [p.battery, 10, 196_000]], true)
   await buy(suppliers.papeterie, day(-72), [[p.paper, 200, 2_600]], false)
+  await buy(suppliers.solaire, day(-70), [[p.ups, 15, 72_000], [p.panel, 24, 104_000], [p.battery, 10, 196_000]], true)
 
   // ── Ventes du trimestre : devis, factures, règlements (dans l'ordre des dates) ──
   const sell = async (type: 'DEV' | 'FAC', client: number, date: string, lines: ReturnType<typeof line>[], opts: { validate?: boolean; pay?: number | 'all'; method?: string; payDate?: string } = {}) => {

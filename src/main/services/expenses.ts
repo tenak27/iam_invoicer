@@ -4,7 +4,7 @@
 //                     sauf pour un administrateur.
 //   Paiement        : droit « Validation financière » ; la charge est débitée, la trésorerie créditée.
 
-import { can, PAYMENT_METHODS, treasuryFor } from '@shared/domain'
+import { can, LIST_LIMITS, PAYMENT_METHODS, treasuryFor } from '@shared/domain'
 import { todayISO } from '@shared/format'
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseStatus } from '@shared/workflow'
 import { postEntry, removeSourceEntry } from './accounting'
@@ -34,7 +34,7 @@ export async function listExpenses(ctx: Ctx, args: { status?: string; search?: s
        AND ($3 = '' OR e.status = $3)
        AND ($4 = '' OR lower(e.label) LIKE $4 OR lower(e.beneficiary) LIKE $4 OR lower(COALESCE(e.number, '')) LIKE $4 OR lower(u.full_name) LIKE $4)
        AND ($5 = '' OR e.date >= $5) AND ($6 = '' OR e.date <= $6)
-     ORDER BY e.date DESC, e.id DESC LIMIT 1000`,
+     ORDER BY e.date DESC, e.id DESC LIMIT ${LIST_LIMITS.expenses}`,
     [all, ctx.user!.id, str(args.status), str(args.search) ? `%${str(args.search).toLowerCase()}%` : '', str(args.from), str(args.to)]
   )
   const month = todayISO().slice(0, 7)

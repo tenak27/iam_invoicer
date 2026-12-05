@@ -2,7 +2,7 @@
 // Le stock est suivi par dépôt (product_stock) ; products.stock_qty reste le total
 // tous dépôts, et le coût moyen est commun à tous les dépôts.
 
-import { weightedCost } from '@shared/domain'
+import { LIST_LIMITS, weightedCost } from '@shared/domain'
 import { formatQty, todayISO } from '@shared/format'
 import type { Db } from '../db'
 import { audit, fail, isoDate, num, str, type Ctx } from './context'
@@ -18,6 +18,16 @@ export interface MovementInput {
   documentId?: number | null
   allowNegative?: boolean
   note?: string
+}
+
+/**
+ * Verrouille d'avance les articles d'une opération, toujours dans le même ordre (identifiant
+ * croissant) : deux validations simultanées portant sur les mêmes articles dans un ordre différent
+ * ne s'interbloquent pas (sinon PostgreSQL en arrête une avec une erreur incompréhensible).
+ */
+export async function lockProducts(db: Db, ids: unknown[]): Promise<void> {
+  const list = [...new Set(ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b)
+  if (list.length) await db.query('SELECT id FROM products WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE', [list])
 }
 
 export async function applyStockMovement(db: Db, ctx: Ctx, m: MovementInput): Promise<void> {
@@ -66,7 +76,7 @@ export async function listMovements(ctx: Ctx, args: { productId?: number; from?:
      WHERE ($1::int IS NULL OR m.product_id = $1)
        AND ($2 = '' OR m.date >= $2) AND ($3 = '' OR m.date <= $3)
        AND ($4::int IS NULL OR m.warehouse_id = $4)
-     ORDER BY m.date DESC, m.id DESC LIMIT 2000`,
+     ORDER BY m.date DESC, m.id DESC LIMIT ${LIST_LIMITS.movements}`,
     [args.productId ?? null, str(args.from), str(args.to), args.warehouseId ?? null]
   )
 }
@@ -77,6 +87,7 @@ export async function recordInventory(ctx: Ctx, args: { date?: string; note?: st
   const wh = Number(args.warehouseId) || 1
   let adjusted = 0
   await ctx.db.tx(async (db) => {
+    await lockProducts(db, (args.counts ?? []).map((c) => c.productId))
     for (const c of args.counts ?? []) {
       const counted = num(c.counted)
       if (counted < 0) fail('Une quantité comptée ne peut pas être négative.')
@@ -186,6 +197,7 @@ export async function transfer(ctx: Ctx, input: { from: number; to: number; date
   if (lines.length === 0) fail('Ajoutez au moins un article à transférer.')
   const date = isoDate(input.date, todayISO())
   return ctx.db.tx(async (db) => {
+    await lockProducts(db, lines.map((l) => l.productId))
     const number = await nextTransferNumber(db, date)
     const row = await db.one<{ id: number }>(
       'INSERT INTO stock_transfers (number, date, from_warehouse, to_warehouse, note, user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
@@ -197,8 +209,10 @@ export async function transfer(ctx: Ctx, input: { from: number; to: number; date
       await applyStockMovement(db, ctx, { productId: l.productId, quantity: -l.quantity, unitCost: null, date, kind: 'transfert', warehouseId: from, note })
       await applyStockMovement(db, ctx, { productId: l.productId, quantity: l.quantity, unitCost: null, date, kind: 'transfert', warehouseId: to, note })
       if (l.lot) {
+        // Le lot garde sa date de péremption dans le dépôt de destination
+        const src = await db.one<{ expiry: string | null }>('SELECT expiry FROM stock_lots WHERE product_id = $1 AND warehouse_id = $2 AND lot = $3', [l.productId, from, l.lot])
         await moveLots(db, l.productId, from, [{ lot: l.lot, qty: l.quantity }], -1)
-        await moveLots(db, l.productId, to, [{ lot: l.lot, qty: l.quantity }], 1)
+        await moveLots(db, l.productId, to, [{ lot: l.lot, qty: l.quantity, expiry: src?.expiry ?? undefined }], 1)
       }
     }
     await audit(db, ctx, 'transfert', 'stock', row!.id, number)
@@ -272,7 +286,7 @@ export async function listLots(ctx: Ctx, args: { productId?: number; warehouseId
      FROM stock_lots l JOIN products p ON p.id = l.product_id JOIN warehouses w ON w.id = l.warehouse_id
      WHERE ($1::int IS NULL OR l.product_id = $1) AND ($2::int IS NULL OR l.warehouse_id = $2)
        AND (lower(l.lot) LIKE $3 OR lower(p.name) LIKE $3) AND ($4 OR l.qty > 0)
-     ORDER BY l.expiry NULLS LAST, l.lot LIMIT 2000`,
+     ORDER BY l.expiry NULLS LAST, l.lot LIMIT ${LIST_LIMITS.lots}`,
     [args.productId ?? null, args.warehouseId ?? null, search, !!args.withEmpty]
   )
 }

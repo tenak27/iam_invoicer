@@ -179,19 +179,31 @@ export async function salesReport(ctx: Ctx, args: { from: string; to: string }) 
        GROUP BY p.code, p.name ORDER BY ht DESC`,
       range
     ),
-    // Marge : coût = coût moyen enregistré sur les sorties de stock des ventes de la période.
+    // Marge : coût = coût moyen enregistré sur les sorties de stock de ces ventes (mouvement de la facture,
+    // ou du bon de livraison de la même chaîne), pas le coût moyen d'aujourd'hui qui change à chaque achat.
+    // Sans mouvement retrouvé (stock non suivi, données anciennes), repli sur le coût moyen actuel.
+    // Un avoir sans retour en stock (geste commercial) ne diminue pas le coût des ventes.
     ctx.db.query(
       `WITH sold AS (
          SELECT l.product_id, l.description,
-                SUM(CASE WHEN d.type='AV' THEN -l.quantity ELSE l.quantity END) AS qty,
-                SUM(CASE WHEN d.type='AV' THEN -l.total_ht ELSE l.total_ht END) AS ht
-         FROM document_lines l JOIN documents d ON d.id = l.document_id
+                CASE WHEN d.type='AV' THEN -l.quantity ELSE l.quantity END AS qty,
+                CASE WHEN d.type='AV' THEN -l.total_ht ELSE l.total_ht END AS ht,
+                CASE WHEN d.type='AV' AND NOT d.stock_applied THEN 0
+                     ELSE (CASE WHEN d.type='AV' THEN -l.quantity ELSE l.quantity END) * COALESCE(mc.unit_cost, pr.avg_cost, 0) END AS cost
+         FROM document_lines l
+         JOIN documents d ON d.id = l.document_id
+         LEFT JOIN products pr ON pr.id = l.product_id
+         LEFT JOIN LATERAL (
+           SELECT SUM(ABS(m.quantity) * m.unit_cost) / NULLIF(SUM(ABS(m.quantity)), 0) AS unit_cost
+           FROM stock_movements m
+           WHERE l.product_id IS NOT NULL AND m.product_id = l.product_id AND m.kind = 'document'
+             AND (m.document_id = d.id OR m.document_id = d.source_id
+                  OR m.document_id IN (SELECT b.id FROM documents b WHERE d.source_id IS NOT NULL AND b.source_id = d.source_id AND b.type = 'BL' AND b.status = 'valide'))
+         ) mc ON TRUE
          WHERE d.status='valide' AND d.type IN ('FAC','AV') AND d.date BETWEEN $1 AND $2
-         GROUP BY l.product_id, l.description
        )
        SELECT COALESCE(pr.ref, '') AS ref, COALESCE(pr.name, s.description) AS name, pr.kind,
-              SUM(s.qty) AS qty, SUM(s.ht) AS ht,
-              SUM(s.qty) * COALESCE(MAX(pr.avg_cost), 0) AS cost
+              SUM(s.qty) AS qty, SUM(s.ht) AS ht, SUM(s.cost) AS cost
        FROM sold s LEFT JOIN products pr ON pr.id = s.product_id
        GROUP BY pr.ref, COALESCE(pr.name, s.description), pr.kind
        ORDER BY ht DESC`,

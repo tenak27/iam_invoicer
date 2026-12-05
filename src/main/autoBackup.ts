@@ -5,6 +5,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { encryptBackup, ENCRYPTED_SUFFIX } from './backupCrypto'
 import type { Db } from './db'
 
 export interface BackupConfig {
@@ -14,9 +15,15 @@ export interface BackupConfig {
   keep: number
   last: string | null
   lastError: string | null
+  /**
+   * Mot de passe des sauvegardes (facultatif), chiffré par le système (DPAPI, Trousseau) : jamais en
+   * clair sur le disque. Absent : sauvegardes en clair.
+   */
+  passwordEnc?: string
 }
 
-const PATTERN = /^iam-invoicer-\d{8}-\d{4}\.tar\.gz$/
+/** Sauvegarde en clair (.tar.gz) ou chiffrée (.tar.gz.enc). */
+const PATTERN = /^iam-invoicer-\d{8}-\d{4}\.tar\.gz(\.enc)?$/
 const DAY = 24 * 3600 * 1000
 
 export function readBackupConfig(file: string, defaultDir: string): BackupConfig {
@@ -28,7 +35,7 @@ export function readBackupConfig(file: string, defaultDir: string): BackupConfig
 }
 
 export function writeBackupConfig(file: string, cfg: BackupConfig) {
-  writeFileSync(file, JSON.stringify(cfg, null, 2))
+  writeFileSync(file, JSON.stringify(cfg, null, 2), { mode: 0o600 })
 }
 
 export function listBackups(dir: string) {
@@ -42,17 +49,27 @@ export function listBackups(dir: string) {
     .sort((a, b) => b.name.localeCompare(a.name))
 }
 
-/** Écrit une sauvegarde puis supprime les plus anciennes au-delà du nombre conservé. */
-export async function runBackup(db: Db, cfg: BackupConfig): Promise<{ file: string; removed: number }> {
+/**
+ * Contenu d'une sauvegarde de la base de ce poste : l'archive de la base, chiffrée si un mot de passe
+ * est donné. Renvoie aussi le suffixe du nom de fichier.
+ */
+export async function backupBytes(db: Db, password?: string | null): Promise<{ data: Buffer; ext: string }> {
+  if (!db.dump) throw new Error('Sauvegarde disponible uniquement pour la base de ce poste.')
+  const archive = Buffer.from(await (await db.dump()).arrayBuffer())
+  return password ? { data: await encryptBackup(archive, password), ext: '.tar.gz' + ENCRYPTED_SUFFIX } : { data: archive, ext: '.tar.gz' }
+}
+
+/** Écrit une sauvegarde (chiffrée si un mot de passe est donné) puis supprime les plus anciennes au-delà du nombre conservé. */
+export async function runBackup(db: Db, cfg: BackupConfig, password?: string | null): Promise<{ file: string; removed: number }> {
   if (!db.dump) throw new Error('Sauvegarde disponible uniquement pour la base de ce poste.')
   mkdirSync(cfg.dir, { recursive: true })
   const d = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
-  const name = `iam-invoicer-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.tar.gz`
+  const { data, ext } = await backupBytes(db, password)
+  const name = `iam-invoicer-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${ext}`
   const file = join(cfg.dir, name)
-  const blob = await db.dump()
   // Écriture puis renommage : un dossier synchronisé ne voit jamais un fichier à moitié écrit.
-  writeFileSync(file + '.part', Buffer.from(await blob.arrayBuffer()))
+  writeFileSync(file + '.part', data)
   renameSync(file + '.part', file)
   let removed = 0
   for (const old of listBackups(cfg.dir).slice(Math.max(1, cfg.keep))) {

@@ -3,7 +3,7 @@ import { formatDate } from '@shared/format'
 import { ROLE_HINTS, ROLE_LABELS, PERMISSIONS, type Role } from '@shared/domain'
 import { api, run, unwrap, useQuery } from '../api'
 import { biometricSupported, enablePasskey } from '../biometric'
-import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, notify, PageHeader, RowActions, Tabs, useForm } from '../components/ui'
+import { confirmDialog, Empty, ErrorBox, Field, Loading, Modal, notify, PageHeader, passwordDialog, RowActions, Tabs, useForm } from '../components/ui'
 import { ArrowCounterClockwise, ArrowsClockwise, CloudArrowDown, CloudCheck, CloudSlash, Database, PencilSimple, Prohibit, Trash, UsersThree, UserCheck, ShieldCheck, CashRegister, Stamp } from '@phosphor-icons/react'
 import { SignaturePad } from '../components/SignaturePad'
 import { StampStudio } from '../components/StampStudio'
@@ -411,7 +411,7 @@ export function CompanySettingsPage() {
               {desktop && dbMode === 'local' && (
                 <>
                   <button className="btn" onClick={() => run(async () => { const r = await unwrap(window.erp.backup()); if (r) notify('Sauvegarde créée : ' + r, 'success') })}>Créer une sauvegarde</button>
-                  <button className="btn" onClick={() => run(() => unwrap(window.erp.restore()))}>Restaurer une sauvegarde…</button>
+                  <button className="btn" onClick={() => run(restoreBackup)}>Restaurer une sauvegarde…</button>
                 </>
               )}
               <button className="btn" onClick={() => setShowDb(true)}>{desktop ? 'Emplacement des données…' : 'Changer de serveur…'}</button>
@@ -787,6 +787,85 @@ function LocalSyncCard() {
   )
 }
 
+/**
+ * Restauration : le fichier est choisi dans le processus principal ; une sauvegarde chiffrée revient avec
+ * un jeton et son mot de passe est demandé ici (quelques essais), puis la restauration reprend.
+ */
+async function restoreBackup() {
+  const first = await unwrap(window.erp.restore())
+  if (!first || first === true || !('needPassword' in first)) return
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const password = await passwordDialog(`La sauvegarde « ${first.name} » est chiffrée.`, {
+      title: 'Sauvegarde chiffrée',
+      label: 'Mot de passe de la sauvegarde',
+      confirm: 'Restaurer',
+      autoComplete: 'off',
+      detail: 'Saisissez le mot de passe des sauvegardes en vigueur le jour où celle-ci a été faite.'
+    })
+    if (!password) return
+    const r = await window.erp.restore({ token: first.token, password })
+    if (r.ok) return
+    notify(r.error, 'error')
+    if (!r.error.startsWith('Mot de passe incorrect')) return
+  }
+}
+
+/** Chiffrement des sauvegardes : mot de passe gardé par le système (jamais en clair sur le disque). */
+function BackupEncryption({ encrypted, onChange }: { encrypted: boolean; onChange: () => void }) {
+  const api2 = window.erp.backupAuto!
+  const [editing, setEditing] = useState(false)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const close = () => { setEditing(false); setPw(''); setPw2('') }
+  const save = async () => {
+    if (pw.length < 8) return notify('Le mot de passe doit compter au moins 8 caractères.', 'error')
+    if (pw !== pw2) return notify('Les deux saisies du mot de passe ne correspondent pas.', 'error')
+    const ok = await run(() => unwrap(api2.setPassword(pw)), encrypted ? 'Mot de passe des sauvegardes changé.' : 'Les prochaines sauvegardes seront chiffrées.')
+    if (ok === undefined) return
+    close()
+    onChange()
+  }
+  const remove = async () => {
+    const sure = await confirmDialog('Ne plus chiffrer les sauvegardes ?', {
+      detail: 'Les prochaines sauvegardes seront lisibles par toute personne qui accède au dossier. Les sauvegardes déjà chiffrées gardent leur mot de passe.',
+      danger: true
+    })
+    if (!sure) return
+    if ((await run(() => unwrap(api2.setPassword('')), 'Les prochaines sauvegardes ne seront plus chiffrées.')) !== undefined) onChange()
+  }
+  return (
+    <div className="backup-crypt">
+      <h4>Chiffrement</h4>
+      <p className="muted small">
+        {encrypted
+          ? 'Les sauvegardes sont chiffrées (AES-256) avec un mot de passe ; il est demandé à chaque restauration.'
+          : 'Les sauvegardes ne sont pas chiffrées : toute personne qui accède au dossier peut lire vos données. Conseillé si le dossier est partagé ou synchronisé en ligne.'}
+      </p>
+      {editing ? (
+        <>
+          <div className="grid grid-4">
+            <Field label="Mot de passe" span={2} hint="8 caractères au moins."><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></Field>
+            <Field label="Confirmation" span={2}><input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }} /></Field>
+          </div>
+          <div className="info-box warn-box">
+            Notez ce mot de passe et gardez-le en lieu sûr : sans lui, une sauvegarde chiffrée ne peut pas être restaurée, ni par vous ni par l'assistance.
+            {encrypted ? ' Les sauvegardes déjà faites gardent le mot de passe en vigueur le jour de leur création.' : ''}
+          </div>
+          <div className="row gap wrap">
+            <button className="btn btn-primary" onClick={save}>{encrypted ? 'Changer le mot de passe' : 'Chiffrer les sauvegardes'}</button>
+            <button className="btn btn-ghost" onClick={close}>Annuler</button>
+          </div>
+        </>
+      ) : (
+        <div className="row gap wrap">
+          <button className="btn" onClick={() => setEditing(true)}>{encrypted ? 'Changer le mot de passe…' : 'Chiffrer les sauvegardes…'}</button>
+          {encrypted && <button className="btn btn-ghost" onClick={remove}>Ne plus chiffrer</button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Base de ce poste : sauvegardes automatiques quotidiennes dans un dossier au choix. */
 function AutoBackupCard() {
   const api2 = window.erp.backupAuto!
@@ -821,11 +900,12 @@ function AutoBackupCard() {
         <div className="table-wrap" style={{ marginTop: 14 }}>
           <table className="table compact">
             <thead><tr><th>Sauvegarde</th><th>Date</th><th className="num">Taille</th></tr></thead>
-            <tbody>{st.files.slice(0, 8).map((f: any) => <tr key={f.name}><td className="mono">{f.name}</td><td>{when(f.date)}</td><td className="num">{size(f.size)}</td></tr>)}</tbody>
+            <tbody>{st.files.slice(0, 8).map((f: any) => <tr key={f.name}><td className="mono">{f.name}{f.name.endsWith('.enc') && <span className="chip">chiffrée</span>}</td><td>{when(f.date)}</td><td className="num">{size(f.size)}</td></tr>)}</tbody>
           </table>
         </div>
       )}
       <p className="muted small">Pour restaurer : bouton « Restaurer une sauvegarde… » ci-dessus, puis choisir un de ces fichiers.</p>
+      <BackupEncryption encrypted={!!st.encrypted} onChange={load} />
     </div>
   )
 }

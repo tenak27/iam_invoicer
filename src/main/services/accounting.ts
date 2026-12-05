@@ -5,7 +5,7 @@
 // une seule fois par pièce (index unique source + source_id). Les opérations
 // diverses sont saisies à la main dans le journal OD.
 
-import { JOURNALS, treasuryFor, type DocType } from '@shared/domain'
+import { JOURNALS, LIST_LIMITS, treasuryFor, type DocType } from '@shared/domain'
 import { WITHHOLDING_METHOD } from '@shared/taxes'
 import { isCharge, isProduct } from './statements'
 import { todayISO } from '@shared/format'
@@ -211,7 +211,7 @@ export async function listEntries(ctx: Ctx, args: { journal?: string; from?: str
      FROM journal_entries e LEFT JOIN users u ON u.id = e.user_id
      WHERE ($1 = '' OR e.journal = $1) AND ($2 = '' OR e.date >= $2) AND ($3 = '' OR e.date <= $3)
        AND (lower(e.label) LIKE $4 OR lower(e.number) LIKE $4)
-     ORDER BY e.date DESC, e.id DESC LIMIT 500`,
+     ORDER BY e.date DESC, e.id DESC LIMIT ${LIST_LIMITS.entries}`,
     [str(args.journal), str(args.from), str(args.to), search]
   )
   if (entries.length === 0) return []

@@ -1,9 +1,11 @@
 // CRM : opportunités (pipeline), activités commerciales, conversion en devis.
 
+import { LIST_LIMITS } from '@shared/domain'
 import { todayISO } from '@shared/format'
 import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { saveDocument } from './documents'
 import { saveParty } from './parties'
+import { getSettings } from './settings'
 
 /** Relation client : opportunités, activités et messages d'un client, pour la chronologie de sa fiche. */
 export async function partyTimeline(ctx: Ctx, args: { party_id: number }) {
@@ -47,7 +49,7 @@ export async function listOpportunities(ctx: Ctx, args: { search?: string; owner
      WHERE (lower(o.title) LIKE $1 OR lower(COALESCE(p.name, o.prospect_name)) LIKE $1 OR lower(o.contact) LIKE $1)
        AND ($2::int IS NULL OR o.owner_id = $2)
        AND ($3 OR o.stage NOT IN ('gagne','perdu') OR o.updated_at > now() - interval '90 days')
-     ORDER BY o.updated_at DESC LIMIT 1000`,
+     ORDER BY o.updated_at DESC LIMIT ${LIST_LIMITS.opportunities}`,
     [search, args.owner ?? null, !!args.includeClosed]
   )
 }
@@ -178,10 +180,12 @@ export async function createQuote(ctx: Ctx, input: { id: number }) {
       const p = await saveParty(c, { kind: 'client', name: o.prospect_name, contact: o.contact, phone: o.phone, email: o.email, notes: `Créé depuis l'opportunité « ${o.title} »` })
       partyId = p.id
     }
-    const ht = Math.round(o.amount / 1.18)
+    // Montant de l'opportunité = TTC, au taux de TVA par défaut de la société (0 si elle n'est pas assujettie)
+    const rate = Math.max(0, Number((await getSettings(db)).default_tva) || 0)
+    const ht = Math.round(o.amount / (1 + rate / 100))
     const { id } = await saveDocument(c, {
       type: 'DEV', party_id: partyId, date: todayISO(), reference: o.title,
-      lines: [{ description: o.title, quantity: 1, unit_price: ht, tva_rate: 18 }]
+      lines: [{ description: o.title, quantity: 1, unit_price: ht, tva_rate: rate }]
     })
     await db.query("UPDATE opportunities SET party_id = $1, quote_id = $2, stage = CASE WHEN stage IN ('nouveau','qualifie') THEN 'proposition' ELSE stage END, probability = GREATEST(probability, 50), updated_at = now() WHERE id = $3", [partyId, id, o.id])
     await db.query('UPDATE crm_activities SET party_id = $1 WHERE opportunity_id = $2', [partyId, o.id])

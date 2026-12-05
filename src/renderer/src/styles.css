@@ -2003,6 +2003,14 @@ input[type='checkbox']:checked, input[type='radio']:checked { animation: check-p
 @keyframes dot-pulse-soft { 50% { opacity: .45; } }
 .ent-addresses ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .ent-actions { align-items: flex-end; }
+.ent-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 4px 0 12px; padding: 0; border: 0; }
+.ent-scope legend { float: left; margin-right: 6px; padding: 0; }
+.ent-card .warn-box { margin: 0 0 12px; }
+.backup-crypt { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line, rgba(0, 0, 0, 0.08)); }
+.backup-crypt h4 { margin: 0 0 4px; }
+.backup-crypt .warn-box { margin: 4px 0 12px; }
+td .chip { margin-left: 8px; padding: 2px 8px; font-size: 12px; box-shadow: none; }
+.list-limit { margin: 0 0 8px; }
 @media (prefers-reduced-motion: reduce) { .ent-address, .ent-address svg:first-child { animation: none !important; } }
 
 /* ══════════════════════════════════════════════════════════════════════════

@@ -16,13 +16,18 @@ export interface EnterpriseConfig {
   /** Partager la base de ce poste sur le réseau local. */
   serve: boolean
   port: number
+  /**
+   * Seulement cet ordinateur : écoute sur 127.0.0.1 (navigateur du poste, relais local), invisible du
+   * réseau. Sinon, toutes les interfaces : le partage est en http, donc sans chiffrement.
+   */
+  localOnly: boolean
   /** Copie en ligne : adresse de la base hébergée et clé de synchronisation. */
   cloudUrl: string
   cloudKey: string
   cloudMinutes: number
 }
 
-export const DEFAULT_ENTERPRISE: EnterpriseConfig = { serve: false, port: 8080, cloudUrl: '', cloudKey: '', cloudMinutes: 15 }
+export const DEFAULT_ENTERPRISE: EnterpriseConfig = { serve: false, port: 8080, localOnly: false, cloudUrl: '', cloudKey: '', cloudMinutes: 15 }
 
 /** Protection de la clé de synchronisation sur le disque (chiffrement du système) ; identité par défaut. */
 export interface SecretCodec { protect: (plain: string) => string; reveal: (stored: string) => string }
@@ -31,7 +36,7 @@ const PLAIN: SecretCodec = { protect: (s) => s, reveal: (s) => s }
 export function readEnterpriseConfig(path: string, codec: SecretCodec = PLAIN): EnterpriseConfig {
   try {
     const cfg = { ...DEFAULT_ENTERPRISE, ...JSON.parse(readFileSync(path, 'utf8')) }
-    return { ...cfg, cloudKey: codec.reveal(String(cfg.cloudKey ?? '')) }
+    return { ...cfg, localOnly: cfg.localOnly === true, cloudKey: codec.reveal(String(cfg.cloudKey ?? '')) }
   } catch {
     return { ...DEFAULT_ENTERPRISE }
   }
@@ -45,6 +50,9 @@ export interface EnterpriseState {
   serve: boolean
   listening: boolean
   port: number
+  localOnly: boolean
+  /** Adresse d'écoute effective (0.0.0.0 = tout le réseau, 127.0.0.1 = ce poste seulement). */
+  host: string | null
   /** Adresses à saisir sur les autres postes. */
   addresses: string[]
   error: string | null
@@ -73,8 +81,13 @@ export class Enterprise {
   }
 
   state(): EnterpriseState {
+    const listening = !!this.server?.listening
+    const bound = listening ? this.server!.address() : null
+    const host = bound && typeof bound === 'object' ? bound.address : null
     return {
-      serve: this.cfg.serve, listening: !!this.server?.listening, port: this.cfg.port, addresses: this.server?.listening ? lanAddresses(this.cfg.port) : [], error: this.error,
+      serve: this.cfg.serve, listening, port: this.cfg.port, localOnly: this.cfg.localOnly, host,
+      addresses: !listening ? [] : this.cfg.localOnly ? [`http://127.0.0.1:${this.cfg.port}`] : lanAddresses(this.cfg.port),
+      error: this.error,
       cloudUrl: this.cfg.cloudUrl, hasCloudKey: !!this.cfg.cloudKey, cloudMinutes: this.cfg.cloudMinutes, mirror: this.mirror.state()
     }
   }
@@ -91,6 +104,7 @@ export class Enterprise {
     this.cfg = {
       serve: input.serve ?? this.cfg.serve,
       port,
+      localOnly: input.localOnly === undefined ? this.cfg.localOnly : input.localOnly === true,
       cloudUrl: String(input.cloudUrl ?? this.cfg.cloudUrl).trim(),
       // Clé vide : on garde celle déjà enregistrée
       cloudKey: String(input.cloudKey ?? '').trim() || this.cfg.cloudKey,
@@ -126,7 +140,9 @@ export class Enterprise {
         this.error = e?.code === 'EADDRINUSE' ? `Le port ${this.cfg.port} est déjà utilisé par un autre programme : choisissez-en un autre.` : `Démarrage du serveur impossible : ${e?.message ?? e}`
         resolve()
       })
-      server.listen(this.cfg.port, '0.0.0.0', () => {
+      // Réseau de l'entreprise : http, donc sans chiffrement (avertissement affiché dans les réglages) ;
+      // « Seulement cet ordinateur » : rien n'est exposé au réseau.
+      server.listen(this.cfg.port, this.cfg.localOnly ? '127.0.0.1' : '0.0.0.0', () => {
         this.server = server
         resolve()
       })
