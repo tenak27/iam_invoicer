@@ -57,12 +57,12 @@ describe('Audit de cohérence des données', () => {
     // Bon de livraison validé puis annulé
     const bl = await ok(admin, 'documents.save', { type: 'BL', party_id: client, lines: [L(prod, 2, 50000)] })
     await ok(admin, 'documents.validate', { id: bl.id })
-    await ok(admin, 'documents.cancel', { id: bl.id })
+    await ok(admin, 'documents.cancel', { id: bl.id, password: 'secret123' })
 
     // Facture fournisseur avec retenue, annulée
     const ff2 = await ok(admin, 'documents.save', { type: 'FF', party_id: supplier, lines: [L(serv, 1, 100000)], taxes: ['RAS-PS'] })
     await ok(admin, 'documents.validate', { id: ff2.id })
-    await ok(admin, 'documents.cancel', { id: ff2.id })
+    await ok(admin, 'documents.cancel', { id: ff2.id, password: 'secret123' })
 
     // Transfert entre dépôts, caisse : ouverture, vente, sortie, clôture
     await ok(admin, 'stock.transfer', { from: 1, to: wh2, lines: [{ productId: prod, quantity: 4 }] })

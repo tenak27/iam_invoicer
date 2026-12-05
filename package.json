@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.2",
-    "@capacitor/assets": "^3.0.5",
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/cli": "^8.5.2",
     "@capacitor/core": "^8.5.2",
@@ -60,10 +60,10 @@
     "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^44.5.1",
-    "electron-builder": "^26.15.3",
+    "electron-builder": "^27.0.0-alpha.16",
     "electron-vite": "^5.0.0",
-    "happy-dom": "^20.14.5",
-    "pdfjs-dist": "^5.7.284",
+    "happy-dom": "^21.0.4",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.63.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -72,5 +72,8 @@
     "vite": "^7.3.6",
     "vitest": "^4.1.11",
     "web-push": "^3.6.7"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
   }
 }

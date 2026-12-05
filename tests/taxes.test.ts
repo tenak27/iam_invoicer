@@ -160,7 +160,7 @@ describe('Taxes sur les factures', () => {
       expect.objectContaining({ account: '401', debit: 5000 }),
       expect.objectContaining({ account: '447', credit: 5000 })
     ])
-    await ok(admin, 'documents.cancel', { id })
+    await ok(admin, 'documents.cancel', { id, password: 'secret123' })
     expect(await entryOf('payment', r.id)).toEqual([])
     expect(await entryOf('document', id)).toEqual([])
     expect(await db.query('SELECT 1 FROM payments WHERE document_id = $1', [id])).toHaveLength(0)

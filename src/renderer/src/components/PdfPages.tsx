@@ -17,8 +17,10 @@ export function PdfPages({ data }: { data: Uint8Array }) {
         const pdfjs = await import('pdfjs-dist')
         const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
         pdfjs.GlobalWorkerOptions.workerSrc = worker
-        const pdf = await pdfjs.getDocument({ data: data.slice() }).promise
-        doc = pdf
+        // pdf.js 6 : c'est la tâche de chargement qui se détruit (worker et document avec elle)
+        const task = pdfjs.getDocument({ data: data.slice() })
+        doc = task
+        const pdf = await task.promise
         if (cancelled) return
         setPages(pdf.numPages)
         const el = host.current

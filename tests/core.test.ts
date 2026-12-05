@@ -120,7 +120,7 @@ describe('ERP — cycle complet', () => {
 
   it('avoir : retour en stock et solde client négatif', async () => {
     const [fac] = await ok<any[]>(admin, 'documents.list', { types: ['FAC'], status: 'valide' })
-    expect(await err(commercial, 'documents.cancel', { id: fac.id })).toMatch(/avoir/)
+    expect(await err(commercial, 'documents.cancel', { id: fac.id, password: 'motdepasse9' })).toMatch(/avoir/)
     const av = await ok(admin, 'documents.convert', { id: fac.id, to: 'AV' })
     await ok(admin, 'documents.save', {
       id: av.id, party_id: clientId,
@@ -144,7 +144,7 @@ describe('ERP — cycle complet', () => {
     await ok(admin, 'documents.validate', { id: fac.id })
     const [p] = await ok<any[]>(admin, 'products.list', { search: 'cisco' })
     expect(p.stock_qty).toBe(6)
-    expect(await err(admin, 'documents.cancel', { id: bl.id })).toMatch(/transformé/)
+    expect(await err(admin, 'documents.cancel', { id: bl.id, password: 'secret123' })).toMatch(/transformé/)
   })
 
   it('inventaire et ajustement', async () => {

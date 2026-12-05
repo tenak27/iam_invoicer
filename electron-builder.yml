@@ -5,17 +5,27 @@ copyright: Copyright © IAM Technology
 directories:
   output: dist
   buildResources: resources
-files:
-  - out/main/**
-  - out/preload/**
-  - out/renderer/**
-  - package.json
-extraResources:
-  - from: resources/icon.png
-    to: icon.png
-asarUnpack:
-  - node_modules/@electric-sql/pglite/**
+# Format electron-builder 27 : fichiers sous « fileOptions », dépaquetage sous « asar.unpack ».
+fileOptions:
+  files:
+    - out/main/**
+    - out/preload/**
+    - out/renderer/**
+    - package.json
+  extraResources:
+    - from: resources/icon.png
+      to: icon.png
+asar:
+  unpack:
+    - node_modules/@electric-sql/pglite/**
 icon: resources/icon.png
+# Pas de mise à jour automatique (electron-updater) : les installateurs sont publiés par le job
+# « release » de la CI. Sans flux de publication, aucun app-update.yml n'est embarqué.
+publish: null
+# Le paquet NSIS par défaut de la v27 (2.0.4) passe par un makensis.cmd qui abîme les arguments sous
+# Windows (« unterminated string ») : on garde le makensis éprouvé de la v26.
+toolsets:
+  nsis: '0.0.0'
 
 win:
   target: nsis
@@ -37,8 +47,9 @@ mac:
   # lancement, macOS demande une confirmation (Réglages Système → Confidentialité et
   # sécurité → Ouvrir quand même). Avec un certificat Developer ID : remplacer « - » par
   # le nom du certificat, mettre hardenedRuntime à true et ajouter la notarisation.
-  identity: '-'
-  hardenedRuntime: false
-  gatekeeperAssess: false
+  # (electron-builder 27 : réglages de signature sous « sign » ; gatekeeperAssess n'existe plus.)
+  sign:
+    identity: '-'
+    hardenedRuntime: false
 dmg:
   title: IAM INVOICER ${version}

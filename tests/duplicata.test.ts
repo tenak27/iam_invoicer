@@ -86,7 +86,7 @@ describe('Transformation et duplicata', () => {
     const dev = await quote()
     const bl = await ok(admin, 'documents.convert', { id: dev, to: 'BL' })
     await ok(admin, 'documents.validate', { id: bl.id })
-    await ok(admin, 'documents.cancel', { id: bl.id })
+    await ok(admin, 'documents.cancel', { id: bl.id, password: 'secret123' })
     const redo = await ok(admin, 'documents.convert', { id: dev, to: 'BL' })
     expect(redo.id).not.toBe(bl.id)
     expect(redo.existing).toBeFalsy()

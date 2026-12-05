@@ -104,7 +104,7 @@ describe('Comptabilité SYSCOHADA', () => {
 
   it('supprimer un règlement supprime son écriture', async () => {
     const [p] = await ok<any[]>(admin, 'payments.list', {})
-    await ok(admin, 'payments.delete', { id: p.id })
+    await ok(admin, 'payments.delete', { id: p.id, password: 'secret123' })
     expect(await ok<any[]>(admin, 'accounting.entries', { journal: 'MM' })).toHaveLength(0)
   })
 
@@ -202,7 +202,7 @@ describe('Caisse', () => {
   it('un règlement d’une caisse clôturée ne se supprime pas', async () => {
     const pays = await ok<any[]>(admin, 'payments.list', {})
     const p = pays.find((x) => x.cash_session_id)
-    expect(await err(admin, 'payments.delete', { id: p.id })).toMatch(/clôturée/)
+    expect(await err(admin, 'payments.delete', { id: p.id, password: 'secret123' })).toMatch(/clôturée/)
   })
 
   it('historique : le caissier ne voit que ses sessions', async () => {
