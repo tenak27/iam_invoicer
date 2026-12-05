@@ -632,7 +632,11 @@ function PasskeyCard() {
   const { data: keys, reload } = useQuery<any[]>('auth.passkey.list')
   if (!supported) return null
   const enable = async () => {
-    if (await run(async () => { await enablePasskey(); return true }, 'Face ID / empreinte activé sur cet appareil.')) void reload()
+    // Annulé à la demande du mot de passe : aucun message
+    if (await run(() => enablePasskey())) {
+      notify('Face ID / empreinte activé sur cet appareil.', 'success')
+      void reload()
+    }
   }
   const remove = async (id: string) => {
     if (!(await confirmDialog('Supprimer cette clé d’accès ?', { danger: true }))) return

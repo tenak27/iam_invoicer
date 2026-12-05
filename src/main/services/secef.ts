@@ -16,9 +16,10 @@ import type { Db } from '../db'
 import { fail, type Ctx } from './context'
 import { isDemoDb } from './demoMode'
 import { getSecret, getSettings } from './settings'
-import { assertPublicHost, outboundRestricted } from '../outbound'
+import { assertPublicHost, guardedFetch, outboundRestricted } from '../outbound'
 
-let httpFetch: typeof fetch = (...a) => fetch(...a)
+// Serveur multi-sociétés : adresse vérifiée au moment de la connexion (pas de « DNS rebinding »)
+let httpFetch: typeof fetch = (input, init) => guardedFetch(input instanceof Request ? input.url : input, init)
 export function setSecefFetch(f: typeof fetch) {
   httpFetch = f
 }

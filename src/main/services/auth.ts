@@ -36,10 +36,29 @@ function checkRole(role: string): asserts role is Role {
   if (!(role in ROLE_LABELS)) fail('Rôle inconnu.')
 }
 
+// Confirmations par mot de passe (actions sensibles, clé d'API, changement de mot de passe) :
+// 5 échecs par quart d'heure et par compte (chaque base a ses propres comptes), remis à zéro au succès.
+const CONFIRM_TRIES = 5
+const CONFIRM_WINDOW_MS = 15 * 60_000
+const confirmFailures = new WeakMap<object, Map<number, number[]>>()
+
+/** Vérifie un mot de passe saisi pour un compte connecté, avec la limite d'essais. */
+async function guardedVerify(db: Db, userId: number, password: unknown, stored: string | undefined): Promise<boolean> {
+  let byUser = confirmFailures.get(db)
+  if (!byUser) confirmFailures.set(db, (byUser = new Map()))
+  const now = Date.now()
+  const recent = (byUser.get(userId) ?? []).filter((t) => now - t < CONFIRM_WINDOW_MS)
+  if (recent.length >= CONFIRM_TRIES) fail('Trop d’essais de mot de passe : réessayez dans un quart d’heure.')
+  const good = await verifyPasswordAsync(String(password ?? '').slice(0, 1000), stored ?? DUMMY_HASH)
+  if (good && stored) byUser.delete(userId)
+  else byUser.set(userId, [...recent, now])
+  return good && !!stored
+}
+
 /** Vérifie le mot de passe d'un compte actif (confirmation d'une opération sensible). */
 export async function checkUserPassword(db: Db, userId: number, password: string): Promise<boolean> {
   const row = await db.one<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1 AND active', [userId])
-  return verifyPasswordAsync(String(password ?? '').slice(0, 1000), row?.password_hash ?? DUMMY_HASH).then((good) => good && !!row)
+  return guardedVerify(db, userId, password, row?.password_hash)
 }
 
 export async function needsSetup(db: Db): Promise<boolean> {
@@ -131,15 +150,18 @@ export async function saveUser(
       if (input.id !== ctx.user?.id) fail(`Le compte « ${VENDOR_ADMIN} » ne peut être modifié que par son titulaire.`)
       if (username !== VENDOR_ADMIN) fail(`L'identifiant du compte « ${VENDOR_ADMIN} » ne peut pas être changé.`)
     }
+    // Mot de passe vérifié avant toute écriture : un refus ne laisse pas le compte à moitié modifié
+    if (input.password) checkPassword(input.password)
     await ctx.db.query('UPDATE users SET username = $1, full_name = $2, role = $3, active = $4 WHERE id = $5', [
       username, str(input.full_name), input.role, input.active ?? target.active, input.id
     ])
-    if (input.password) {
-      checkPassword(input.password)
-      await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(input.password), input.id])
-    }
+    if (input.password) await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(input.password), input.id])
     // Compte désactivé ou mot de passe réinitialisé : déconnexion de ses appareils.
-    if ((input.active === false || input.password) && input.id !== ctx.user?.id) await revokeUser(ctx.db, input.id)
+    // … et retrait de ses clés d'accès (Face ID / empreinte) : une clé ajoutée par un intrus ne survit pas
+    if ((input.active === false || input.password) && input.id !== ctx.user?.id) {
+      await revokeUser(ctx.db, input.id)
+      await ctx.db.query('DELETE FROM webauthn_credentials WHERE user_id = $1', [input.id])
+    }
     await audit(ctx.db, ctx, 'modification', 'utilisateur', input.id, username)
     return { id: input.id }
   }
@@ -157,11 +179,13 @@ export async function saveUser(
 
 export async function changeOwnPassword(ctx: Ctx, input: { current: string; next: string }) {
   const row = await ctx.db.one('SELECT password_hash FROM users WHERE id = $1', [ctx.user!.id])
-  if (!row || !(await verifyPasswordAsync(String(input?.current ?? ''), row.password_hash))) fail('Mot de passe actuel incorrect.')
+  if (!(await guardedVerify(ctx.db, ctx.user!.id, input?.current, row?.password_hash))) fail('Mot de passe actuel incorrect.')
   checkPassword(input.next)
   await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(input.next), ctx.user!.id])
   // Un mot de passe changé parce qu'il a fuité doit fermer les sessions ouvertes ailleurs
   await revokeOthers(ctx.db, ctx.user!.id, ctx.token)
+  // Les clés d'accès aussi : elles seront réactivées sur les appareils de confiance (Mon compte)
+  await ctx.db.query('DELETE FROM webauthn_credentials WHERE user_id = $1', [ctx.user!.id])
   await audit(ctx.db, ctx, 'modification', 'mot_de_passe', ctx.user!.id)
   return true
 }

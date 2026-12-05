@@ -43,6 +43,7 @@ async function signable(db: Db, documentId: number) {
 async function record(db: Db, ctx: Ctx | null, doc: any, input: { name: string; image: string; method: 'sur_place' | 'a_distance'; ip?: string; device?: string }) {
   const name = str(input.name)
   if (name.length < 2) fail('Indiquez le nom du signataire.')
+  if (name.length > 120) fail('Nom du signataire trop long (120 caractères au plus).')
   checkImage(input.image)
   const row = await db.one<{ id: number }>(
     `INSERT INTO signatures (document_id, signer_name, image, content_hash, method, ip, device, user_id)

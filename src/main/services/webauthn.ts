@@ -16,17 +16,21 @@ function requireUser(ctx: Ctx): SessionUser {
 
 // Nom de domaine (rpID) et origine attendue, déduits de l'URL publique du serveur.
 function rp(ctx: Ctx): { rpID: string; origin: string; rpName: string } {
-  const origin = ctx.origin || 'http://localhost'
+  let origin = 'http://localhost'
   let host = 'localhost'
-  try { host = new URL(origin).hostname } catch { /* origine inconnue : localhost */ }
+  // Société hébergée (…/t/<client>) : l'origine WebAuthn est « schéma://hôte », sans le chemin
+  try { const u = new URL(ctx.origin || origin); origin = u.origin; host = u.hostname } catch { /* origine inconnue : localhost */ }
   return { rpID: host, origin, rpName: 'IAM INVOICER' }
 }
 
 const parseTransports = (t: string | null): any => { try { return t ? JSON.parse(t) : undefined } catch { return undefined } }
 
 /** Démarre l'enregistrement d'une clé d'accès pour l'utilisateur courant. */
-export async function passkeyRegisterStart(ctx: Ctx) {
+export async function passkeyRegisterStart(ctx: Ctx, input?: { password?: string }) {
   const user = requireUser(ctx)
+  // Une session volée ne doit pas pouvoir ajouter sa propre clé d'accès : mot de passe exigé
+  const { checkUserPassword } = await import('./auth')
+  if (!(await checkUserPassword(ctx.db, user.id, String(input?.password ?? '')))) fail('Mot de passe incorrect : la clé d’accès n’a pas été ajoutée.')
   const { rpID, rpName } = rp(ctx)
   const existing = await ctx.db.query<{ credential_id: string; transports: string | null }>(
     'SELECT credential_id, transports FROM webauthn_credentials WHERE user_id = $1', [user.id]

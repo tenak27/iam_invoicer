@@ -230,7 +230,7 @@ export function createHandler(opts: ServerOptions) {
         accountLimiter.hit(account)
         throw e
       }
-      limiter.success(ip)
+      // L'adresse garde ses échecs : se connecter avec son propre compte ne rouvre pas les essais contre les autres
       accountLimiter.reset(account)
       // Licence au poste : un nouvel appareil n'entre que s'il reste une place
       const label = String(body.device ?? req.headers['user-agent'] ?? '')
@@ -272,14 +272,29 @@ export function createHandler(opts: ServerOptions) {
       if (name === 'signatures.request' && body.args && typeof body.args === 'object' && !Array.isArray(body.args) && !body.args.baseUrl) body.args.baseUrl = publicOrigin(req)
       // Hors ligne : une opération rejouée à la resynchronisation n'est exécutée qu'une fois.
       const opId = typeof body.opId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.opId) ? body.opId : null
+      // L'opération est réservée AVANT d'être exécutée : deux envois simultanés ne l'exécutent pas deux fois
       if (opId && user) {
-        const done = await db.one<{ result: string }>('SELECT result FROM client_ops WHERE op_id = $1 AND user_id = $2', [opId, user.id])
-        if (done) return send(res, 200, { ...JSON.parse(done.result), replayed: true })
+        const reserved = await db.query("INSERT INTO client_ops (op_id, user_id, name, result) VALUES ($1, $2, $3, '') ON CONFLICT (op_id) DO NOTHING RETURNING op_id", [opId, user.id, name])
+        if (!reserved.length) {
+          const done = await db.one<{ name: string; result: string; user_id: number }>('SELECT name, result, user_id FROM client_ops WHERE op_id = $1', [opId])
+          if (!done || done.user_id !== user.id || done.name !== name) throw new HttpError(409, 'Identifiant d’opération déjà employé pour un autre appel.')
+          if (!done.result) throw new HttpError(409, 'Cette opération est déjà en cours : réessayez dans un instant.')
+          return send(res, 200, { ...JSON.parse(done.result), replayed: true })
+        }
       }
-      const result = await call({ db, user, origin: publicOrigin(req), token, client: opts.clientSpace === true }, name, body.args)
-      if (opId && user && result.ok) {
-        await db.query('INSERT INTO client_ops (op_id, user_id, name, result) VALUES ($1, $2, $3, $4) ON CONFLICT (op_id) DO NOTHING', [opId, user.id, name, JSON.stringify(result)])
+      // Réservation levée si l'appel échoue : l'opération pourra être retentée
+      const release = async () => {
+        if (opId && user) await db.query("DELETE FROM client_ops WHERE op_id = $1 AND result = ''", [opId]).catch(() => [])
       }
+      let result: Awaited<ReturnType<typeof call>>
+      try {
+        result = await call({ db, user, origin: publicOrigin(req), token, client: opts.clientSpace === true }, name, body.args)
+      } catch (e) {
+        await release()
+        throw e
+      }
+      if (opId && user && result.ok) await db.query('UPDATE client_ops SET result = $2 WHERE op_id = $1', [opId, JSON.stringify(result)])
+      else await release()
       // Webhooks : événement tiré de l'appel réussi (facture validée, paiement…)
       if (user && result.ok) integrations.after(user, name, body.args, result.data)
       return send(res, 200, result)

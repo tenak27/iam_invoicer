@@ -182,13 +182,9 @@ export const MCP_TOOLS: McpTool[] = [
     description: 'Valide un brouillon : numéro définitif, mouvements de stock, écriture comptable. Une facture validée ne se modifie plus (elle se corrige par un avoir). Renvoie le document complet.',
     args: { id: int('Numéro du brouillon', REQ), applyStock: bool('Avoir : faux pour ne pas remettre les articles en stock') }
   },
-  {
-    call: 'documents.cancel',
-    title: 'Annuler un document validé',
-    description: 'Annule un document validé : stock et écriture comptable sont repris. Refusé s’il porte des paiements (payments_delete d’abord) ou s’il a été transformé en un document validé. Renvoie le document complet.',
-    args: { id: int('Numéro du document validé', REQ) }
-  },
-  { call: 'documents.delete', title: 'Supprimer un brouillon', description: 'Supprime définitivement un document en brouillon ; un document validé s’annule (documents_cancel). Renvoie true.', args: { id: int('Numéro du brouillon', REQ) } },
+  // Annulation d'un document validé et suppression d'un paiement : confirmées par le mot de passe du compte
+  // (ou Face ID), donc faites dans l'application, jamais par un assistant
+  { call: 'documents.delete', title: 'Supprimer un brouillon', description: 'Supprime définitivement un document en brouillon ; un document validé s’annule dans l’application (confirmation par mot de passe). Renvoie true.', args: { id: int('Numéro du brouillon', REQ) } },
   {
     call: 'documents.convert',
     title: 'Transformer un document',
@@ -217,7 +213,6 @@ export const MCP_TOOLS: McpTool[] = [
       note: text('Note')
     }
   },
-  { call: 'payments.delete', title: 'Supprimer un paiement', description: 'Supprime un paiement et son écriture comptable ; refusé pour un paiement d’une caisse clôturée. Renvoie true.', args: { id: int('Numéro du paiement (id de payments_list)', REQ) } },
 
   // ── Stock ──
   {

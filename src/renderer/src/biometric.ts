@@ -12,10 +12,13 @@ export function biometricSupported(): boolean {
 }
 
 /** Enregistre une clé d'accès sur cet appareil (déclenche Face ID / empreinte). */
-export async function enablePasskey(): Promise<void> {
-  const options = await api('auth.passkey.registerStart')
+export async function enablePasskey(): Promise<boolean> {
+  const password = await passwordDialog('Activer Face ID / empreinte sur cet appareil', { detail: 'Saisissez votre mot de passe pour confirmer.' })
+  if (!password) return false
+  const options = await api('auth.passkey.registerStart', { password })
   const response = await startRegistration({ optionsJSON: options })
   await api('auth.passkey.registerFinish', { response, label: (navigator.userAgent || 'Appareil').slice(0, 60) })
+  return true
 }
 
 /** Demande une assertion biométrique à envoyer avec une action sensible. */

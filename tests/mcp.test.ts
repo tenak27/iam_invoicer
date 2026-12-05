@@ -99,7 +99,10 @@ describe('IAM INVOICER : serveur MCP', () => {
     expect(allTools.length).toBe(MCP_TOOLS.length)
     expect(allTools.map((x) => x.name).sort()).toEqual(MCP_TOOLS.map((x) => toolName(x.call)).sort())
     expect(readTools.map((x) => x.name)).not.toContain('parties_save')
-    expect(allTools.find((x) => x.name === 'documents_cancel')!.annotations.destructiveHint).toBe(true)
+    expect(allTools.find((x) => x.name === 'documents_delete')!.annotations.destructiveHint).toBe(true)
+    // Actions confirmées par mot de passe : absentes du catalogue (un assistant ne les réussirait jamais)
+    expect(allTools.map((x) => x.name)).not.toContain('documents_cancel')
+    expect(allTools.map((x) => x.name)).not.toContain('payments_delete')
     expect(allTools.find((x) => x.name === 'parties_save')!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false })
 
     // Consultation avec la clé en lecture

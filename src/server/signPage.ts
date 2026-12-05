@@ -4,8 +4,18 @@
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
+/** Texte placé dans un script : chaîne JSON, sans « < » (pas de </script> possible). */
+const jsText = (s: unknown) => JSON.stringify(String(s ?? '')).replace(/</g, '\\u003c')
+
+/** Logo affichable : image intégrée (hors SVG) ou adresse https ; rien d'autre. */
+const safeLogo = (src: unknown) => {
+  const s = String(src ?? '')
+  return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s) || /^https:\/\/[^\s"'<>]+$/.test(s) ? s : ''
+}
+
 export function signPageHtml(opts: { company: any; doc: any; docHtml: string; state: 'ok' | 'signed' | 'expired'; token: string }) {
   const { company, doc, docHtml, state, token } = opts
+  const logo = safeLogo(company.logo)
   const color = /^#[0-9a-fA-F]{6}$/.test(company.doc_color ?? '') ? company.doc_color : '#1d6fd6'
   const title = `${esc(doc.number)} — ${esc(company.name)}`
   const message =
@@ -49,7 +59,7 @@ export function signPageHtml(opts: { company: any; doc: any; docHtml: string; st
   @media (prefers-reduced-motion: reduce) { .check * { animation: none; stroke-dashoffset: 0; } }
 </style></head>
 <body>
-<header>${company.logo ? `<img class="logo" src="${company.logo}" alt="">` : ''}<div><strong>${esc(company.name)}</strong><small>Signature électronique sécurisée</small></div></header>
+<header>${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : ''}<div><strong>${esc(company.name)}</strong><small>Signature électronique sécurisée</small></div></header>
 <div class="weave"></div>
 <main>
   <section class="card"><h1>${esc(doc.typeLabel)} ${esc(doc.number)}</h1><p class="muted">Montant : <strong>${esc(doc.amount)}</strong> · Pour : ${esc(doc.party?.name)}</p>
@@ -84,7 +94,8 @@ ${state === 'ok' ? `<script>
     fetch('../api/public/sign/${token}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,image:c.toDataURL('image/png')})})
       .then(function(r){return r.json()}).then(function(r){
         if(!r.ok){err.textContent=r.error;b.disabled=false;return}
-        document.getElementById('zone').innerHTML='<div class="done"><svg viewBox="0 0 52 52" class="check"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><h2>Merci, document signé</h2><p class="muted">${esc(company.name)} a été informé de votre signature.</p></div>';
+        document.getElementById('zone').innerHTML='<div class="done"><svg viewBox="0 0 52 52" class="check"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><h2>Merci, document signé</h2><p class="muted"></p></div>';
+        document.querySelector('#zone .muted').textContent=${jsText(company.name)}+' a été informé de votre signature.';
       }).catch(function(){err.textContent='Connexion impossible. Réessayez.';b.disabled=false});
   };
 })();

@@ -9,13 +9,14 @@ import { audit, fail, str, type Ctx } from './context'
 import { refuseInDemo } from './demoMode'
 import { loadDocument } from './documents'
 import { getSecret, getSettings, type CompanySettings } from './settings'
-import { assertPublicHost, outboundRestricted } from '../outbound'
+import { assertPublicHost, guardedFetch, outboundRestricted } from '../outbound'
 
 // ---------- Points d'injection (tests) ----------
 
 type MailTransportFactory = (opts: any) => { sendMail(msg: any): Promise<any>; verify?(): Promise<any>; close?(): void }
 let mailTransport: MailTransportFactory = (opts) => nodemailer.createTransport(opts)
-let httpFetch: typeof fetch = (...a) => fetch(...a)
+// Serveur multi-sociétés : adresse vérifiée au moment de la connexion (pas de « DNS rebinding »)
+let httpFetch: typeof fetch = (input, init) => guardedFetch(input instanceof Request ? input.url : input, init)
 
 export function setMailTransportFactory(f: MailTransportFactory) {
   mailTransport = f
@@ -171,10 +172,11 @@ async function transportFor(db: Db, override?: Partial<SmtpSettings> & { smtp_pa
   if (!smtpHost(s.smtp_host)) fail("Messagerie non configurée : renseignez le serveur SMTP dans « Société et paramètres », onglet « E-mail d’envoi ».")
   const from = str(s.smtp_from_email) || str(s.smtp_user)
   if (needSender && !EMAIL_RE.test(from)) fail("Adresse d'expédition invalide : renseignez l'adresse de l'expéditeur dans les paramètres de messagerie.")
-  await assertPublicHost(smtpHost(s.smtp_host), 'Serveur de messagerie')
+  const pinned = await assertPublicHost(smtpHost(s.smtp_host), 'Serveur de messagerie')
   const pass = override?.smtp_password || (await getSecret(db, 'smtp_password'))
   if (str(s.smtp_user) && !pass) fail('Mot de passe de la messagerie non renseigné.')
-  const transport = mailTransport(smtpOptions(s, pass))
+  // Connexion à l'adresse vérifiée (le certificat reste contrôlé pour le nom du serveur)
+  const transport = mailTransport(pinned ? { ...smtpOptions(s, pass), host: pinned } : smtpOptions(s, pass))
   return { transport, from: s.smtp_from_name ? `"${s.smtp_from_name.replace(/"/g, '')}" <${from}>` : from, settings: s }
 }
 

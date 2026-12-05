@@ -2,7 +2,10 @@
 // Sur un serveur qui héberge plusieurs sociétés, ces adresses sont choisies par des tiers :
 // elles ne doivent pas viser le réseau interne du serveur (base de données, console, autres sites).
 
+import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns'
 import { lookup } from 'node:dns/promises'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 import { fail } from './services/context'
 
@@ -47,9 +50,75 @@ export function isInternalAddress(ip: string): boolean {
   return v === '::1' || v === '::' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v)
 }
 
-/** Refuse un hôte qui désigne (directement ou par son nom) une adresse interne. */
-export async function assertPublicHost(hostOrUrl: string, what: string): Promise<void> {
-  if (!restricted) return
+/**
+ * Résolution faite au moment même de la connexion (option `lookup` de http/https) : un nom qui
+ * change d'adresse entre la vérification et la connexion (« DNS rebinding ») est refusé.
+ */
+export function guardedLookup(hostname: string, options: LookupOptions, callback: (err: NodeJS.ErrnoException | null, address?: string | LookupAddress[], family?: number) => void): void {
+  dnsLookup(hostname, { ...options, all: true }, (err, list) => {
+    const addresses = (list ?? []) as LookupAddress[]
+    if (err) return callback(err)
+    if (!addresses.length || addresses.some((a) => isInternalAddress(a.address)))
+      return callback(Object.assign(new Error('Adresse interne refusée sur ce serveur.'), { code: 'EINTERNAL' }))
+    if ((options as { all?: boolean }).all) return callback(null, addresses)
+    callback(null, addresses[0].address, addresses[0].family)
+  })
+}
+
+const MAX_RESPONSE = 2 * 1024 * 1024
+
+/**
+ * fetch() des appels sortants paramétrés par une société : sur le serveur multi-sociétés, adresse
+ * vérifiée à la connexion, aucune redirection suivie, réponse bornée à 2 Mo ; ailleurs, fetch() ordinaire.
+ */
+export function guardedFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
+  if (!restricted) return fetch(input, init)
+  let u: URL
+  try {
+    u = new URL(String(input))
+  } catch {
+    return Promise.reject(new Error('Adresse invalide.'))
+  }
+  const send = u.protocol === 'https:' ? httpsRequest : u.protocol === 'http:' ? httpRequest : null
+  if (!send) return Promise.reject(new Error('Seules les adresses http(s) sont acceptées.'))
+  const literal = u.hostname.replace(/^\[|\]$/g, '')
+  if (isIP(literal) && isInternalAddress(literal)) return Promise.reject(new Error('Adresse interne refusée sur ce serveur.'))
+  const headers: Record<string, string> = {}
+  new Headers(init.headers ?? {}).forEach((v, k) => (headers[k] = v))
+  return new Promise<Response>((resolve, reject) => {
+    const req = send(u, { method: init.method ?? 'GET', headers, lookup: guardedLookup as any }, (res) => {
+      const chunks: Buffer[] = []
+      let size = 0
+      res.on('data', (c: Buffer) => {
+        size += c.length
+        if (size > MAX_RESPONSE) req.destroy(new Error('Réponse trop volumineuse.'))
+        else chunks.push(c)
+      })
+      res.on('end', () => {
+        const status = res.statusCode ?? 502
+        const out = new Headers()
+        for (const [k, v] of Object.entries(res.headers)) if (v != null) out.set(k, Array.isArray(v) ? v.join(', ') : String(v))
+        resolve(new Response([101, 204, 205, 304].includes(status) ? null : Buffer.concat(chunks), { status: status < 200 ? 502 : status, headers: out }))
+      })
+      res.on('error', reject)
+    })
+    req.on('error', reject)
+    const signal = init.signal
+    if (signal) {
+      if (signal.aborted) req.destroy(new Error('Délai dépassé.'))
+      else signal.addEventListener('abort', () => req.destroy(new Error('Délai dépassé.')), { once: true })
+    }
+    if (init.body != null) req.write(typeof init.body === 'string' ? init.body : Buffer.from(init.body as ArrayBuffer))
+    req.end()
+  })
+}
+
+/**
+ * Refuse un hôte qui désigne (directement ou par son nom) une adresse interne. Rend l'adresse vérifiée
+ * (à employer pour la connexion : SMTP), ou null hors du serveur multi-sociétés.
+ */
+export async function assertPublicHost(hostOrUrl: string, what: string): Promise<string | null> {
+  if (!restricted) return null
   let host = String(hostOrUrl ?? '').trim()
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(host)) {
     let u: URL
@@ -70,4 +139,5 @@ export async function assertPublicHost(hostOrUrl: string, what: string): Promise
     fail(`${what} : nom de serveur introuvable (${host}).`)
   }
   if (!addresses.length || addresses.some(isInternalAddress)) fail(`${what} : cette adresse désigne un réseau interne et n'est pas acceptée sur ce serveur.`)
+  return addresses[0]
 }
