@@ -5,6 +5,7 @@
 import { Capacitor } from '@capacitor/core'
 import { compareVersions, pickDownload, type DownloadFile } from '@shared/update'
 import { createOfflineLayer } from '@shared/offline'
+import { plainHttpAllowed } from '@shared/format'
 
 const URL_KEY = 'iam.serverUrl'
 const TOKEN_KEY = 'iam.token'
@@ -66,6 +67,7 @@ export function normalizeUrl(raw: string): string {
   if (!url) throw new Error("Saisissez l'adresse du serveur (ex. facturation.iam.bf).")
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url
   const u = new URL(url)
+  if (u.protocol === 'http:' && !plainHttpAllowed(u.hostname)) throw new Error("Adresse en http refusée : utilisez https (le http n'est accepté que sur le réseau local).")
   return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`
 }
 

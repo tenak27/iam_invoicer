@@ -10,7 +10,7 @@ import { WITHHOLDING_METHOD } from '@shared/taxes'
 import { isCharge, isProduct } from './statements'
 import { todayISO } from '@shared/format'
 import type { Db } from '../db'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { assertPeriodOpen } from './fiscal'
 
 export interface EntryLine {
@@ -252,7 +252,17 @@ export async function ledger(ctx: Ctx, args: { account: string; from?: string; t
     balance += r.debit - r.credit
     return { ...r, balance: round(balance) }
   })
-  return { opening: round((opening?.d ?? 0) - (opening?.c ?? 0)), lines, closing: round(balance) }
+  // Plus de 5 000 lignes : seules les premières sont affichées, le solde de clôture porte sur toute la période
+  const truncated = rows.length >= 5000
+  if (truncated) {
+    const all = await ctx.db.one<{ s: number }>(
+      `SELECT COALESCE(SUM(l.debit - l.credit), 0)::float AS s FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+       WHERE l.account LIKE $1 AND ($2 = '' OR e.date >= $2) AND ($3 = '' OR e.date <= $3) AND ($4::int IS NULL OR l.party_id = $4)`,
+      [prefix + '%', from, str(args.to), party]
+    )
+    balance = (opening?.d ?? 0) - (opening?.c ?? 0) + Number(all?.s ?? 0)
+  }
+  return { opening: round((opening?.d ?? 0) - (opening?.c ?? 0)), lines, closing: round(balance), truncated }
 }
 
 /** Balance générale : mouvements de la période et soldes cumulés à la date de fin. */
@@ -294,7 +304,7 @@ export async function incomeStatement(ctx: Ctx, args: { from?: string; to?: stri
 export async function saveManualEntry(ctx: Ctx, input: { journal?: string; date?: string; label: string; lines: EntryLine[] }) {
   const journal = str(input.journal) || 'OD'
   if (!(journal in JOURNALS)) fail('Journal inconnu.')
-  const date = str(input.date) || todayISO()
+  const date = isoDate(input.date, todayISO())
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date invalide.')
   const label = str(input.label)
   if (!label) fail("Libellé de l'écriture obligatoire.")

@@ -8,6 +8,7 @@
 
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
+import { plainHttpAllowed } from '../shared/format'
 import { createOfflineLayer, type CallResult as OfflineCallResult, type OfflineLayer, type QueuedOp } from '../shared/offline'
 import { openDb, type Db, type DbConfig } from './db'
 import { createFileStore, type FileStore } from './localStore'
@@ -63,12 +64,14 @@ export function normalizeServerUrl(raw: string): string {
   let url = String(raw ?? '').trim()
   if (!url) throw new AppError("Saisissez l'adresse du serveur (ex. facturation.iam.bf).")
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url
+  let u: URL
   try {
-    const u = new URL(url)
-    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`
+    u = new URL(url)
   } catch {
     throw new AppError('Adresse du serveur invalide.')
   }
+  if (u.protocol === 'http:' && !plainHttpAllowed(u.hostname)) throw new AppError("Adresse en http refusée : utilisez https (le http n'est accepté que sur le réseau local).")
+  return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`
 }
 
 /** Dernière connexion en ligne réussie d'un utilisateur sur ce poste (connexion sans réseau). */

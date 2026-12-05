@@ -4,7 +4,7 @@ import { can, treasuryFor } from '@shared/domain'
 import { formatDate, todayISO } from '@shared/format'
 import { EXPENSE_CATEGORIES, isLate, projectProgress, type ExpenseCategory, type TaskStatus } from '@shared/projects'
 import { postEntry, removeSourceEntry } from './accounting'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { saveDocument } from './documents'
 import { getSettings } from './settings'
 
@@ -124,7 +124,7 @@ export async function saveExpense(ctx: Ctx, input: any) {
   if (ht <= 0) fail('Montant HT invalide.')
   const rate = Math.max(0, num(input.tva_rate))
   const ttc = Math.round(ht * (1 + rate / 100))
-  const date = str(input.date) || todayISO()
+  const date = isoDate(input.date, todayISO())
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date invalide.')
   const receipt = str(input.receipt)
   if (receipt && !/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(receipt)) fail('Justificatif invalide : photo PNG ou JPG.')
@@ -202,8 +202,8 @@ export async function saveTask(ctx: Ctx, input: any) {
   const title = str(input.title)
   if (!title) fail('Donnez un intitulé à la tâche.')
   const status: TaskStatus = STATUSES.includes(input.status) ? input.status : 'a_faire'
-  const start = str(input.start_date) || null
-  const due = str(input.due_date) || null
+  const start = (isoDate(input.start_date, '') || null)
+  const due = (isoDate(input.due_date, '') || null)
   if (start && due && due < start) fail("L'échéance précède la date de début.")
   const progress = status === 'termine' ? 100 : Math.min(100, Math.max(0, Math.round(num(input.progress))))
   const values = [title, str(input.description), status, !!input.milestone, Number(input.assignee_id) || null, start, due, Math.max(0, num(input.estimated_hours)), progress]
@@ -247,7 +247,7 @@ export async function saveProject(ctx: Ctx, input: any) {
   if (!name) fail('Le nom du projet est obligatoire.')
   const status = ['prospect', 'en_cours', 'suspendu', 'termine', 'annule'].includes(input.status) ? input.status : 'en_cours'
   const fields = [
-    name, input.party_id ? Number(input.party_id) : null, status, str(input.start_date) || null, str(input.end_date) || null,
+    name, input.party_id ? Number(input.party_id) : null, status, (isoDate(input.start_date, '') || null), (isoDate(input.end_date, '') || null),
     Math.max(0, num(input.budget_amount)), Math.max(0, num(input.budget_hours)), Math.max(0, num(input.hourly_rate)),
     Number(input.manager_id) || ctx.user?.id || null, str(input.description),
     Math.max(0, num(input.cost_rate)),
@@ -289,7 +289,7 @@ export async function saveTime(ctx: Ctx, input: { id?: number; project_id: numbe
   if (hours <= 0 || hours > 24) fail('Durée invalide (entre 0 et 24 heures).')
   const description = str(input.description)
   if (!description) fail('Décrivez le travail effectué.')
-  const date = str(input.date) || todayISO()
+  const date = isoDate(input.date, todayISO())
   const project = await ctx.db.one('SELECT status FROM projects WHERE id = $1', [input.project_id])
   if (!project) fail('Projet introuvable.')
   if (project.status === 'annule') fail('Ce projet est annulé.')

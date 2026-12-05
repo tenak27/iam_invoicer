@@ -63,7 +63,7 @@ describe('Tâches client', () => {
 })
 
 describe('Administrateur : annulation et suppression', () => {
-  it('annule une facture validée sans règlement puis la supprime définitivement', async () => {
+  it('annule une facture validée sans règlement ; numérotée, elle reste conservée (pas de trou de numérotation)', async () => {
     const c = await ok<{ id: number }>(admin, 'parties.save', { kind: 'client', name: 'SOFITEX' })
     const prod = await ok<{ id: number }>(admin, 'products.save', { kind: 'prestation', name: 'Audit', sale_price: 50000, tva_rate: 18 })
     const fac = await ok<{ id: number }>(admin, 'documents.save', { type: 'FAC', party_id: c.id, lines: [{ product_id: prod.id, description: 'Audit', quantity: 1, unit_price: 50000, tva_rate: 18 }] })
@@ -71,7 +71,7 @@ describe('Administrateur : annulation et suppression', () => {
     expect((await call(admin, 'documents.purge', { id: fac.id, password: 'secret123' })).ok).toBe(false)
     const cancelled = await ok<any>(admin, 'documents.cancel', { id: fac.id, password: 'secret123' })
     expect(cancelled.status).toBe('annule')
-    await ok(admin, 'documents.purge', { id: fac.id, password: 'secret123' })
-    expect((await call(admin, 'documents.get', { id: fac.id })).ok).toBe(false)
+    expect((await call(admin, 'documents.purge', { id: fac.id, password: 'secret123' })).ok).toBe(false)
+    expect((await ok<any>(admin, 'documents.get', { id: fac.id })).status).toBe('annule')
   })
 })

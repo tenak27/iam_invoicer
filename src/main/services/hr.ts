@@ -6,7 +6,7 @@ import { treasuryFor } from '@shared/domain'
 import { formatMoney, formatNumber, todayISO } from '@shared/format'
 import type { Db } from '../db'
 import { postEntry, type EntryLine } from './accounting'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { getSettings } from './settings'
 
 // ---------- Paramètres ----------
@@ -268,7 +268,7 @@ export async function payRun(ctx: Ctx, args: { id: number; method: string; date?
     if (await db.one("SELECT 1 FROM journal_entries WHERE source = 'paie_reglement' AND source_id = $1", [run.id])) fail('Ces salaires sont déjà payés.')
     const t = treasuryFor(str(args.method) || 'Virement')
     await postEntry(db, ctx, {
-      journal: t.journal, date: str(args.date) || todayISO(), label: `Paiement des salaires ${run.period}`, source: 'paie_reglement', source_id: run.id,
+      journal: t.journal, date: isoDate(args.date, todayISO()), label: `Paiement des salaires ${run.period}`, source: 'paie_reglement', source_id: run.id,
       lines: [{ account: '422', debit: run.net }, { account: t.account, credit: run.net }]
     })
     await audit(db, ctx, 'paiement', 'paie', run.id, run.period)
@@ -356,8 +356,8 @@ export async function listLeaves(ctx: Ctx, args: { status?: string; employeeId?:
 }
 
 export async function saveLeave(ctx: Ctx, input: { id?: number; employee_id: number; kind: string; start_date: string; end_date: string; note?: string }) {
-  const start = str(input.start_date)
-  const end = str(input.end_date)
+  const start = isoDate(input.start_date, '')
+  const end = isoDate(input.end_date, '')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) fail('Dates de congé invalides.')
   if (!['conge_paye', 'maladie', 'sans_solde', 'autre'].includes(input.kind)) fail('Type de congé inconnu.')
   const days = workingDays(start, end)

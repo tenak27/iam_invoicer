@@ -4,7 +4,7 @@
 // une absence sont rattrapées une par une.
 
 import { addDays, todayISO } from '@shared/format'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { saveDocument, validateDocument } from './documents'
 
 export type Frequency = 'mensuel' | 'trimestriel' | 'semestriel' | 'annuel'
@@ -38,9 +38,9 @@ export async function saveRecurring(ctx: Ctx, input: any) {
   const label = str(input.label)
   if (!label) fail('Donnez un libellé au contrat (ex. Maintenance informatique).')
   const frequency: Frequency = input.frequency in MONTHS ? input.frequency : 'mensuel'
-  const next = str(input.next_date)
+  const next = isoDate(input.next_date, '')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) fail('Date de la prochaine facture invalide.')
-  const end = str(input.end_date) || null
+  const end = (isoDate(input.end_date, '') || null)
   if (end && end < next) fail('La date de fin précède la prochaine facture.')
   const lines = (Array.isArray(input.lines) ? input.lines : [])
     .map((l: any) => ({ product_id: l.product_id ? Number(l.product_id) : null, description: str(l.description), quantity: num(l.quantity) || 1, unit_price: num(l.unit_price), discount: num(l.discount), tva_rate: num(l.tva_rate) }))
@@ -90,7 +90,10 @@ export async function deleteRecurring(ctx: Ctx, input: { id: number }) {
 
 /** Crée les factures arrivées à échéance (rattrapage compris). */
 export async function runDue(ctx: Ctx, input: { today?: string } = {}) {
-  const today = str(input.today) || todayISO()
+  // Jamais au-delà du jour réel : une date future ferait émettre d'avance des mois de factures
+  const real = todayISO()
+  const asked = /^\d{4}-\d{2}-\d{2}$/.test(str(input.today)) ? str(input.today) : real
+  const today = asked < real ? asked : real
   const due = await ctx.db.query("SELECT * FROM recurring_invoices WHERE active AND next_date <= $1 ORDER BY next_date, id", [today])
   const created: { id: number; label: string; documentId: number; validated: boolean }[] = []
   const failed: { id: number; label: string; error: string }[] = []

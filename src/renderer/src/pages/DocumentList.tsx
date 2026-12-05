@@ -134,7 +134,7 @@ function DocumentListInner({ type }: { type: DocType }) {
                       { label: 'Dupliquer', icon: Copy, tone: 'success', onClick: () => duplicate(r) },
                       { label: 'Supprimer le brouillon', icon: Trash, tone: 'danger', hidden: r.status !== 'brouillon', onClick: () => remove(r) },
                       { label: 'Annuler le document', icon: Prohibit, tone: 'danger', hidden: !isAdmin || r.status !== 'valide', onClick: () => cancel(r) },
-                      { label: 'Supprimer définitivement', icon: Trash, tone: 'danger', hidden: !isAdmin || r.status !== 'annule', onClick: () => purge(r) }
+                      { label: 'Supprimer définitivement', icon: Trash, tone: 'danger', hidden: !isAdmin || r.status !== 'annule' || (!!r.number && ['FAC', 'AV', 'FF'].includes(r.type)), onClick: () => purge(r) }
                     ]} />
                   </td>
                 </tr>

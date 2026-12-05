@@ -1,7 +1,7 @@
 // CRM : opportunités (pipeline), activités commerciales, conversion en devis.
 
 import { todayISO } from '@shared/format'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import { saveDocument } from './documents'
 import { saveParty } from './parties'
 
@@ -123,11 +123,11 @@ export async function saveActivity(ctx: Ctx, input: { id?: number; opportunity_i
   const subject = str(input.subject)
   if (!subject) fail("Décrivez l'activité.")
   if (input.id) {
-    await ctx.db.query('UPDATE crm_activities SET kind=$1, subject=$2, due_date=$3, done=$4 WHERE id=$5', [input.kind, subject, str(input.due_date) || null, !!input.done, input.id])
+    await ctx.db.query('UPDATE crm_activities SET kind=$1, subject=$2, due_date=$3, done=$4 WHERE id=$5', [input.kind, subject, (isoDate(input.due_date, '') || null), !!input.done, input.id])
   } else {
     await ctx.db.query(
       'INSERT INTO crm_activities (opportunity_id, party_id, kind, subject, due_date, done, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [oppId, partyId, input.kind, subject, str(input.due_date) || null, !!input.done, ctx.user?.id ?? null]
+      [oppId, partyId, input.kind, subject, (isoDate(input.due_date, '') || null), !!input.done, ctx.user?.id ?? null]
     )
   }
   if (oppId) await ctx.db.query('UPDATE opportunities SET updated_at = now() WHERE id = $1', [oppId])

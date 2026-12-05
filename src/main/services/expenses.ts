@@ -8,7 +8,7 @@ import { can, PAYMENT_METHODS, treasuryFor } from '@shared/domain'
 import { todayISO } from '@shared/format'
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseStatus } from '@shared/workflow'
 import { postEntry, removeSourceEntry } from './accounting'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 import type { Db } from '../db'
 
 const RECEIPT = /^data:(image\/(png|jpe?g|webp)|application\/pdf);base64,[A-Za-z0-9+/=]+$/
@@ -69,7 +69,7 @@ export async function saveExpense(ctx: Ctx, input: any): Promise<{ id: number; s
   if (!label) fail("Indiquez l'objet de la dépense.")
   const amount = Math.round(num(input.amount) * 100) / 100
   if (!(amount > 0)) fail('Le montant doit être supérieur à zéro.')
-  const date = str(input.date) || todayISO()
+  const date = isoDate(input.date, todayISO())
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date invalide.')
   const method = str(input.method) || 'Espèces'
   if (!(PAYMENT_METHODS as readonly string[]).includes(method)) fail('Mode de paiement inconnu.')
@@ -152,7 +152,7 @@ export async function payExpense(ctx: Ctx, args: { id: number; date?: string; me
   return ctx.db.tx(async (db) => {
     const e = await owned(db, ctx, args?.id, true)
     if (e.status !== 'approuvee') fail("Cette dépense n'est pas à payer : elle doit d'abord être approuvée.")
-    const date = str(args.date) || todayISO()
+    const date = isoDate(args.date, todayISO())
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date invalide.')
     const method = str(args.method) || e.method
     if (!(PAYMENT_METHODS as readonly string[]).includes(method)) fail('Mode de paiement inconnu.')

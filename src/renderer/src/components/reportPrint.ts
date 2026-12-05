@@ -13,7 +13,12 @@ export interface ReportTable {
   numeric?: number[]
 }
 
-const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+/** Logo imprimable : image intégrée (hors SVG) ou adresse https ; rien d'autre. */
+const safeLogo = (src: unknown) => {
+  const s = String(src ?? '')
+  return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s) || /^https:\/\/[^\s"'<>]+$/.test(s) ? s : ''
+}
 
 export function reportHtml(company: { name: string; logo?: string; tax_id_label?: string; tax_id?: string; address?: string; city?: string; doc_color?: string; doc_layout?: string }, title: string, subtitle: string, tables: ReportTable[], note = ''): string {
   const c = /^#[0-9a-fA-F]{6}$/.test(company.doc_color ?? '') ? company.doc_color! : '#1550a8'
@@ -30,7 +35,7 @@ export function reportHtml(company: { name: string; logo?: string; tax_id_label?
     })
     .join('')
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-    @page { size: A4; margin: 14mm 14mm 18mm; @bottom-right { content: 'Page ' counter(page) ' / ' counter(pages); font: 8pt 'Segoe UI', Arial, sans-serif; color: #5d6475; } @bottom-left { content: '${String(company.name).replace(/\\/g, '').replace(/'/g, '’').replace(/[\n\r]+/g, ' ')}'; font: 8pt 'Segoe UI', Arial, sans-serif; color: #5d6475; } }
+    @page { size: A4; margin: 14mm 14mm 18mm; @bottom-right { content: 'Page ' counter(page) ' / ' counter(pages); font: 8pt 'Segoe UI', Arial, sans-serif; color: #5d6475; } @bottom-left { content: '${String(company.name).replace(/[\\<>]/g, '').replace(/'/g, '’').replace(/[\n\r]+/g, ' ')}'; font: 8pt 'Segoe UI', Arial, sans-serif; color: #5d6475; } }
     thead { display: table-header-group; }
     body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10pt; color: #1f2433; margin: 0; }
     header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid ${c}; padding-bottom: 10px; margin-bottom: 14px; }
@@ -50,7 +55,7 @@ export function reportHtml(company: { name: string; logo?: string; tax_id_label?
     ${reportThemeCss(company.doc_layout, c)}
   </style></head><body>
     <header>
-      ${company.logo ? `<img src="${company.logo}" alt="">` : ''}
+      ${safeLogo(company.logo) ? `<img src="${esc(safeLogo(company.logo))}" alt="">` : ''}
       <div><div class="co">${esc(company.name)}</div>
       <div class="muted">${esc([company.address, company.city].filter(Boolean).join(', '))}${company.tax_id ? ` · ${esc(company.tax_id_label || 'IFU')} ${esc(company.tax_id)}` : ''}</div></div>
     </header>

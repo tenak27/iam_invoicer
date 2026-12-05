@@ -300,7 +300,7 @@ function Editor({ type, doc, onReload }: { type: DocType; doc: any | null; onRel
               {doc.status === 'valide' && ((type !== 'FAC' && type !== 'AV') || user.role === 'admin') && (
                 <button className="btn btn-ghost" onClick={() => action('documents.cancel', 'Document annulé.', `Annuler ${doc.number} ?`, [type === 'FAC' || type === 'AV' ? "Le numéro reste réservé (marqué ANNULÉ) et les écritures comptables sont retirées. Pour un client déjà facturé, l'avoir reste la voie normale." : '', info.stock !== 0 ? 'Les mouvements de stock seront inversés.' : ''].filter(Boolean).join(' ') || undefined)}><Prohibit size={18} aria-hidden="true" />Annuler le document</button>
               )}
-              {doc.status === 'annule' && user.role === 'admin' && (
+              {doc.status === 'annule' && user.role === 'admin' && !(doc.number && (type === 'FAC' || type === 'AV' || type === 'FF')) && (
                 <button className="btn btn-ghost" onClick={purge}><Trash size={18} aria-hidden="true" />Supprimer définitivement</button>
               )}
               {canMessages && doc.status === 'valide' && info.side === 'sale' && (
@@ -584,7 +584,7 @@ export function PaymentModal({ doc, remaining, onClose, onDone }: { doc: any; re
   const [busy, setBusy] = useState(false)
   const submit = async () => {
     setBusy(true)
-    const r = await run(() => api('payments.add', { document_id: doc.id, ...f.values, amount: Number(f.values.amount.replace(/\s/g, '')) }), 'Règlement enregistré.')
+    const r = await run(() => api('payments.add', { document_id: doc.id, ...f.values, amount: Number(f.values.amount.replace(/\s/g, '').replace(',', '.')) }), 'Règlement enregistré.')
     setBusy(false)
     if (r) onDone()
   }

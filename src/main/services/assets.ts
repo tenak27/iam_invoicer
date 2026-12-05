@@ -5,7 +5,7 @@ import { treasuryFor } from '@shared/domain'
 import { todayISO } from '@shared/format'
 import type { Db } from '../db'
 import { postEntry, type EntryLine } from './accounting'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 
 const round = (n: number) => Math.round(n)
 
@@ -162,7 +162,7 @@ export async function postYear(ctx: Ctx, input: { year: number }) {
 
 /** Cession ou mise au rebut : dotation complémentaire, sortie du bien, résultat de cession. */
 export async function dispose(ctx: Ctx, input: { id: number; date: string; price?: number; method?: string; scrap?: boolean }) {
-  const date = str(input.date)
+  const date = isoDate(input.date, '')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date de cession invalide.')
   return ctx.db.tx(async (db) => {
     const a = await db.one('SELECT * FROM assets WHERE id = $1 FOR UPDATE', [input.id])

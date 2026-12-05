@@ -44,6 +44,22 @@ export function searchText(s: string): string {
   return searchKey(s).replace(/[^\p{L}\p{N}\s]/gu, '')
 }
 
+/**
+ * Une adresse en http (sans chiffrement) n'est acceptée que sur le réseau local : poste lui-même,
+ * adresses privées, nom sans point ou en .local. Ailleurs, mots de passe et données passeraient en clair.
+ */
+export function plainHttpAllowed(hostname: string): boolean {
+  const h = String(hostname ?? '').toLowerCase().replace(/^\[|\]$/g, '')
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.home.arpa')) return true
+  if (h === '::1' || /^f[cd]/.test(h) || /^fe[89ab]/.test(h)) return true
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h)
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])]
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127)
+  }
+  return !h.includes('.') && !h.includes(':')
+}
+
 export function addDays(iso: string, days: number): string {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() + days)

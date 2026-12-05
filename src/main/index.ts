@@ -158,6 +158,27 @@ function readConfig(): AppConfig {
   }
 }
 
+/** Serveur du bureau sans mot de passe saisi (formulaire prérempli sans lui) : celui enregistré pour le même serveur. */
+function withStoredPassword(cfg: AppConfig): AppConfig {
+  if (cfg?.mode !== 'server' || cfg.password) return cfg
+  const saved = readConfig()
+  const same = saved.mode === 'server' && saved.host === cfg.host && Number(saved.port) === Number(cfg.port) && saved.database === cfg.database && saved.user === cfg.user
+  return same ? { ...cfg, password: saved.password } : cfg
+}
+
+/** Changer de base : avant connexion (premier lancement, écran d'accueil) ou par un administrateur. */
+function requireConfigRights() {
+  const user = backend?.user()
+  if (user && user.role !== 'admin') throw new AppError("Seul l'administrateur peut changer la base de données.")
+}
+
+/** Nom de fichier PDF sûr (il vient du serveur) : sans dossier ni caractère réservé, toujours en .pdf. */
+function pdfName(raw: unknown): string {
+  const clean = Array.from(String(raw ?? ''), (c) => (c.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(c) ? '-' : c)).join('')
+  const base = clean.replace(/\.pdf$/i, '').replace(/^[.\s-]+/, '').trim().slice(0, 120)
+  return (base || 'document') + '.pdf'
+}
+
 let backend: Backend | null = null
 /** Ouverture de la base en cours : les appels de l'interface l'attendent. */
 let markConnected: () => void = () => {}
@@ -289,7 +310,10 @@ function registerIpc(): void {
         const origin = new URL(backend.url).origin
         const d = (await get(origin + '/api/downloads'))?.data
         latest = d?.version ?? ''
-        files = (d?.files ?? []).map((f: DownloadFile) => ({ ...f, url: origin + f.url }))
+        // Chemins du serveur seulement (« /telechargements/… ») : jamais une adresse ailleurs (« @autre-site », « //autre-site »)
+        files = (d?.files ?? [])
+          .filter((f: DownloadFile) => typeof f?.url === 'string' && /^\/(?![\/\\])/.test(f.url) && new URL(f.url, origin).origin === origin)
+          .map((f: DownloadFile) => ({ ...f, url: new URL(f.url, origin).href }))
       }
       if (!latest || compareVersions(latest, current) <= 0) {
         const rel = await get(RELEASES_API)
@@ -337,9 +361,15 @@ function registerIpc(): void {
     return { ok: true }
   })
 
-  ipcMain.handle('db.getConfig', () => readConfig())
-  ipcMain.handle('db.testConfig', (_e, cfg: AppConfig) =>
+  // Le mot de passe du serveur du bureau ne revient jamais à l'interface : laissé vide, l'enregistré est repris
+  ipcMain.handle('db.getConfig', () => {
+    const cfg = readConfig()
+    return cfg.mode === 'server' ? { ...cfg, password: '' } : cfg
+  })
+  ipcMain.handle('db.testConfig', (_e, raw: AppConfig) =>
     guard(async () => {
+      requireConfigRights()
+      const cfg = withStoredPassword(raw)
       if (cfg.mode === 'local') return true
       if (cfg.mode === 'remote') return (await new RemoteBackend(cfg.url).ping()).version
       const test = await openDb(cfg)
@@ -360,7 +390,9 @@ function registerIpc(): void {
       return null
     }
   })
-  ipcMain.handle('db.saveConfig', async (_e, cfg: AppConfig) => {
+  ipcMain.handle('db.saveConfig', async (_e, raw: AppConfig) => {
+    requireConfigRights()
+    const cfg = withStoredPassword(raw)
     // Mot de passe du serveur du bureau : chiffré par le système avant d'être écrit
     const stored = cfg.mode === 'server' && cfg.password ? { ...cfg, password: osVault.protect(cfg.password) } : cfg
     writeFileSync(configPath(), JSON.stringify({ db: stored }, null, 2), { mode: 0o600 })
@@ -375,16 +407,22 @@ function registerIpc(): void {
       if (action === 'print') {
         // Impression directe : version HTML avec pied de page et numéros de page dans les marges.
         const doc = await requireBackend().printable(id, format, false, options)
-        const win = new BrowserWindow({ show: false })
-        await win.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(doc.html).toString('base64'))
-        win.webContents.print({ printBackground: true }, () => win.destroy())
+        // Document venu du serveur : affiché sans script, fenêtre isolée et toujours refermée
+        const win = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false } })
+        try {
+          await win.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(doc.html).toString('base64'))
+          win.webContents.print({ printBackground: true }, () => win.destroy())
+        } catch (e) {
+          win.destroy()
+          throw e
+        }
         return true
       }
       const doc = await requireBackend().printable(id, format, true, options)
       const pdf = await renderPdf(doc.html, doc.footer, format)
       if (action === 'save') {
         const r = await dialog.showSaveDialog(mainWindow!, {
-          defaultPath: join(app.getPath('documents'), doc.filename),
+          defaultPath: join(app.getPath('documents'), pdfName(doc.filename)),
           filters: [{ name: 'PDF', extensions: ['pdf'] }]
         })
         if (r.canceled || !r.filePath) return false
@@ -394,7 +432,7 @@ function registerIpc(): void {
       }
       const tmp = process.env.IAM_ERP_PDF_DIR ?? join(app.getPath('temp'), 'iam-invoicer')
       mkdirSync(tmp, { recursive: true })
-      const file = join(tmp, doc.filename)
+      const file = join(tmp, pdfName(doc.filename))
       writeFileSync(file, pdf)
       if (process.env.IAM_ERP_PDF_DIR) return file
       const err = await shell.openPath(file)
@@ -419,7 +457,7 @@ function registerIpc(): void {
       const pdf = await renderPdf(html, null, 'a4')
       const dir = process.env.IAM_ERP_PDF_DIR ?? join(app.getPath('temp'), 'iam-invoicer')
       mkdirSync(dir, { recursive: true })
-      const file = join(dir, String(filename || 'document').replace(/[\/:*?"<>|]/g, '-') + '.pdf')
+      const file = join(dir, pdfName(filename))
       writeFileSync(file, pdf)
       if (process.env.IAM_ERP_PDF_DIR) return file
       const err = await shell.openPath(file)
@@ -578,8 +616,17 @@ function registerIpc(): void {
       backend = null
       const previous = localDataDir() + '-avant-restauration'
       rmSync(previous, { recursive: true, force: true })
-      if (existsSync(localDataDir())) renameSync(localDataDir(), previous)
-      renameSync(staging, localDataDir())
+      const moved = existsSync(localDataDir())
+      if (moved) renameSync(localDataDir(), previous)
+      try {
+        renameSync(staging, localDataDir())
+      } catch (e) {
+        // Données restaurées non mises en place (fichier verrouillé…) : les données actuelles reviennent
+        if (moved) renameSync(previous, localDataDir())
+        app.relaunch()
+        app.exit(0)
+        throw e
+      }
       app.relaunch()
       app.exit(0)
       return true

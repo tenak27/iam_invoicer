@@ -179,7 +179,7 @@ export async function monthlyDeclarations(ctx: Ctx, args: { month: string }) {
   const isRate = Number(setting('is_rate')) || countryProfile(setting('country_code'), setting('country')).isRate
   const ytd = await ctx.db.query<{ number: string; balance: number }>(
     `SELECT l.account AS number, SUM(l.debit - l.credit) AS balance FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-     WHERE e.date BETWEEN $1 AND $2 AND (l.account LIKE '6%' OR l.account LIKE '7%' OR l.account LIKE '8%') GROUP BY l.account`,
+     WHERE e.date BETWEEN $1 AND $2 AND (l.account LIKE '6%' OR l.account LIKE '7%' OR l.account LIKE '8%') AND COALESCE(e.source, '') <> 'fiscal_close' GROUP BY l.account`,
     [`${month.slice(0, 4)}-01-01`, to]
   )
   // Résultat avant impôt (hors comptes 89 d'impôt sur le résultat)

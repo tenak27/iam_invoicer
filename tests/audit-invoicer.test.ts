@@ -153,6 +153,107 @@ describe('appels sortants du serveur multi-sociétés', () => {
   })
 })
 
+describe('règles métier des documents', () => {
+  let clientId = 0
+  let otherId = 0
+  const line = (productId: number | null, qty: number, price = 1000) => ({ product_id: productId, description: 'Article', quantity: qty, unit_price: price, tva_rate: 18 })
+  const stockOf = async (id: number) => Number((await db.one('SELECT stock_qty FROM products WHERE id = $1', [id]))!.stock_qty)
+  beforeAll(async () => {
+    clientId = (await ok(admin, 'parties.save', { kind: 'client', name: 'Client audit' })).id
+    otherId = (await ok(admin, 'parties.save', { kind: 'client', name: 'Autre client' })).id
+  })
+
+  it('devis transformé en bon de livraison puis en facture : le stock ne sort qu’une fois', async () => {
+    const p = await ok(admin, 'products.save', { name: 'Ciment', sale_price: 1000, tva_rate: 18 })
+    await ok(admin, 'stock.adjust', { productId: p.id, quantity: 10, note: 'stock initial' })
+    const dev = await ok(admin, 'documents.save', { type: 'DEV', party_id: clientId, lines: [line(p.id, 3)] })
+    await ok(admin, 'documents.validate', { id: dev.id })
+    const bl = await ok(admin, 'documents.convert', { id: dev.id, to: 'BL' })
+    await ok(admin, 'documents.validate', { id: bl.id })
+    const fac = await ok(admin, 'documents.convert', { id: dev.id, to: 'FAC' })
+    await ok(admin, 'documents.validate', { id: fac.id })
+    expect(await stockOf(p.id)).toBe(7)
+    // Dans l'autre ordre (facture d'abord) : pareil
+    const dev2 = await ok(admin, 'documents.save', { type: 'DEV', party_id: clientId, lines: [line(p.id, 2)] })
+    await ok(admin, 'documents.validate', { id: dev2.id })
+    const fac2 = await ok(admin, 'documents.convert', { id: dev2.id, to: 'FAC' })
+    await ok(admin, 'documents.validate', { id: fac2.id })
+    const bl2 = await ok(admin, 'documents.convert', { id: dev2.id, to: 'BL' })
+    await ok(admin, 'documents.validate', { id: bl2.id })
+    expect(await stockOf(p.id)).toBe(5)
+  })
+
+  it('avoirs plafonnés au montant de la facture', async () => {
+    const fac = await ok(admin, 'documents.save', { type: 'FAC', party_id: clientId, lines: [line(null, 2)] })
+    await ok(admin, 'documents.validate', { id: fac.id })
+    const av1 = await ok(admin, 'documents.convert', { id: fac.id, to: 'AV' })
+    await ok(admin, 'documents.validate', { id: av1.id })
+    const av2 = await ok(admin, 'documents.convert', { id: fac.id, to: 'AV' })
+    expect(await err(admin, 'documents.validate', { id: av2.id })).toMatch(/dépasseraient/)
+    // Avoir partiel tant qu'il reste à créditer : accepté
+    const fac2 = await ok(admin, 'documents.save', { type: 'FAC', party_id: clientId, lines: [line(null, 4)] })
+    await ok(admin, 'documents.validate', { id: fac2.id })
+    const part = await ok(admin, 'documents.convert', { id: fac2.id, to: 'AV' })
+    await ok(admin, 'documents.save', { id: part.id, type: 'AV', party_id: clientId, lines: [line(null, 1)] })
+    await ok(admin, 'documents.validate', { id: part.id })
+  })
+
+  it('facture ou avoir numéroté : jamais supprimé, même annulé', async () => {
+    const fac = await ok(admin, 'documents.save', { type: 'FAC', party_id: clientId, lines: [line(null, 1)] })
+    await ok(admin, 'documents.validate', { id: fac.id })
+    await ok(admin, 'documents.cancel', { id: fac.id, password: 'secret123' })
+    expect(await err(admin, 'documents.purge', { id: fac.id, password: 'secret123' })).toMatch(/numéroté/)
+    // Un devis annulé peut toujours être supprimé
+    const dev = await ok(admin, 'documents.save', { type: 'DEV', party_id: clientId, lines: [line(null, 1)] })
+    await ok(admin, 'documents.validate', { id: dev.id })
+    await ok(admin, 'documents.cancel', { id: dev.id, password: 'secret123' })
+    expect(await ok(admin, 'documents.purge', { id: dev.id, password: 'secret123' })).toBe(true)
+  })
+
+  it('document d’origine imposé à la main : refusé', async () => {
+    const dev = await ok(admin, 'documents.save', { type: 'DEV', party_id: otherId, lines: [line(null, 1)] })
+    await ok(admin, 'documents.validate', { id: dev.id })
+    // Autre client, brouillon, ou type qui n'est pas la suite de l'origine
+    expect(await err(admin, 'documents.save', { type: 'FAC', party_id: clientId, source_id: dev.id, lines: [line(null, 1)] })).toMatch(/origine invalide/)
+    const draft = await ok(admin, 'documents.save', { type: 'DEV', party_id: clientId, lines: [line(null, 1)] })
+    expect(await err(admin, 'documents.save', { type: 'FAC', party_id: clientId, source_id: draft.id, lines: [line(null, 1)] })).toMatch(/origine invalide/)
+    expect(await err(admin, 'documents.save', { type: 'FF', party_id: otherId, source_id: dev.id, lines: [line(null, 1)] })).toBeTruthy()
+  })
+
+  it('facture à total nul : message clair', async () => {
+    const fac = await ok(admin, 'documents.save', { type: 'FAC', party_id: clientId, lines: [line(null, 1, 0)] })
+    expect(await err(admin, 'documents.validate', { id: fac.id })).toMatch(/total du document est nul/)
+  })
+
+  it('factures récurrentes : jamais émises au-delà du jour réel', async () => {
+    const { addDays, todayISO } = await import('../src/shared/format')
+    await ok(admin, 'recurring.save', { label: 'Maintenance', party_id: clientId, frequency: 'mensuel', next_date: addDays(todayISO(), -3), lines: [{ description: 'Maintenance', quantity: 1, unit_price: 5000, tva_rate: 0 }] })
+    const r = await ok(admin, 'recurring.runDue', { today: '2099-01-01' })
+    expect(r.created).toHaveLength(1)
+  })
+
+  it('date impossible refusée', async () => {
+    expect(await err(admin, 'budget.saveForecast', { date: '2026-02-31', label: 'Loyer', amount: -100000 })).toMatch(/Date invalide/)
+  })
+})
+
+describe('adresses de serveur (application de bureau)', () => {
+  it('http seulement sur le réseau local ; copie en ligne toujours en https', async () => {
+    const { normalizeServerUrl } = await import('../src/main/backend')
+    const { mirrorEndpoint } = await import('../src/main/mirror')
+    const { plainHttpAllowed } = await import('../src/shared/format')
+    expect(normalizeServerUrl('http://192.168.1.10:8080')).toBe('http://192.168.1.10:8080')
+    expect(normalizeServerUrl('http://serveur-bureau:3000')).toBe('http://serveur-bureau:3000')
+    expect(() => normalizeServerUrl('http://facturation.exemple.bf')).toThrow(/https/)
+    expect(() => normalizeServerUrl('http://41.78.1.2')).toThrow(/https/)
+    expect(normalizeServerUrl('facturation.exemple.bf')).toBe('https://facturation.exemple.bf')
+    expect(() => mirrorEndpoint('http://invoice.exemple.bf/t/ma_societe')).toThrow(/https/)
+    expect(plainHttpAllowed('10.0.0.5')).toBe(true)
+    expect(plainHttpAllowed('172.32.0.1')).toBe(false)
+    expect(plainHttpAllowed('caisse.local')).toBe(true)
+  })
+})
+
 describe('page publique de signature', () => {
   it('logo non image refusé, nom de société inoffensif dans le script', () => {
     const html = signPageHtml({

@@ -207,10 +207,19 @@ export async function saveDocument(ctx: Ctx, input: any): Promise<{ id: number }
         party.id, date, due, str(input.reference), str(input.notes), warehouse, project, signer, id
       ])
     } else {
+      // Document d'origine : seulement une pièce validée du même tiers dont ce type est la suite (sinon le
+      // lien servirait à éviter une sortie de stock ou à bloquer l'annulation d'un document sans rapport)
+      let sourceId: number | null = null
+      if (input.source_id != null && input.source_id !== '') {
+        const src = await db.one<{ id: number; type: DocType; status: string; party_id: number }>('SELECT id, type, status, party_id FROM documents WHERE id = $1', [Number(input.source_id) || 0])
+        if (!src || src.status !== 'valide' || !DOC_TYPES[src.type]?.convertsTo.includes(type as DocType) || src.party_id !== party.id)
+          fail("Document d'origine invalide : utilisez « Transformer » depuis le document validé.")
+        sourceId = src.id
+      }
       const row = await db.one<{ id: number }>(
         `INSERT INTO documents (type, party_id, date, due_date, reference, notes, source_id, created_by, warehouse_id, project_id, signatory_id)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-        [type, party.id, date, due, str(input.reference), str(input.notes), input.source_id ?? null, ctx.user?.id ?? null, warehouse, project, signer]
+        [type, party.id, date, due, str(input.reference), str(input.notes), sourceId, ctx.user?.id ?? null, warehouse, project, signer]
       )
       id = row!.id
       await audit(db, ctx, 'creation', type, id)
@@ -260,6 +269,8 @@ export async function purgeDocument(ctx: Ctx, args: { id: number; password?: str
     const doc = await db.one('SELECT status, type, number FROM documents WHERE id = $1 FOR UPDATE', [args.id])
     if (!doc) fail('Document introuvable.')
     if (doc.status !== 'annule') fail("Annulez d'abord le document avant de le supprimer.")
+    // Pièce comptable numérotée : conservée même annulée (pas de trou dans la numérotation des factures)
+    if (doc.number && ['FAC', 'AV', 'FF'].includes(doc.type)) fail('Une facture ou un avoir numéroté reste conservé, même annulé : la numérotation ne doit pas avoir de trou.')
     await db.query('UPDATE documents SET source_id = NULL WHERE source_id = $1', [args.id])
     await db.query('UPDATE stock_movements SET document_id = NULL WHERE document_id = $1', [args.id])
     await db.query('UPDATE payments SET document_id = NULL WHERE document_id = $1', [args.id])
@@ -340,13 +351,24 @@ export async function nextNumber(db: Db, type: DocType, date: string): Promise<s
   return `${type}-${year}-${String(row!.value).padStart(4, '0')}`
 }
 
-/** Le stock a-t-il déjà été mouvementé par un document en amont (BL pour une facture, BR pour une facture fournisseur) ? */
-async function upstreamMovedStock(db: Db, sourceId: number | null): Promise<boolean> {
+/**
+ * Le stock a-t-il déjà été mouvementé pour cette chaîne : par un document en amont (BL pour une facture,
+ * BR pour une facture fournisseur) ou par un document frère issu de la même pièce (devis transformé à la
+ * fois en bon de livraison et en facture, bon de commande en bon de réception et en facture fournisseur) ?
+ */
+async function upstreamMovedStock(db: Db, sourceId: number | null, selfId: number): Promise<boolean> {
   let id = sourceId
+  let child = selfId
   for (let depth = 0; id && depth < 10; depth++) {
     const s = await db.one('SELECT source_id, stock_applied, status FROM documents WHERE id = $1', [id])
     if (!s) return false
     if (s.stock_applied && s.status === 'valide') return true
+    const sibling = await db.one(
+      "SELECT 1 FROM documents WHERE source_id = $1 AND id <> $2 AND type <> 'AV' AND stock_applied AND status = 'valide' LIMIT 1",
+      [id, child]
+    )
+    if (sibling) return true
+    child = id
     id = s.source_id
   }
   return false
@@ -366,10 +388,23 @@ export async function validateDocument(ctx: Ctx, args: { id: number; applyStock?
     }
     const lines = await db.query('SELECT * FROM document_lines WHERE document_id = $1 ORDER BY position', [doc.id])
     if (lines.length === 0) fail('Ajoutez au moins une ligne avant de valider.')
+    // Facture, avoir ou facture fournisseur à total nul : rien à facturer ni à comptabiliser
+    if (info.payable && !(Number(doc.total_ttc) > 0)) fail('Le total du document est nul : vérifiez les quantités et les prix avant de valider.')
+    // Avoir : jamais plus que la facture d'origine, avoirs déjà validés compris (facture verrouillée : deux avoirs simultanés)
+    if (type === 'AV' && doc.source_id) {
+      const src = await db.one<{ total_ttc: number; number: string }>('SELECT total_ttc, number FROM documents WHERE id = $1 FOR UPDATE', [doc.source_id])
+      const prior = await db.one<{ s: number }>(
+        "SELECT COALESCE(SUM(total_ttc), 0)::float AS s FROM documents WHERE source_id = $1 AND type = 'AV' AND status = 'valide' AND id <> $2",
+        [doc.source_id, doc.id]
+      )
+      const left = Number(src?.total_ttc ?? 0) - Number(prior?.s ?? 0)
+      if (src && Number(doc.total_ttc) > left + 0.5)
+        fail(`Les avoirs dépasseraient le montant de la facture ${src.number} : il reste au plus ${Math.max(0, Math.round(left)).toLocaleString('fr-FR')} à créditer.`)
+    }
 
     // Avoir : le retour en stock est facultatif (simple geste commercial possible).
     const moveStock =
-      type === 'AV' ? args.applyStock !== false : info.stock !== 0 && !(await upstreamMovedStock(db, doc.source_id))
+      type === 'AV' ? args.applyStock !== false : info.stock !== 0 && !(await upstreamMovedStock(db, doc.source_id, doc.id))
 
     if (moveStock) {
       const settings = await getSettings(db)

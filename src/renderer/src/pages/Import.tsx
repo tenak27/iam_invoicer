@@ -86,7 +86,7 @@ function ImportWizard({ def }: { def: ImportDef }) {
     notify(`${r.created} créé(s), ${r.updated} mis à jour${r.errors.length ? `, ${r.errors.length} ligne(s) refusée(s)` : ''}.`, r.errors.length ? 'info' : 'success')
   }
   const exportErrors = () =>
-    run(() => unwrap(window.erp.saveText(`erreurs-import-${def.kind}.csv`, '﻿Ligne;Erreur\r\n' + report!.errors.map((e) => `${e.line};"${e.message.replace(/"/g, '""')}"`).join('\r\n'))))
+    run(() => unwrap(window.erp.saveText(`erreurs-import-${def.kind}.csv`, '﻿Ligne;Erreur\r\n' + report!.errors.map((e) => `${e.line};"${e.message.replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`).join('\r\n'))))
 
   return (
     <>

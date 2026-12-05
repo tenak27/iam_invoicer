@@ -33,12 +33,35 @@ function readEntries(buf: ArrayBuffer): ZipEntry[] {
   return out
 }
 
+/** Une feuille de plus de 64 Mo une fois décompressée n'est pas un fichier d'import (archive piégée). */
+const MAX_XML = 64 * 1024 * 1024
+/** Colonnes lues au plus (une référence « ZZZZZZ1 » ne fait pas créer des millions de cellules vides). */
+const MAX_COLS = 500
+
 async function readText(buf: ArrayBuffer, e: ZipEntry): Promise<string> {
   const data = new Uint8Array(buf, e.offset, e.size)
   if (e.method === 0) return new TextDecoder().decode(data)
   if (e.method !== 8) throw new Error('Compression non prise en charge dans ce classeur.')
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Response(stream).text()
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > MAX_XML) {
+      await reader.cancel()
+      throw new Error('Classeur trop volumineux pour un import.')
+    }
+    chunks.push(value)
+  }
+  const all = new Uint8Array(total)
+  let at = 0
+  for (const c of chunks) {
+    all.set(c, at)
+    at += c.length
+  }
+  return new TextDecoder().decode(all)
 }
 
 const colIndex = (ref: string) => {
@@ -82,6 +105,7 @@ export async function readXlsx(file: Blob): Promise<string[][]> {
       const ref = c.getAttribute('r')
       const idx = ref ? colIndex(ref) : next
       next = idx + 1
+      if (idx >= MAX_COLS) continue
       const t = c.getAttribute('t')
       const v = c.getElementsByTagName('v')[0]?.textContent ?? ''
       let text = v

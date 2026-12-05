@@ -26,6 +26,9 @@ export function mirrorEndpoint(raw: string): string {
   if (!url) throw new Error("Saisissez l'adresse de la base en ligne (ex. https://invoice.exemple.bf/t/ma_societe).")
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url
   const u = new URL(url)
+  // Copie complète de la base et clé de synchronisation : jamais en clair
+  const loopback = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(u.hostname)
+  if (u.protocol !== 'https:' && !loopback) throw new Error('Adresse invalide : la base en ligne doit être en https.')
   if (!/^\/t\/[a-z][a-z0-9_]{2,30}$/.test(u.pathname)) throw new Error("Adresse invalide : elle doit se terminer par /t/ suivi de l'identifiant de la société.")
   return `${u.protocol}//${u.host}${u.pathname}/api/mirror`
 }

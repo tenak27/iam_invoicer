@@ -1,7 +1,7 @@
 // Budgets (prévu / réalisé par compte et par mois) et trésorerie prévisionnelle.
 
 import { addDays, todayISO } from '@shared/format'
-import { audit, fail, num, str, type Ctx } from './context'
+import { audit, fail, isoDate, num, str, type Ctx } from './context'
 
 // ---------- Budgets ----------
 
@@ -18,7 +18,7 @@ export async function getBudget(ctx: Ctx, args: { year: number }) {
       `SELECT EXTRACT(MONTH FROM e.date::date)::int AS m,
               SUM(CASE WHEN $2 LIKE '7%' THEN l.credit - l.debit ELSE l.debit - l.credit END) AS amount
        FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-       WHERE l.account LIKE $2 || '%' AND e.date LIKE $1 || '%' GROUP BY 1`,
+       WHERE l.account LIKE $2 || '%' AND e.date LIKE $1 || '%' AND COALESCE(e.source, '') <> 'fiscal_close' GROUP BY 1`,
       [String(year), l.account]
     )
     const planned: number[] = JSON.parse(l.amounts)
@@ -57,7 +57,7 @@ export async function copyFromActual(ctx: Ctx, input: { fromYear: number; toYear
     `SELECT l.account, a.label, EXTRACT(MONTH FROM e.date::date)::int AS m,
             SUM(CASE WHEN l.account LIKE '7%' THEN l.credit - l.debit ELSE l.debit - l.credit END) AS amount
      FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.number = l.account
-     WHERE (l.account LIKE '6%' OR l.account LIKE '7%') AND e.date LIKE $1 || '%' GROUP BY 1, 2, 3`,
+     WHERE (l.account LIKE '6%' OR l.account LIKE '7%') AND e.date LIKE $1 || '%' AND COALESCE(e.source, '') <> 'fiscal_close' GROUP BY 1, 2, 3`,
     [String(input.fromYear)]
   )
   const byAccount = new Map<string, { label: string; amounts: number[] }>()
@@ -82,15 +82,15 @@ export async function listForecasts(ctx: Ctx) {
 }
 
 export async function saveForecast(ctx: Ctx, input: { id?: number; date: string; label: string; amount: number; recurrence?: string; end_date?: string }) {
-  const date = str(input.date)
+  const date = isoDate(input.date, '')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('Date invalide.')
   const label = str(input.label)
   if (!label) fail('Libellé obligatoire.')
   const amount = Math.round(num(input.amount))
   if (amount === 0) fail('Montant nul.')
   const rec = input.recurrence === 'mensuelle' ? 'mensuelle' : 'aucune'
-  if (input.id) await ctx.db.query('UPDATE cash_forecasts SET date=$1, label=$2, amount=$3, recurrence=$4, end_date=$5 WHERE id=$6', [date, label, amount, rec, str(input.end_date) || null, input.id])
-  else await ctx.db.query('INSERT INTO cash_forecasts (date, label, amount, recurrence, end_date) VALUES ($1,$2,$3,$4,$5)', [date, label, amount, rec, str(input.end_date) || null])
+  if (input.id) await ctx.db.query('UPDATE cash_forecasts SET date=$1, label=$2, amount=$3, recurrence=$4, end_date=$5 WHERE id=$6', [date, label, amount, rec, (isoDate(input.end_date, '') || null), input.id])
+  else await ctx.db.query('INSERT INTO cash_forecasts (date, label, amount, recurrence, end_date) VALUES ($1,$2,$3,$4,$5)', [date, label, amount, rec, (isoDate(input.end_date, '') || null)])
   return true
 }
 
