@@ -4,7 +4,9 @@
 //     montrée qu'une fois. Elle agit au nom de l'administrateur qui l'a créée (tant qu'il reste
 //     administrateur actif), en lecture seule ou en lecture et écriture ; jamais sur les comptes, la
 //     sécurité, les réglages ni les intégrations elles-mêmes.
-//   • Webhook : POST JSON signé (X-IAM-Signature: sha256=HMAC du corps avec le secret du webhook),
+//   • Webhook : POST JSON signé avec le secret du webhook — X-IAM-Timestamp (secondes Unix) et
+//     X-IAM-Signature-V2: sha256=HMAC(horodatage + "." + corps), à vérifier avec un écart d'horloge de
+//     300 s au plus (pas de rejeu) ; X-IAM-Signature: sha256=HMAC(corps) reste envoyé (compatibilité).
 //     3 essais, vers une adresse publique en https seulement ; journal des 100 derniers envois.
 //   • Verrouillage : une fois verrouillées par l'administrateur, clés et webhooks ne se modifient
 //     qu'après avoir redonné son mot de passe, et le code de double authentification s'il l'a activée
@@ -608,13 +610,23 @@ export class IntegrationsService {
 
   private async deliver(h: { id: number; url: string; secret: string }, space: string, event: string, data: unknown, attempts = 3) {
     const body = JSON.stringify({ id: randomBytes(8).toString('hex'), app: this.opts.app, event, created_at: new Date().toISOString(), space_id: space, data })
-    const sig = createHmac('sha256', unseal(h.secret)).update(body).digest('hex')
+    const secret = unseal(h.secret)
+    // Signature du corps seul : gardée telle quelle pour les intégrations déjà en place
+    const sig = createHmac('sha256', secret).update(body).digest('hex')
     let last = { status: 'echec', code: 0, error: '' }
     for (let i = 0; i < attempts; i++) {
       if (i) await new Promise((r) => setTimeout(r, i * 5000))
+      // Signature V2 : horodatage (secondes Unix) et corps signés ensemble, refaits à chaque essai ; le
+      // destinataire refuse un envoi dont l'horodatage s'écarte de plus de 5 minutes (pas de rejeu)
+      const timestamp = String(Math.floor(Date.now() / 1000))
+      const sig2 = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')
       try {
         // Adresse résolue au moment même de la connexion (pas de « DNS rebinding »), aucune redirection suivie
-        const code = await postJson(h.url, { 'Content-Type': 'application/json', 'User-Agent': `IAM-Webhook/1 (${this.opts.app})`, 'X-IAM-Event': event, 'X-IAM-Signature': `sha256=${sig}` }, body)
+        const code = await postJson(
+          h.url,
+          { 'Content-Type': 'application/json', 'User-Agent': `IAM-Webhook/1 (${this.opts.app})`, 'X-IAM-Event': event, 'X-IAM-Signature': `sha256=${sig}`, 'X-IAM-Timestamp': timestamp, 'X-IAM-Signature-V2': `sha256=${sig2}` },
+          body
+        )
         const ok = code >= 200 && code < 300
         last = { status: ok ? 'ok' : 'echec', code, error: ok ? '' : `HTTP ${code}` }
         if (ok) break

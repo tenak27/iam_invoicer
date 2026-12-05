@@ -18,7 +18,7 @@
 //   /api/socle/recovery…            « Mot de passe oublié ? » : code envoyé par la console d'IAM Technology (recovery.ts)
 // Authentification : en-tête « Authorization: Bearer <jeton> ».
 
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
@@ -43,7 +43,7 @@ import { integrationsConfig } from './integrations'
 import { IntegrationsService } from '../../tools/socle/server/integrations'
 import { recoveryConfig } from './recovery'
 import { RecoveryService } from '../../tools/socle/server/recovery'
-import { clientIp as ipOf, contentSecurityPolicy, fileCsp, Limiter, securityHeaders } from './security'
+import { clientIp as ipOf, contentSecurityPolicy, fileCsp, isPrivateAddress, Limiter, securityHeaders } from './security'
 
 export interface ServerOptions {
   db: Db
@@ -62,6 +62,11 @@ export interface ServerOptions {
   clientSpace?: boolean
   /** Code d'activation exigé à la première configuration (client hébergé). */
   setupCode?: () => Promise<string | null>
+  /**
+   * Sans code d'activation : code d'installation à usage unique (généré au démarrage, écrit dans le
+   * journal du serveur), exigé quand la première configuration vient d'une adresse publique.
+   */
+  installCode?: string
   /** Serveur placé derrière un proxy (nginx, Caddy) : l'adresse du visiteur vient de X-Forwarded-For. */
   trustProxy?: boolean
   /** Requêtes d'API par minute et par adresse avant refus (3 000 par défaut). */
@@ -70,6 +75,9 @@ export interface ServerOptions {
 
 /** Code d'activation saisi : majuscules, sans espaces ni tirets superflus. */
 const cleanCode = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+/** Comparaison des codes en temps constant. */
+const sameCode = (given: unknown, expected: string) =>
+  timingSafeEqual(createHash('sha256').update(cleanCode(given)).digest(), createHash('sha256').update(cleanCode(expected)).digest())
 
 const MAX_BODY = 4 * 1024 * 1024
 const MIME: Record<string, string> = {
@@ -101,7 +109,7 @@ class HttpError extends Error {
   }
 }
 
-/** Limite les essais (mot de passe, code) : 10 échecs par adresse IP et par quart d'heure. */
+/** Limite les essais de code (activation, installation, vérification) : 10 échecs par adresse IP et par quart d'heure. */
 class LoginLimiter {
   private failures = new Limiter(10)
   check(ip: string) {
@@ -117,12 +125,19 @@ class LoginLimiter {
 
 export function createHandler(opts: ServerOptions) {
   const { db } = opts
-  const limiter = new LoginLimiter()
+  const setupLimiter = new LoginLimiter()
   const verifyLimiter = new LoginLimiter()
   // Boutique en ligne : 8 commandes par adresse et par quart d'heure
   const shopLimiter = new Limiter(8)
-  // Essais répartis sur de nombreuses adresses contre un même compte : 30 échecs par quart d'heure
-  const accountLimiter = new Limiter(30)
+  // Connexion, échecs par quart d'heure : 10 par compte et par adresse (un collègue qui se trompe ne bloque
+  // que lui-même) ; 100 par compte toutes adresses confondues (essais répartis : il faut des dizaines
+  // d'adresses, pas une poignée, pour bloquer l'administrateur) ; 30 par adresse tous comptes confondus
+  // (un même poste qui essaie un mot de passe sur de nombreux comptes)
+  const pairLimiter = new Limiter(10)
+  const accountLimiter = new Limiter(100)
+  const ipLimiter = new Limiter(30)
+  // Code d'installation à usage unique : effacé dès la société configurée
+  let installCode = opts.installCode && cleanCode(opts.installCode) ? opts.installCode : null
   // Rafales : 3 000 requêtes d'API par minute et par adresse (un bureau entier derrière une même adresse passe)
   const flood = new Limiter(opts.ratePerMinute && opts.ratePerMinute > 0 ? opts.ratePerMinute : 3000, 60_000)
   // Liens d'impression à usage unique, valables 2 minutes.
@@ -167,6 +182,15 @@ export function createHandler(opts: ServerOptions) {
   const bearer = (req: IncomingMessage) => /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? null
   const clientIp = (req: IncomingMessage) => ipOf(req, opts.trustProxy)
 
+  /** Code exigé de ce visiteur pour la première configuration : activation (client hébergé, SETUP_CODE) ou installation. */
+  async function expectedSetupCode(req: IncomingMessage): Promise<{ code: string; kind: 'activation' | 'installation' } | null> {
+    const code = opts.setupCode ? await opts.setupCode() : null
+    if (code) return { code, kind: 'activation' }
+    // Depuis le poste lui-même ou le réseau local : pas de code ; depuis Internet : celui du journal du serveur
+    if (installCode && !isPrivateAddress(clientIp(req))) return { code: installCode, kind: 'installation' }
+    return null
+  }
+
   /** Page HTML produite par le serveur : politique de contenu calculée sur ses propres scripts. */
   const sendHtml = (res: ServerResponse, html: string, frame: 'DENY' | 'SAMEORIGIN' = 'DENY') => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': frame, 'Content-Security-Policy': contentSecurityPolicy(html) })
@@ -205,7 +229,7 @@ export function createHandler(opts: ServerOptions) {
     if (method === 'GET' && path === '/api/status') {
       const user = await resolveToken(db, bearer(req))
       const setupNeeded = await needsSetup(db)
-      const setupCode = setupNeeded && !!(opts.setupCode && (await opts.setupCode()))
+      const setupCode = setupNeeded && !!(await expectedSetupCode(req))
       // Où ouvrir l'application web de cette base : sous /app/ quand le site occupe la racine
       const web = !opts.publicPath && opts.siteRoot && existsSync(join(opts.siteRoot, 'index.html')) ? '/app/' : '/'
       return send(res, 200, { ok: true, data: { app: 'IAM INVOICER', version: opts.version, needsSetup: setupNeeded, setupCode, user, web } })
@@ -218,20 +242,24 @@ export function createHandler(opts: ServerOptions) {
     }
     if (method === 'POST' && path === '/api/login') {
       const ip = clientIp(req)
-      limiter.check(ip)
+      if (ipLimiter.blocked(ip)) throw new HttpError(429, 'Trop de tentatives de connexion depuis cette adresse. Réessayez dans 15 minutes.')
       const body = await readJson(req)
       const account = 'u:' + String(body.username ?? '').trim().toLowerCase().slice(0, 80)
+      const pair = `${account}|${ip}`
+      if (pairLimiter.blocked(pair)) throw new HttpError(429, 'Trop de tentatives de connexion. Réessayez dans 15 minutes.')
       if (accountLimiter.blocked(account)) throw new HttpError(429, 'Trop de tentatives sur ce compte. Réessayez dans 15 minutes.')
       let user: SessionUser
       try {
         user = await login(db, body.username, body.password)
       } catch (e) {
-        limiter.fail(ip)
+        ipLimiter.hit(ip)
+        pairLimiter.hit(pair)
         accountLimiter.hit(account)
         throw e
       }
-      // L'adresse garde ses échecs : se connecter avec son propre compte ne rouvre pas les essais contre les autres
-      accountLimiter.reset(account)
+      // Seuls les échecs de ce compte depuis cette adresse sont effacés : l'adresse garde ceux contre les
+      // autres comptes (se connecter avec le sien ne rouvre pas les essais), le compte ceux venus d'ailleurs
+      pairLimiter.reset(pair)
       // Licence au poste : un nouvel appareil n'entre que s'il reste une place
       const label = String(body.device ?? req.headers['user-agent'] ?? '')
       const deviceId = /^[A-Za-z0-9_-]{8,64}$/.test(String(body.device_id ?? '')) ? String(body.device_id) : null
@@ -242,17 +270,21 @@ export function createHandler(opts: ServerOptions) {
     }
     if (method === 'POST' && path === '/api/setup') {
       const body = await readJson(req)
-      // Client hébergé : seule la personne qui a reçu le code d'activation configure la société
-      const code = opts.setupCode ? await opts.setupCode() : null
-      if (code && (await needsSetup(db))) {
+      // Client hébergé : seule la personne qui a reçu le code d'activation configure la société.
+      // Serveur sans SETUP_CODE joint depuis Internet : seule celle qui lit le journal du serveur.
+      const expected = (await needsSetup(db)) ? await expectedSetupCode(req) : null
+      if (expected) {
         const ip = clientIp(req)
-        limiter.check(ip)
-        if (cleanCode(body.setup_code) !== cleanCode(code)) {
-          limiter.fail(ip)
-          throw new HttpError(403, body.setup_code ? "Code d'activation incorrect." : "Saisissez le code d'activation fourni avec votre accès.")
+        setupLimiter.check(ip)
+        if (!sameCode(body.setup_code, expected.code)) {
+          setupLimiter.fail(ip)
+          if (expected.kind === 'activation') throw new HttpError(403, body.setup_code ? "Code d'activation incorrect." : "Saisissez le code d'activation fourni avec votre accès.")
+          throw new HttpError(403, body.setup_code ? "Code d'installation incorrect." : "Saisissez le code d'installation : il figure dans le journal du serveur (« Code d'installation : … »).")
         }
       }
+      // Création du premier compte sous verrou (services/auth.ts) : deux demandes simultanées ne font jamais deux administrateurs
       const user = await setup({ db, user: null, client: opts.clientSpace === true }, body)
+      installCode = null
       const token = await createToken(db, user.id, String(body.device ?? ''), /^[A-Za-z0-9_-]{8,64}$/.test(String(body.device_id ?? '')) ? String(body.device_id) : null)
       return send(res, 200, { ok: true, data: { token, user } })
     }

@@ -195,8 +195,9 @@ describe('Force brute', () => {
     const db = await openDb({ mode: 'local' })
     const base = await listen(createHandler({ db, version: 't', trustProxy: true }))
     await http(`${base}/api/setup`, { body: { company: { name: 'X' }, username: 'admin', full_name: 'A', password: PASS } })
+    // Plafond par compte toutes adresses confondues : 100 échecs par quart d'heure (audit du 2026-12-05, A6)
     let last = 0
-    for (let i = 0; i < 32; i++) last = (await http(`${base}/api/login`, { body: { username: 'Admin ', password: 'faux' }, headers: { 'X-Forwarded-For': `203.0.113.${i + 1}` } })).status
+    for (let i = 0; i < 102; i++) last = (await http(`${base}/api/login`, { body: { username: 'Admin ', password: 'faux' }, headers: { 'X-Forwarded-For': `203.0.113.${i + 1}` } })).status
     expect(last).toBe(429)
     await db.close()
   })

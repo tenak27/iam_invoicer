@@ -7,6 +7,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const PRIVATE = /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:/i
 
+/** Adresse locale ou privée : boucle locale, 10/8, 172.16/12, 192.168/16, fc00::/7. */
+export const isPrivateAddress = (ip: string): boolean => PRIVATE.test(ip)
+
 /**
  * Adresse du visiteur. Derrière un proxy de confiance (nginx, Caddy), c'est la DERNIÈRE adresse
  * de X-Forwarded-For : celle que le proxy a constatée. Les précédentes sont écrites par le

@@ -56,6 +56,14 @@ async function writeSetting(db: Db, key: string, value: string) {
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86_400_000)
 
+/** Identifiant fiscal (IFU…) comparé sans espaces ni casse. */
+const taxKey = (v: unknown) => String(v ?? '').replace(/\s/g, '').toUpperCase()
+/**
+ * Licence établie pour un identifiant fiscal : la société doit porter le même. Un identifiant effacé
+ * ou modifié ne rend pas la licence valable pour une autre société.
+ */
+const taxIdMismatch = (lic: LicencePayload, taxId: string) => !!taxKey(lic.taxId) && taxKey(lic.taxId) !== taxKey(taxId)
+
 /** Réglage posé sur une base qui est la copie en ligne d'un serveur d'entreprise (date du dernier envoi reçu). */
 export const MIRROR_KEY = 'mirror_at'
 
@@ -97,7 +105,7 @@ async function computeStatus(db: Db): Promise<LicenceStatus> {
   }
   const lic = decodeLicence(key)
   if (!lic) return { ...trial('La licence enregistrée est invalide.'), state: trialLeft > 0 ? 'trial' : 'invalid' }
-  if (normalizeCompany(lic.company) !== normalizeCompany(company) || (lic.taxId && taxId && lic.taxId.replace(/\s/g, '') !== taxId.replace(/\s/g, '')))
+  if (normalizeCompany(lic.company) !== normalizeCompany(company) || taxIdMismatch(lic, taxId))
     return { ...trial(`Cette licence est établie pour « ${lic.company} » : vérifiez la raison sociale et l'identifiant fiscal de la société.`), state: trialLeft > 0 ? 'trial' : 'invalid' }
 
   const modules = [...new Set([...BASE_MODULES, ...lic.modules])].filter((m) => ALL_MODULES.includes(m))
@@ -227,6 +235,8 @@ export async function activateLicence(ctx: Ctx, args: { key: string }) {
   const company = await readSetting(ctx.db, 'name')
   if (normalizeCompany(lic.company) !== normalizeCompany(company))
     fail(`Cette licence est établie pour « ${lic.company} » alors que la société configurée est « ${company} ». Corrigez la raison sociale ou demandez une licence à ce nom.`)
+  if (taxIdMismatch(lic, await readSetting(ctx.db, 'tax_id')))
+    fail(`Cette licence est établie pour l'identifiant fiscal ${lic.taxId} : renseignez-le à l'identique dans « Société & paramètres », puis activez-la.`)
   await writeSetting(ctx.db, 'licence_key', key)
   forgetLicenceStatus(ctx.db)
   await audit(ctx.db, ctx, 'activation', 'licence', null, `${lic.id} ${lic.tier}`)

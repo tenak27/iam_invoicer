@@ -1,25 +1,75 @@
-import { randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto'
+import { randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto'
 import type { Role } from '@shared/domain'
 import { permissionsOf, ROLE_LABELS } from '@shared/domain'
 import { VENDOR_ADMIN } from '@shared/licence'
 import type { Db } from '../db'
 import { audit, fail, str, type Ctx, type SessionUser } from './context'
-import { checkUserQuota } from './licence'
+import { checkUserQuota, forgetLicenceStatus } from './licence'
 import { saveSettings, type CompanySettings } from './settings'
 import { revokeOthers, revokeUser } from './tokens'
 import { verifyAssertion } from './webauthn'
 
-export function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex')
-  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`
+// Mots de passe hachés par scrypt, N = 2^15, r = 8, p = 1 (32 Mo par calcul), paramètres inscrits avec le
+// hachage : « scrypt$N$r$p$sel$empreinte ». Les hachages plus anciens « sel:empreinte » (N = 2^14) restent
+// valables et sont refaits avec les paramètres actuels à la prochaine connexion réussie.
+const SCRYPT = { N: 2 ** 15, r: 8, p: 1 }
+const KEY_LENGTH = 64
+const LEGACY = { N: 2 ** 14, r: 8, p: 1 }
+/** Mémoire accordée au calcul (le plafond par défaut de Node, 32 Mo, est juste trop court pour N = 2^15). */
+const options = (h: { N: number; r: number; p: number }): ScryptOptions => ({ N: h.N, r: h.r, p: h.p, maxmem: 256 * h.N * h.r + 1024 * 1024 })
+
+interface StoredHash { salt: string; hash: Buffer; N: number; r: number; p: number; legacy: boolean }
+
+function parseHash(stored: unknown): StoredHash | null {
+  const s = String(stored ?? '')
+  if (s.startsWith('scrypt$')) {
+    const [, n, r, p, salt, hex] = s.split('$')
+    const h = { N: Number(n), r: Number(r), p: Number(p) }
+    // Paramètres bornés (64 Mo au plus) : un hachage altéré en base ne doit pas immobiliser le serveur
+    const sane = Number.isInteger(h.N) && h.N >= 2 ** 14 && (h.N & (h.N - 1)) === 0 && Number.isInteger(h.r) && h.r >= 1 && Number.isInteger(h.p) && h.p >= 1 && h.p <= 4 && 128 * h.N * h.r <= 64 * 1024 * 1024
+    const hash = Buffer.from(hex ?? '', 'hex')
+    if (!sane || !salt || !hash.length || hash.length > 128) return null
+    return { salt, hash, ...h, legacy: false }
+  }
+  const [salt, hex] = s.split(':')
+  const hash = Buffer.from(hex ?? '', 'hex')
+  if (!salt || !hash.length || hash.length > 128) return null
+  return { salt, hash, ...LEGACY, legacy: true }
 }
 
-/** Même vérification sans bloquer le serveur pendant le calcul (connexions simultanées). */
+/** Hachage plus faible que les paramètres actuels : à refaire. */
+const outdated = (h: StoredHash) => h.legacy || h.N !== SCRYPT.N || h.r !== SCRYPT.r || h.p !== SCRYPT.p || h.hash.length !== KEY_LENGTH
+
+const format = (salt: string, key: Buffer) => `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt}$${key.toString('hex')}`
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex')
+  return format(salt, scryptSync(password, salt, KEY_LENGTH, options(SCRYPT)))
+}
+
+/** Même hachage sans bloquer le serveur pendant le calcul. */
+function hashPasswordAsync(password: string): Promise<string> {
+  const salt = randomBytes(16).toString('hex')
+  return new Promise((resolve, reject) => scrypt(password, salt, KEY_LENGTH, options(SCRYPT), (err, key) => (err ? reject(err) : resolve(format(salt, key)))))
+}
+
+/** Vérification sans bloquer le serveur pendant le calcul (connexions simultanées). */
 function verifyPasswordAsync(password: string, stored: string): Promise<boolean> {
-  const [salt, hash] = String(stored ?? '').split(':')
-  const expected = Buffer.from(hash ?? '', 'hex')
-  if (!salt || !expected.length || typeof password !== 'string') return Promise.resolve(false)
-  return new Promise((resolve) => scrypt(password, salt, expected.length, (err, actual) => resolve(!err && timingSafeEqual(expected, actual))))
+  const h = parseHash(stored)
+  if (!h || typeof password !== 'string') return Promise.resolve(false)
+  return new Promise((resolve) => scrypt(password, h.salt, h.hash.length, options(h), (err, actual) => resolve(!err && timingSafeEqual(h.hash, actual))))
+}
+
+/** Mot de passe tout juste vérifié, hachage ancien : refait avec les paramètres actuels (sans gêner la connexion). */
+async function upgradeHash(db: Db, userId: number, password: string, stored: string): Promise<void> {
+  const h = parseHash(stored)
+  if (!h || !outdated(h)) return
+  try {
+    // Seulement si le hachage n'a pas changé entre-temps (mot de passe modifié pendant la connexion)
+    await db.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [await hashPasswordAsync(password), userId, stored])
+  } catch (e: any) {
+    console.warn('[comptes] hachage du mot de passe non mis à jour :', e?.message ?? e)
+  }
 }
 
 // Identifiant inconnu : on calcule quand même, pour que le temps de réponse ne révèle pas quels comptes existent
@@ -43,15 +93,18 @@ const CONFIRM_WINDOW_MS = 15 * 60_000
 const confirmFailures = new WeakMap<object, Map<number, number[]>>()
 
 /** Vérifie un mot de passe saisi pour un compte connecté, avec la limite d'essais. */
-async function guardedVerify(db: Db, userId: number, password: unknown, stored: string | undefined): Promise<boolean> {
+async function guardedVerify(db: Db, userId: number, password: unknown, stored: string | undefined, upgrade = true): Promise<boolean> {
   let byUser = confirmFailures.get(db)
   if (!byUser) confirmFailures.set(db, (byUser = new Map()))
   const now = Date.now()
   const recent = (byUser.get(userId) ?? []).filter((t) => now - t < CONFIRM_WINDOW_MS)
   if (recent.length >= CONFIRM_TRIES) fail('Trop d’essais de mot de passe : réessayez dans un quart d’heure.')
-  const good = await verifyPasswordAsync(String(password ?? '').slice(0, 1000), stored ?? DUMMY_HASH)
-  if (good && stored) byUser.delete(userId)
-  else byUser.set(userId, [...recent, now])
+  const given = String(password ?? '').slice(0, 1000)
+  const good = await verifyPasswordAsync(given, stored ?? DUMMY_HASH)
+  if (good && stored) {
+    byUser.delete(userId)
+    if (upgrade) await upgradeHash(db, userId, given, stored)
+  } else byUser.set(userId, [...recent, now])
   return good && !!stored
 }
 
@@ -76,13 +129,22 @@ export async function setup(
   const username = str(input.username).toLowerCase()
   if (!username) fail("Nom d'utilisateur obligatoire.")
   if (ctx.client && username === VENDOR_ADMIN) fail('Cet identifiant est réservé.')
-  const user = await ctx.db.one<SessionUser>(
-    `INSERT INTO users (username, full_name, role, password_hash) VALUES ($1, $2, 'admin', $3)
-     RETURNING id, username, full_name, role`,
-    [username, str(input.full_name) || username, hashPassword(input.password)]
-  )
-  await saveSettings({ ...ctx, user: user! }, input.company)
-  return user!
+  const passwordHash = await hashPasswordAsync(input.password)
+  // Deux configurations simultanées ne créent jamais deux administrateurs : la seconde attend la première
+  // sous verrou, puis trouve le compte créé. Société et compte sont enregistrés ensemble, ou pas du tout.
+  const user = await ctx.db.tx(async (db) => {
+    await db.query('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE')
+    if (!(await needsSetup(db))) fail("L'application est déjà configurée.")
+    const created = (await db.one<SessionUser>(
+      `INSERT INTO users (username, full_name, role, password_hash) VALUES ($1, $2, 'admin', $3)
+       RETURNING id, username, full_name, role`,
+      [username, str(input.full_name) || username, passwordHash]
+    ))!
+    await saveSettings({ ...ctx, db, user: created }, input.company)
+    return created
+  })
+  forgetLicenceStatus(ctx.db)
+  return user
 }
 
 export async function login(db: Db, username: string, password: string): Promise<SessionUser> {
@@ -90,9 +152,11 @@ export async function login(db: Db, username: string, password: string): Promise
     'SELECT id, username, full_name, role, password_hash, active FROM users WHERE username = $1',
     [str(username).toLowerCase()]
   )
-  const good = await verifyPasswordAsync(String(password ?? '').slice(0, 1000), row?.password_hash ?? DUMMY_HASH)
+  const given = String(password ?? '').slice(0, 1000)
+  const good = await verifyPasswordAsync(given, row?.password_hash ?? DUMMY_HASH)
   if (!row || !good) fail('Identifiant ou mot de passe incorrect.')
   if (!row.active) fail('Ce compte est désactivé.')
+  await upgradeHash(db, row.id, given, row.password_hash)
   await audit(db, { db, user: row }, 'connexion', 'utilisateur', row.id)
   return { id: row.id, username: row.username, full_name: row.full_name, role: row.role }
 }
@@ -155,7 +219,7 @@ export async function saveUser(
     await ctx.db.query('UPDATE users SET username = $1, full_name = $2, role = $3, active = $4 WHERE id = $5', [
       username, str(input.full_name), input.role, input.active ?? target.active, input.id
     ])
-    if (input.password) await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(input.password), input.id])
+    if (input.password) await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPasswordAsync(input.password), input.id])
     // Compte désactivé ou mot de passe réinitialisé : déconnexion de ses appareils.
     // … et retrait de ses clés d'accès (Face ID / empreinte) : une clé ajoutée par un intrus ne survit pas
     if ((input.active === false || input.password) && input.id !== ctx.user?.id) {
@@ -171,7 +235,7 @@ export async function saveUser(
   if (exists) fail("Ce nom d'utilisateur existe déjà.")
   const row = await ctx.db.one<{ id: number }>(
     'INSERT INTO users (username, full_name, role, password_hash) VALUES ($1, $2, $3, $4) RETURNING id',
-    [username, str(input.full_name) || username, input.role, hashPassword(input.password)]
+    [username, str(input.full_name) || username, input.role, await hashPasswordAsync(input.password)]
   )
   await audit(ctx.db, ctx, 'creation', 'utilisateur', row!.id, username)
   return row!
@@ -179,9 +243,10 @@ export async function saveUser(
 
 export async function changeOwnPassword(ctx: Ctx, input: { current: string; next: string }) {
   const row = await ctx.db.one('SELECT password_hash FROM users WHERE id = $1', [ctx.user!.id])
-  if (!(await guardedVerify(ctx.db, ctx.user!.id, input?.current, row?.password_hash))) fail('Mot de passe actuel incorrect.')
+  // Pas de remise à niveau de l'ancien hachage : il est remplacé juste après
+  if (!(await guardedVerify(ctx.db, ctx.user!.id, input?.current, row?.password_hash, false))) fail('Mot de passe actuel incorrect.')
   checkPassword(input.next)
-  await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(input.next), ctx.user!.id])
+  await ctx.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPasswordAsync(input.next), ctx.user!.id])
   // Un mot de passe changé parce qu'il a fuité doit fermer les sessions ouvertes ailleurs
   await revokeOthers(ctx.db, ctx.user!.id, ctx.token)
   // Les clés d'accès aussi : elles seront réactivées sur les appareils de confiance (Mon compte)

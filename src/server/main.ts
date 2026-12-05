@@ -12,7 +12,9 @@
 //   LICENCE_PRIVATE_KEY_FILE  serveur de l'éditeur uniquement : clé privée pour émettre les licences
 //   ADMIN_TOKEN     (PostgreSQL) active l'hébergement de plusieurs clients, une base chacun,
 //                   sous /t/<client>, et l'API /api/admin/ (jeton de 32 caractères au moins)
-//   SETUP_CODE      code exigé pour la première configuration de la base principale (recommandé)
+//   SETUP_CODE      code exigé pour la première configuration de la base principale (recommandé) ;
+//                   sans lui, une configuration demandée depuis une adresse publique exige le code
+//                   d'installation à usage unique écrit dans le journal au démarrage
 //   ADMIN_DATABASE_URL  compte PostgreSQL qui crée les bases des clients (DATABASE_URL par défaut)
 //   SECRETS_KEY     clé de chiffrement des secrets enregistrés en base (openssl rand -hex 32) ;
 //                   SECRETS_KEY_FILE : la même, lue dans un fichier. À sauvegarder à part de la base.
@@ -28,7 +30,8 @@ import { createHandler } from './app'
 import { dbConfigFromEnv } from './config'
 import { configureVendorKey } from '../main/services/licensing'
 import { createCloudHandler } from './cloud'
-import { pgProvisioner, TenantManager } from './tenants'
+import { newSetupCode, pgProvisioner, TenantManager } from './tenants'
+import { needsSetup } from '../main/services/auth'
 import { MirrorLoop } from '../main/mirror'
 import { readFileSync } from 'node:fs'
 import { configureSecretKey, sealAll, secretKeyAvailable } from '../main/secretbox'
@@ -46,6 +49,10 @@ async function main() {
     const n = await sealAll(db)
     if (n) console.log(`Secrets chiffrés : ${n} valeur(s) en clair converties.`)
   } else console.warn('SECRETS_KEY absente : les secrets enregistrés en base (messagerie, SMS, jetons) ne sont pas chiffrés.')
+  // Sans SETUP_CODE : la première configuration demandée depuis Internet exige ce code à usage unique,
+  // connu de qui lit le journal du serveur (depuis le poste ou le réseau local, aucun code)
+  const installCode = process.env.SETUP_CODE ? undefined : newSetupCode()
+  if (installCode && (await needsSetup(db))) console.log(`Code d'installation : ${installCode} (première configuration depuis une adresse publique ; usage unique)`)
   const root = createHandler({
     db,
     version: __APP_VERSION__,
@@ -56,7 +63,8 @@ async function main() {
     trustProxy,
     ratePerMinute: Number(process.env.API_RATE_PER_MINUTE) || undefined,
     // Première configuration de la base principale réservée à qui connaît SETUP_CODE
-    setupCode: process.env.SETUP_CODE ? async () => process.env.SETUP_CODE! : undefined
+    setupCode: process.env.SETUP_CODE ? async () => process.env.SETUP_CODE! : undefined,
+    installCode
   })
   // Hébergement multi-clients : une base PostgreSQL par client
   let handler: (req: IncomingMessage, res: ServerResponse) => Promise<unknown> = root

@@ -239,7 +239,7 @@ export function SetupScreen({ onDone, remote = false, onBack }: { onDone: (u: Us
         {onBack && <button type="button" className="link-btn start-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Revenir au choix de départ</button>}
         {remote && (
           <div className="grid grid-4" style={{ marginBottom: 6 }}>
-            <Field label="Code d'activation" span={2} hint="Fourni avec l'adresse de votre base en ligne (ex. ABCD-EFGH-JKLM). Laissez vide sur votre propre serveur.">
+            <Field label="Code d'activation ou d'installation" span={2} hint="Base en ligne : le code fourni avec son adresse. Votre propre serveur ouvert depuis Internet : le code d'installation inscrit dans son journal au démarrage. Depuis le réseau local, laissez vide.">
               <input {...f.bind('setup_code')} autoComplete="off" spellCheck={false} style={{ textTransform: 'uppercase', letterSpacing: '.08em' }} placeholder="XXXX-XXXX-XXXX" />
             </Field>
           </div>

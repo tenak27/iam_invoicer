@@ -275,7 +275,7 @@ export function IntegrationsPanel(props: Hooks & { app: string }) {
     const r = await act<{ id: number; secret?: string }>('/api/socle/integrations/webhook', hookForm, hookForm.id ? 'Webhook enregistré.' : undefined)
     if (r) {
       setHookForm(null)
-      if (r.secret) reveal('Secret de signature', r.secret, 'Chaque envoi porte l’en-tête X-IAM-Signature : sha256=HMAC-SHA256(secret, corps). Vérifiez-le avant de faire confiance au message.')
+      if (r.secret) reveal('Secret de signature', r.secret, 'Chaque envoi porte les en-têtes X-IAM-Timestamp et X-IAM-Signature-V2 : sha256=HMAC-SHA256(secret, horodatage + "." + corps). Vérifiez-les avant de faire confiance au message (voir « Comment utiliser l’API »).')
     }
   }
   const test = async (id: number) => {
@@ -286,7 +286,7 @@ export function IntegrationsPanel(props: Hooks & { app: string }) {
   }
   const showSecret = async (id: number) => {
     const r = await act<{ secret: string }>('/api/socle/integrations/webhook/secret', { id })
-    if (r) reveal('Secret de signature', r.secret, 'Vérifiez l’en-tête X-IAM-Signature : sha256=HMAC-SHA256(secret, corps de la requête).')
+    if (r) reveal('Secret de signature', r.secret, 'Vérifiez l’en-tête X-IAM-Signature-V2 : sha256=HMAC-SHA256(secret, X-IAM-Timestamp + "." + corps de la requête), et refusez un horodatage écarté de plus de 300 secondes.')
   }
   const all = !!hookForm?.events.includes('*')
   const toggle = (k: string) =>
@@ -402,7 +402,11 @@ export function IntegrationsPanel(props: Hooks & { app: string }) {
               Réponse : <code>{'{ "ok": true, "data": … }'}</code> ou <code>{'{ "ok": false, "error": "…" }'}</code>, 120 appels par minute au plus. Une clé en lecture seule ne fait que consulter. Aucune clé ne gère les comptes, la sécurité, les réglages ni les intégrations ; elle agit au nom de l’administrateur qui l’a créée et cesse de fonctionner si ce compte est désactivé.
             </p>
             <p>
-              Webhooks : chaque envoi est un POST JSON <code>{'{ id, app, event, created_at, space_id, data }'}</code>, signé par l’en-tête <code>X-IAM-Signature: sha256=…</code> (HMAC-SHA256 du corps avec le secret du webhook).
+              Webhooks : chaque envoi est un POST JSON <code>{'{ id, app, event, created_at, space_id, data }'}</code>, signé avec le secret du webhook. Vérifiez-le à la réception : recalculez la signature sur le corps reçu tel quel, comparez-la en temps constant à l’en-tête <code>X-IAM-Signature-V2</code>, et refusez l’envoi si elle diffère ou si <code>X-IAM-Timestamp</code> (secondes Unix) s’écarte de plus de 300 secondes de votre horloge : un envoi intercepté ne peut pas être rejoué.
+            </p>
+            <pre>{'attendu = "sha256=" + hex(HMAC-SHA256(secret, X-IAM-Timestamp + "." + corps))\naccepter si  attendu == X-IAM-Signature-V2\n        et  |maintenant − X-IAM-Timestamp| ≤ 300 s'}</pre>
+            <p>
+              L’en-tête <code>X-IAM-Signature: sha256=…</code> (HMAC-SHA256 du corps seul) reste envoyé pour les intégrations existantes ; il ne protège pas du rejeu.
             </p>
           </details>
           {data.mcp && (
