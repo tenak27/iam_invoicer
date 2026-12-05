@@ -108,17 +108,24 @@ export function watchNotifications(o: NotifOptions): () => void {
     if (url) location.hash = url.startsWith('#') ? url : '#' + url
   }
   let listener: PluginListenerHandle | null = null
+  let stopped = false
+  const fromWorker = (e: MessageEvent) => {
+    if (e.data?.type === 'socle-open') go(String(e.data.url ?? ''))
+  }
   if (android()) {
     void Native.launchUrl().then((r) => go(r.url)).catch(() => {})
-    void Native.addListener('open', (e) => go(e.url)).then((h) => (listener = h)).catch(() => {})
+    // Écouteur prêt après l'arrêt (déconnexion rapide) : retiré aussitôt au lieu de s'accumuler
+    void Native.addListener('open', (e) => go(e.url))
+      .then((h) => (stopped ? void h.remove() : (listener = h)))
+      .catch(() => {})
   } else if (webPushable()) {
-    navigator.serviceWorker.addEventListener('message', (e) => {
-      if (e.data?.type === 'socle-open') go(String(e.data.url ?? ''))
-    })
+    navigator.serviceWorker.addEventListener('message', fromWorker)
   }
   return () => {
+    stopped = true
     clearInterval(timer)
     document.removeEventListener('visibilitychange', back)
+    if (webPushable()) navigator.serviceWorker.removeEventListener('message', fromWorker)
     void listener?.remove()
   }
 }

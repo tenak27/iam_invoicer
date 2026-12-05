@@ -34,6 +34,18 @@ function write(store: Storage, k: string, v: string | null) {
   }
 }
 
+/**
+ * La vraie session mise de côté pendant la démonstration n'a plus d'usage (déconnexion, expiration de la
+ * démo, création d'un nouveau compte) : on l'efface de ce navigateur et on la ferme sur le serveur, au lieu
+ * de laisser un jeton valide traîner dans le stockage local (ordinateur partagé).
+ */
+function abandonPrevious(h: DemoHooks) {
+  const previous = read(localStorage, PREVIOUS_KEY)
+  if (!previous) return
+  write(localStorage, PREVIOUS_KEY, null)
+  void fetch(h.server() + '/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${previous}` }, body: '{}' }).catch(() => {})
+}
+
 export async function demoStatus(server: () => string, token: string): Promise<{ demo: boolean; expires_at: string | null } | null> {
   try {
     const res = await fetch(server() + '/api/socle/demo/status', { headers: { Authorization: `Bearer ${token}` } })
@@ -87,12 +99,16 @@ export function DemoBanner(h: DemoHooks) {
   const [folded, setFolded] = useState(() => read(sessionStorage, FOLDED_KEY) === '1')
   useEffect(() => {
     let last: string | null | undefined
+    let lastDemo = false
     let alive = true
     const check = async () => {
       const t = h.token()
       if (t === last) return
       last = t
+      // Session de démonstration fermée (bouton de déconnexion, ou expirée) : la session mise de côté est abandonnée
+      if (!t && lastDemo) abandonPrevious(h)
       const st = t ? await demoStatus(h.server, t) : null
+      lastDemo = !!st?.demo
       if (alive) setExpires(st?.demo ? st.expires_at : undefined)
     }
     void check()
@@ -121,8 +137,9 @@ export function DemoBanner(h: DemoHooks) {
 
   const leave = (to: 'site' | 'inscription') => {
     const previous = read(localStorage, PREVIOUS_KEY)
-    write(localStorage, PREVIOUS_KEY, null)
     write(sessionStorage, FOLDED_KEY, null)
+    if (to === 'site') write(localStorage, PREVIOUS_KEY, null)
+    else abandonPrevious(h)
     h.setToken(to === 'site' ? previous : null)
     if (to === 'site') location.href = '/'
     else {
