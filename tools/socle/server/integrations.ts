@@ -24,8 +24,9 @@
 //   POST /api/mcp                                 serveur MCP pour les assistants (même clé, mcp.ts)
 
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { lookup } from 'node:dns/promises'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns'
+import { request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 import { sealColumn, seal, unseal } from './coffre'
 import { McpEndpoint, type McpTool } from './mcp'
@@ -171,18 +172,59 @@ export function internalIp(ip: string): boolean {
       const [hi, lo] = [parseInt(hex[1], 16), parseInt(hex[2], 16)]
       return internalIp(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
     }
-    return v === '::1' || v === '::' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || v.startsWith('ff')
+    // 2002::/16 (6to4) porte une IPv4 quelconque ; fec0::/10 (site-local) est privé
+    return v === '::1' || v === '::' || /^f[cd]/.test(v) || /^fe[89a-f]/.test(v) || v.startsWith('ff') || v.startsWith('2002:')
   }
-  const [a, b] = ip.split('.').map(Number)
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224
+  const [a, b, c] = ip.split('.').map(Number)
+  return (
+    a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0 && c === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+  )
 }
 
-/** Refus des adresses du réseau interne : le serveur ne sert jamais de relais vers lui-même. */
-async function assertPublic(url: string) {
-  if (process.env.WEBHOOK_ALLOW_PRIVATE) return
-  const host = new URL(url).hostname.replace(/^\[|\]$/g, '')
-  const ips = isIP(host) ? [host] : (await lookup(host, { all: true })).map((x) => x.address)
-  if (!ips.length || ips.some(internalIp)) throw new Error('adresse interne refusée')
+const internalRefused = () => Object.assign(new Error('adresse interne refusée'), { code: 'EINTERNAL' })
+
+/**
+ * Résolution DNS utilisée au moment même de la connexion : une adresse interne est refusée là, et non par
+ * une première résolution suivie d'une seconde (un nom à durée de vie nulle pourrait changer entre les deux).
+ */
+export function publicLookup(hostname: string, options: LookupOptions, callback: (...args: any[]) => void) {
+  dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err)
+    const list = addresses as unknown as LookupAddress[]
+    if (!list.length || list.some((x) => internalIp(x.address))) return callback(internalRefused())
+    if (options?.all) callback(null, list)
+    else callback(null, list[0].address, list[0].family)
+  })
+}
+
+/** POST d'un webhook : https, sans suivre de redirection, adresse publique vérifiée à la connexion. Rend le code HTTP. */
+function postJson(url: string, headers: Record<string, string>, body: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url)
+    const allowPrivate = !!process.env.WEBHOOK_ALLOW_PRIVATE
+    if (u.protocol !== 'https:' && !(allowPrivate && u.protocol === 'http:')) return reject(new Error('https requis'))
+    const host = u.hostname.replace(/^\[|\]$/g, '')
+    if (!allowPrivate && isIP(host) && internalIp(host)) return reject(internalRefused())
+    const send = u.protocol === 'https:' ? httpsRequest : httpRequest
+    const req = send(u, { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) }, timeout: 8000, lookup: allowPrivate ? undefined : (publicLookup as any) }, (res) => {
+      res.resume()
+      resolve(res.statusCode ?? 0)
+    })
+    req.on('timeout', () => req.destroy(Object.assign(new Error('délai dépassé'), { code: 'ETIMEDOUT' })))
+    req.on('error', reject)
+    req.end(body)
+  })
+}
+
+/** Message d'échec montré à l'administrateur : jamais le détail du réseau du serveur. */
+function deliveryError(e: any): string {
+  const code = String(e?.code ?? '')
+  if (code === 'EINTERNAL') return 'adresse interne refusée'
+  if (code === 'ETIMEDOUT') return 'délai dépassé'
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'adresse introuvable'
+  if (/https requis/.test(String(e?.message))) return 'https requis'
+  return 'connexion impossible'
 }
 
 /** Limite simple : au plus `max` passages par clé dans la fenêtre. */
@@ -263,6 +305,7 @@ export function emitEvent(space: string | number | null | undefined, event: stri
 export class IntegrationsService {
   private ready: Promise<unknown> | null = null
   private perKey = new Window(120, 60_000)
+  private testTries = new Window(10, 60_000)
   readonly lockOf: IntegrationLock
   private mcp: McpEndpoint | null = null
 
@@ -449,6 +492,8 @@ export class IntegrationsService {
     await this.init()
     const h = await this.opts.db.one<any>('SELECT id, url, secret FROM socle_webhooks WHERE id = $1 AND space_id = $2', [Number(input?.id) || 0, space])
     if (!h) this.fail('Webhook introuvable.')
+    // Essais limités : l'essai ne doit pas servir à sonder des adresses en rafale
+    if (!this.testTries.take(String(space))) this.fail('Trop d’essais : 10 par minute au plus.')
     return this.deliver(h, space, 'ping', { message: `Essai depuis ${this.opts.app}` }, 1)
   }
 
@@ -567,18 +612,14 @@ export class IntegrationsService {
     for (let i = 0; i < attempts; i++) {
       if (i) await new Promise((r) => setTimeout(r, i * 5000))
       try {
-        await assertPublic(h.url)
-        const r = await fetch(h.url, {
-          method: 'POST',
-          redirect: 'manual',
-          signal: AbortSignal.timeout(8000),
-          headers: { 'Content-Type': 'application/json', 'User-Agent': `IAM-Webhook/1 (${this.opts.app})`, 'X-IAM-Event': event, 'X-IAM-Signature': `sha256=${sig}` },
-          body
-        })
-        last = { status: r.ok ? 'ok' : 'echec', code: r.status, error: r.ok ? '' : `HTTP ${r.status}` }
-        if (r.ok) break
+        // Adresse résolue au moment même de la connexion (pas de « DNS rebinding »), aucune redirection suivie
+        const code = await postJson(h.url, { 'Content-Type': 'application/json', 'User-Agent': `IAM-Webhook/1 (${this.opts.app})`, 'X-IAM-Event': event, 'X-IAM-Signature': `sha256=${sig}` }, body)
+        const ok = code >= 200 && code < 300
+        last = { status: ok ? 'ok' : 'echec', code, error: ok ? '' : `HTTP ${code}` }
+        if (ok) break
       } catch (e: any) {
-        last = { status: 'echec', code: 0, error: String(e?.message ?? e).slice(0, 200) }
+        // Message générique : ne pas renseigner sur le réseau interne du serveur
+        last = { status: 'echec', code: 0, error: deliveryError(e) }
       }
     }
     await this.opts.db.query('INSERT INTO socle_webhook_deliveries (webhook_id, event, status, code, error) VALUES ($1, $2, $3, $4, $5)', [h.id, event, last.status, last.code, last.error]).catch(() => {})
