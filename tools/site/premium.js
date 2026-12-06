@@ -1,26 +1,286 @@
 // Comportements communs des sites, ajoutés en fin de page par tools/site/premium.mjs (site d'IAM
 // INVOICER, d'IAM Technology et des logiciels) : barre du haut qui tient sur une ligne, menu qui suit
 // la section lue, liste des logiciels de la gamme, carte de téléchargement de l'appareil du visiteur en tête.
+// Passe « Apple » (2026-12) : tout ce qui se touche répond à l'appui ; le menu replié et la liste des
+// logiciels (sur téléphone) sont des panneaux menés par un ressort, qui suivent le doigt, reçoivent sa
+// vitesse au lâcher, résistent aux limites et se rattrapent en plein vol (mêmes règles et mêmes
+// formules que dans les applications : tools/socle/renderer/fluid.ts).
 ;(function () {
   var all = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)) }
+  var root = document.documentElement
+  var reduceMq = matchMedia('(prefers-reduced-motion: reduce)')
+  var reduced = function () { return reduceMq.matches }
+  var clamp = function (n, min, max) { return Math.min(max, Math.max(min, n)) }
+
+  // Appareils modestes : la barre du haut garde un fond presque plein, sans flou (premium.css)
+  if ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) root.classList.add('lowend')
+  // Sans cet écouteur, Safari (iPhone) n'applique pas les styles :active au toucher
+  document.addEventListener('touchstart', function () {}, { passive: true })
+
+  // ── Ressort amorti, solution exacte : écart à la cible et vitesse t secondes après un départ à
+  //    l'écart x0 avec la vitesse v0. damping = 1 : aucun dépassement ; response : temps de réponse en
+  //    secondes. Ce n'est pas une durée : le ressort s'arrête quand il est au repos, et on peut
+  //    l'arrêter à tout moment pour repartir de la position et de la vitesse affichées. ──
+  var springAt = function (x0, v0, damping, response, t) {
+    var w0 = (2 * Math.PI) / response
+    if (damping >= 1) {
+      var c = v0 + w0 * x0, e = Math.exp(-w0 * t)
+      return { value: e * (x0 + c * t), velocity: e * (c - w0 * (x0 + c * t)) }
+    }
+    var a = damping * w0, wd = w0 * Math.sqrt(1 - damping * damping), b = (v0 + a * x0) / wd
+    var e2 = Math.exp(-a * t), cos = Math.cos(wd * t), sin = Math.sin(wd * t)
+    return { value: e2 * (x0 * cos + b * sin), velocity: e2 * ((b * wd - a * x0) * cos - (a * b + x0 * wd) * sin) }
+  }
+  // Résistance élastique au-delà d'une limite : plus on tire, moins l'élément suit
+  var rubberband = function (over, dim) { return (over * dim * 0.55) / (dim + 0.55 * Math.abs(over)) }
+  // Distance encore parcourue par un geste lâché à v px/s (décélération d'un défilement)
+  var project = function (v) { return ((v / 1000) * 0.998) / (1 - 0.998) }
+  var animateSpring = function (o) {
+    var start = performance.now(), last = { value: o.from, velocity: o.velocity || 0 }, frame = 0, over = false
+    var tick = function (now) {
+      if (over) return
+      var t = Math.max(0, now - start) / 1000
+      var s = springAt(o.from - o.to, o.velocity || 0, o.damping, o.response, t)
+      // Au repos (moins d'un demi-pixel, presque immobile) ou garde-fou de durée : on pose la cible
+      if ((Math.abs(s.value) < 0.5 && Math.abs(s.velocity) < 12) || t > 2.5) {
+        over = true
+        last = { value: o.to, velocity: 0 }
+        o.onUpdate(o.to)
+        if (o.onRest) o.onRest()
+        return
+      }
+      last = { value: o.to + s.value, velocity: s.velocity }
+      o.onUpdate(last.value)
+      if (!over) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return { stop: function () { over = true; cancelAnimationFrame(frame); return last } }
+  }
+
+  // ── Panneau qui se tire. dir = -1 : il sort de sous la barre et y rentre par le haut (menu replié) ;
+  //    dir = +1 : il monte du bas et repart par le bas (liste des logiciels sur téléphone). « u » est
+  //    l'écart à la position ouverte, en pixels, vers la sortie : 0 ouvert, travel() fermé, négatif
+  //    quand on le tire à contresens (élastique). Le panneau sort donc toujours par où il est entré.
+  //    o.show / o.hide le rendent visible ou non, o.state(ouvert) reçoit chaque changement d'état,
+  //    o.scrim (facultatif) est le voile dont l'opacité suit la position. ──
+  var sheet = function (el, o) {
+    var dir = o.dir, shown = false, spring = null, fade = null, at = 0, dist = 0, grab = null
+    var paint = function (u) {
+      at = u
+      el.style.transform = 'translate3d(0,' + (dir * u).toFixed(2) + 'px,0)'
+      if (o.scrim) o.scrim.style.opacity = (1 - clamp(u / Math.max(1, dist), 0, 1)).toFixed(3)
+    }
+    // Arrête ce qui est en cours et rend la vitesse du moment : la suite repart de ce qui est affiché
+    var halt = function () {
+      var v = 0
+      if (spring) { v = spring.stop().velocity; spring = null }
+      if (fade) { fade.onfinish = null; fade.cancel(); fade = null }
+      return v
+    }
+    var put = function () {
+      spring = null
+      el.style.willChange = ''
+      if (shown) return
+      o.hide()
+      el.style.transform = ''
+      if (o.scrim) o.scrim.style.opacity = ''
+    }
+    var go = function (to, v0, damping, response) {
+      el.style.willChange = 'transform'
+      spring = animateSpring({ from: at, to: to, velocity: v0, damping: damping, response: response, onUpdate: paint, onRest: put })
+    }
+    // « Réduire les animations » : un fondu court, sans déplacement
+    var fadeTo = function (show) {
+      var parts = o.scrim ? [el, o.scrim] : [el]
+      if (!el.animate) { if (!show) put(); return }
+      parts.forEach(function (p, k) {
+        var to = p === el ? 1 : +p.style.opacity || 1
+        var a = p.animate(show ? [{ opacity: 0 }, { opacity: to }] : [{ opacity: to }, { opacity: 0 }], { duration: show ? 180 : 140, easing: 'ease', fill: show ? 'none' : 'forwards' })
+        if (k) { a.onfinish = function () { a.cancel() }; return }
+        fade = a
+        a.onfinish = function () { fade = null; if (!show) put(); a.cancel() }
+      })
+    }
+    var api = {
+      isOpen: function () { return shown },
+      open: function () {
+        if (shown) return
+        var v0 = halt(), fresh = o.hidden()
+        shown = true
+        o.show()
+        dist = o.travel()
+        if (o.state) o.state(true)
+        if (reduced()) { paint(0); fadeTo(true); return }
+        paint(fresh ? dist : at)
+        go(0, fresh ? 0 : v0, 1, 0.36)
+      },
+      // v0 : vitesse du doigt au lâcher (px/s vers la sortie), transmise au ressort
+      close: function (v0) {
+        if (!shown) return
+        var v = halt()
+        shown = false
+        dist = o.travel()
+        if (o.state) o.state(false)
+        if (reduced()) { fadeTo(false); return }
+        go(dist, v0 == null ? v : v0, 1, 0.3)
+      },
+      // Fermeture immédiate, sans mouvement (changement de mise en page)
+      reset: function () {
+        halt()
+        grab = null
+        if (!shown && o.hidden()) return
+        shown = false
+        if (o.state) o.state(false)
+        put()
+      },
+    }
+
+    // Geste au doigt. Le contenu du panneau défile d'abord : on ne prend le geste que si ce défilement
+    // est en butée dans ce sens ; il est alors retiré au navigateur dès le premier mouvement
+    // (preventDefault), et le panneau suit le doigt 1:1 depuis l'endroit où il a été pris.
+    var SLOP = 6
+    var find = function (list, id) { for (var i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null }
+    el.addEventListener('touchstart', function (e) {
+      grab = null
+      // Ouvert, ou encore en train de se refermer : on peut le rattraper en plein vol
+      if ((!shown && !spring) || e.touches.length !== 1) return
+      var t = e.touches[0]
+      grab = { id: t.identifier, x: t.clientX, y: t.clientY, taken: false, moving: false, off: 0, u0: 0, s: [{ t: e.timeStamp, y: t.clientY }] }
+    }, { passive: true })
+    el.addEventListener('touchmove', function (e) {
+      if (!grab) return
+      var t = find(e.touches, grab.id)
+      if (!t) return
+      var dx = t.clientX - grab.x, dy = t.clientY - grab.y
+      grab.s.push({ t: e.timeStamp, y: t.clientY })
+      while (grab.s.length > 2 && e.timeStamp - grab.s[0].t > 100) grab.s.shift()
+      if (!grab.taken) {
+        if (!e.cancelable || Math.abs(dx) > Math.abs(dy)) { grab = null; return }
+        var sc = o.scroller || el
+        if (sc.scrollHeight > sc.clientHeight + 1) {
+          var atStart = sc.scrollTop <= 0, atEnd = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1
+          if ((dy > 0 && !atStart) || (dy < 0 && !atEnd)) { grab = null; return }
+        }
+        grab.taken = true
+      }
+      if (e.cancelable) e.preventDefault()
+      if (!grab.moving) {
+        // Quelques pixels d'hystérésis avant de bouger ; le panneau ne saute pas quand le geste est reconnu
+        if (Math.abs(dy) < SLOP) return
+        grab.moving = true
+        halt()
+        if (!shown) { shown = true; if (o.state) o.state(true) }
+        grab.u0 = at
+        grab.off = dy
+        dist = o.travel()
+        el.style.willChange = 'transform'
+      }
+      var u = grab.u0 + dir * (dy - grab.off)
+      paint(u >= 0 ? u : -rubberband(-u, el.offsetHeight))
+    }, { passive: false })
+    var release = function (e, cancelled) {
+      var g = grab
+      grab = null
+      if (!g || !g.moving) return
+      var v = 0, s = g.s, last = s[s.length - 1], first = s[0], dt = (last.t - first.t) / 1000
+      // Vitesse du doigt sur ses 100 dernières millisecondes ; nulle s'il s'est posé avant de lever
+      if (!cancelled && s.length > 1 && dt > 0 && e.timeStamp - last.t < 80) v = dir * (last.y - first.y) / dt
+      // La destination se décide là où le geste allait, pas là où il s'est arrêté
+      var leave = at + project(v) > dist / 2
+      if (reduced()) { if (leave) api.close(); else { paint(0); put() } return }
+      if (leave) { api.close(v); return }
+      // Retour : un léger rebond seulement s'il a été relancé d'un geste
+      go(0, v, Math.abs(v) > 250 ? 0.82 : 1, 0.36)
+    }
+    el.addEventListener('touchend', function (e) { release(e, false) })
+    el.addEventListener('touchcancel', function (e) { release(e, true) })
+    return api
+  }
 
   // ── Barre du haut : quand tout ne tient pas sur une ligne, elle s'élargit (si l'écran le permet),
   //    puis se resserre (liens plus serrés, numéro de téléphone masqué), et en dernier recours passe au
-  //    menu repliable, comme sur tablette ──
+  //    menu repliable, comme sur tablette. « tiroir » dit que le menu est un panneau (bouton visible).
+  //    Menu replié, les actions qui ne tiennent pas à côté du logo se retirent une à une (numéro, liens
+  //    remplacés par l'icône de connexion, bouton principal) : elles restent toutes dans le panneau. ──
   var bar = document.getElementById('nav')
   var barIn = bar && bar.querySelector('.nav-in')
   var burger = bar && bar.querySelector('.menu-toggle')
+  var menu = document.getElementById('menu')
+  var menuSheet = null
   var fit = function () {
     if (!barIn || !burger) return
-    bar.classList.remove('wide', 'tight', 'compact')
-    if (getComputedStyle(burger).display !== 'none') return
-    var over = function () { return barIn.scrollWidth > barIn.clientWidth + 1 }
-    var steps = ['wide', 'tight', 'compact']
-    for (var i = 0; i < steps.length && over(); i++) bar.classList.add(steps[i])
+    bar.classList.remove('wide', 'tight', 'compact', 'sans-tel', 'sans-liens', 'sans-bouton')
+    var panel = getComputedStyle(burger).display !== 'none'
+    if (!panel) {
+      // Écran large : le menu se mesure en ligne, puis redevient un panneau s'il ne tient pas
+      bar.classList.remove('tiroir')
+      var over = function () { return barIn.scrollWidth > barIn.clientWidth + 1 }
+      var steps = ['wide', 'tight', 'compact']
+      for (var i = 0; i < steps.length && over(); i++) bar.classList.add(steps[i])
+      panel = bar.classList.contains('compact')
+    }
+    bar.classList.toggle('tiroir', panel)
+    if (!panel) { if (menuSheet) menuSheet.reset(); return }
+    // Le bouton du menu est le dernier de la barre : s'il dépasse le bord, quelque chose est en trop
+    var out = function () {
+      var edge = barIn.getBoundingClientRect().right - (parseFloat(getComputedStyle(barIn).paddingRight) || 0)
+      return burger.getBoundingClientRect().right > edge + 1
+    }
+    var folds = ['sans-tel', 'sans-liens', 'sans-bouton']
+    for (var k = 0; k < folds.length && out(); k++) bar.classList.add(folds[k])
+  }
+
+  // ── Menu replié : il sort de sous la barre et y rentre (premium.css : .menu-clip). Le bouton, un
+  //    lien du menu, un appui à côté, Échap ou un geste vers le haut le referment ; un nouvel appui
+  //    pendant qu'il bouge le fait repartir de là où il est. ──
+  var closeMenu = function () { if (menuSheet) menuSheet.close() }
+  if (bar && barIn && burger && menu) {
+    var clip = document.createElement('div')
+    clip.className = 'menu-clip'
+    menu.parentNode.insertBefore(clip, menu)
+    clip.appendChild(menu)
+    menuSheet = sheet(menu, {
+      dir: -1,
+      // Hauteur du panneau et écart qui le sépare du milieu de la barre : fermé, il est entièrement rentré
+      travel: function () { return menu.offsetHeight + (parseFloat(getComputedStyle(menu).marginTop) || 0) + 2 },
+      hidden: function () { return !clip.classList.contains('on') },
+      show: function () {
+        var r = barIn.getBoundingClientRect()
+        barIn.style.setProperty('--bar-h', r.height + 'px')
+        barIn.style.setProperty('--bar-b', r.bottom + 'px')
+        clip.classList.add('on')
+      },
+      hide: function () { clip.classList.remove('on'); menu.scrollTop = 0 },
+      // Le bouton dit ce qu'il fera au prochain appui
+      state: function (open) {
+        menu.classList.toggle('open', open)
+        burger.setAttribute('aria-expanded', String(open))
+        burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu')
+      },
+    })
+    burger.addEventListener('click', function () {
+      if (!bar.classList.contains('tiroir')) return
+      if (menuSheet.isOpen()) menuSheet.close(); else menuSheet.open()
+    })
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu() })
+    document.addEventListener('click', function (e) { if (menuSheet.isOpen() && !menu.contains(e.target) && !burger.contains(e.target)) closeMenu() })
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuSheet.isOpen()) { closeMenu(); burger.focus() } })
   }
   fit()
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit)
   addEventListener('load', fit)
+
+  // ── Mot manuscrit des titres : il s'écrit de gauche à droite (premium.css) tant qu'il tient sur une
+  //    ligne. Dès qu'il passe sur plusieurs lignes, le navigateur ne découperait que la première et
+  //    le reste du mot serait coupé : il apparaît alors simplement avec son titre. ──
+  var written = all('.head h2 .script, .contact-card h2 .script')
+  var fitWritten = function () { written.forEach(function (s) { s.classList.toggle('plein', s.getClientRects().length > 1) }) }
+  if (written.length) {
+    fitWritten()
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWritten)
+    addEventListener('load', fitWritten)
+    addEventListener('resize', fitWritten)
+  }
 
   // ── Accueil : les mots qui tournent (#rot) tiennent dans la colonne du titre. La phrase la plus longue
   //    fixe une taille commune (aucun saut d'une phrase à l'autre) ; sur ordinateur, l'illustration
@@ -45,8 +305,9 @@
   }
 
   // ── Menu : la section à l'écran est signalée (aria-current) ; sur ordinateur, une pastille glisse
-  //    d'un lien à l'autre (elle apparaît sur place, sans venir du bord, quand elle était cachée) ──
-  var menu = document.getElementById('menu')
+  //    d'un lien à l'autre (elle apparaît sur place, sans venir du bord, quand elle était cachée).
+  //    Seul transform est animé : la pastille prend d'un coup sa nouvelle largeur, et une mise à
+  //    l'échelle inverse, qui revient à 1, donne le glissement (elle repart de ce qui est affiché). ──
   // Liens de sections seulement (pas les boutons du menu replié)
   var links = menu ? all(':scope > a[href^="#"]', menu) : []
   if (links.length && 'IntersectionObserver' in window) {
@@ -58,10 +319,18 @@
     links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a })
     var current = null
     var place = function (a, jump) {
-      if (jump) ind.classList.add('jump')
-      ind.style.width = a.offsetWidth + 'px'
-      ind.style.transform = 'translateX(' + a.offsetLeft + 'px)'
-      if (jump) { void ind.offsetWidth; ind.classList.remove('jump') }
+      var w = a.offsetWidth, x = a.offsetLeft, from = ''
+      if (!jump && !reduced() && ind.offsetWidth && typeof DOMMatrixReadOnly === 'function') {
+        var tf = getComputedStyle(ind).transform
+        var m = new DOMMatrixReadOnly(tf === 'none' ? '' : tf)
+        from = 'translateX(' + m.m41.toFixed(2) + 'px) scaleX(' + ((ind.offsetWidth * m.a) / Math.max(1, w)).toFixed(4) + ')'
+      }
+      ind.classList.add('jump')
+      ind.style.width = w + 'px'
+      ind.style.transform = from || 'translateX(' + x + 'px)'
+      void ind.offsetWidth
+      ind.classList.remove('jump')
+      if (from) ind.style.transform = 'translateX(' + x + 'px)'
     }
     var set = function (a) {
       if (a === current) return
@@ -79,12 +348,15 @@
   } else addEventListener('resize', fit)
 
   // ── La gamme (gamme.mjs) : le bouton « Nos logiciels » ouvre la liste ; Échap, un clic à côté ou un
-  //    lien la referment. Dans le menu replié, « Nos autres logiciels » ferme le menu et ouvre la liste ──
+  //    lien la referment. Dans le menu replié, « Nos autres logiciels » ferme le menu et ouvre la liste.
+  //    Sur ordinateur : un panneau qui part de son bouton et y retourne (une animation que l'on
+  //    inverse depuis ce qui est affiché). Sur téléphone : une feuille qui monte du bas et se tire. ──
   var appsBtn = document.querySelector('.apps-toggle')
   var gamme = document.getElementById('gamme')
   if (appsBtn && gamme) {
     var opened = false
     var scrim = document.querySelector('.gamme-scrim')
+    var phone = matchMedia('(max-width: 560px)')
     // Le panneau est hors de la barre (position fixe) : il se place sous elle, aligné sur son bord droit
     var placeGamme = function () {
       if (!barIn) return
@@ -94,29 +366,73 @@
     }
     addEventListener('scroll', function () { if (opened) placeGamme() }, { passive: true })
     addEventListener('resize', function () { if (opened) placeGamme() })
-    var openGamme = function (show, fromKeyboard) {
-      opened = show
-      if (show) placeGamme()
-      gamme.hidden = !show
-      if (scrim) scrim.hidden = !show
-      appsBtn.setAttribute('aria-expanded', String(show))
-      if (show) {
-        if (menu && menu.classList.contains('open')) {
-          menu.classList.remove('open')
-          var mt = document.querySelector('.menu-toggle')
-          if (mt) mt.setAttribute('aria-expanded', 'false')
-        }
-        if (fromKeyboard) { var first = gamme.querySelector('a'); if (first) first.focus() }
-      }
+    var feuille = sheet(gamme, {
+      dir: 1,
+      scrim: scrim,
+      travel: function () { return gamme.offsetHeight + 16 },
+      hidden: function () { return gamme.hidden },
+      show: function () { gamme.hidden = false; if (scrim) scrim.hidden = false; gamme.scrollTop = 0 },
+      hide: function () { gamme.hidden = true; if (scrim) scrim.hidden = true },
+      state: function (open) { opened = open; appsBtn.setAttribute('aria-expanded', String(open)) },
+    })
+    var pop = null
+    var OUT = 'translateY(-4px) scale(.97)'
+    var popover = function (show) {
+      var fresh = gamme.hidden
+      if (show) { placeGamme(); gamme.hidden = false }
+      if (!gamme.animate) { gamme.hidden = !show; return }
+      // On repart de ce qui est affiché : un second appui en cours de route inverse le mouvement
+      var cs = getComputedStyle(gamme)
+      var from = fresh ? { opacity: 0, transform: OUT } : { opacity: cs.opacity, transform: cs.transform }
+      var to = show ? { opacity: 1, transform: 'none' } : { opacity: 0, transform: OUT }
+      if (reduced()) { from = { opacity: from.opacity }; to = { opacity: to.opacity } }
+      if (pop) { pop.onfinish = null; pop.cancel() }
+      pop = gamme.animate([from, to], { duration: show ? 180 : 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' })
+      pop.onfinish = function () { if (!show) gamme.hidden = true; pop.cancel(); pop = null }
     }
+    var openGamme = function (show, fromKeyboard) {
+      if (show === opened) return
+      if (show && menuSheet && menuSheet.isOpen()) closeMenu()
+      if (phone.matches) { if (show) feuille.open(); else feuille.close() }
+      else { opened = show; appsBtn.setAttribute('aria-expanded', String(show)); popover(show) }
+      if (show && fromKeyboard) { var first = gamme.querySelector('a'); if (first) first.focus() }
+    }
+    // Passage téléphone ↔ écran large pendant que la liste est ouverte : on la referme sans mouvement
+    var onPhone = function () {
+      feuille.reset()
+      if (pop) { pop.onfinish = null; pop.cancel(); pop = null }
+      opened = false
+      appsBtn.setAttribute('aria-expanded', 'false')
+      gamme.hidden = true
+      if (scrim) scrim.hidden = true
+      gamme.style.transform = ''
+    }
+    if (phone.addEventListener) phone.addEventListener('change', onPhone); else if (phone.addListener) phone.addListener(onPhone)
     appsBtn.addEventListener('click', function (e) { e.stopPropagation(); openGamme(!opened, e.detail === 0) })
     gamme.addEventListener('click', function (e) { if (e.target.closest('a')) openGamme(false) })
     document.addEventListener('click', function (e) { if (opened && !gamme.contains(e.target)) openGamme(false) })
     document.addEventListener('keydown', function (e) { if (opened && e.key === 'Escape') { openGamme(false); appsBtn.focus() } })
     all('[data-gamme]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); openGamme(true, e.detail === 0) }) })
     // Le menu replié qui s'ouvre referme la liste
-    var mt2 = document.querySelector('.menu-toggle')
-    if (mt2) mt2.addEventListener('click', function () { if (opened) openGamme(false) })
+    if (burger) burger.addEventListener('click', function () { if (opened) openGamme(false) })
+  }
+
+  // ── Décor : les animations en boucle d'une section sortie de l'écran sont mises en pause, et
+  //    reprennent quand on y revient. Rien ne tourne pour rien pendant que l'on lit ailleurs. Seules
+  //    les boucles sont concernées : une animation d'entrée (fenêtre, question) n'est jamais retenue. ──
+  if ('IntersectionObserver' in window && document.body.getAnimations && typeof WeakSet === 'function') {
+    var held = new WeakSet()
+    var idle = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        e.target.getAnimations({ subtree: true }).forEach(function (a) {
+          var t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null
+          if (!t || t.iterations !== Infinity) return
+          if (e.isIntersecting) { if (held.has(a)) { held.delete(a); a.play() } }
+          else if (a.playState === 'running') { held.add(a); a.pause() }
+        })
+      })
+    }, { rootMargin: '160px 0px' })
+    all('main > *, body > footer').forEach(function (s) { idle.observe(s) })
   }
 
   // ── Téléchargements : la carte de l'appareil du visiteur passe en tête, avec « Votre appareil » ──

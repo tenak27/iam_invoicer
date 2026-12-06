@@ -1,19 +1,20 @@
 /* Finition propre à iamtechnology.store (chargée après extra.css, pour ce seul site). Le préfixe #top
    (identifiant du <body>) fait passer ces règles devant la feuille commune sans !important. */
 
-/* Titres : la taille fait la hiérarchie, pas la graisse */
-#top h1, #top h2, #top h3 { font-weight: 600; letter-spacing: -.02em; }
-#top h3 { letter-spacing: -.01em; }
+/* Titres : la taille fait la hiérarchie, pas la graisse. L'interlettrage suit la taille du texte (formule
+   commune, tools/site/premium.css), un peu moins serré ici : les titres sont en graisse moyenne. */
+#top { --track: clamp(-0.03em, calc((16px - 1em) * 0.036), 0.016em); }
+#top h1, #top h2, #top h3 { font-weight: 600; letter-spacing: var(--track); }
 /* Le titre d'accueil tient sur deux lignes, la barre de repères reste dans le premier écran */
 #top .hero h1 { font-size: clamp(2rem, 4.6vw, 3.9rem); }
-#top .histoire-year b { font-weight: 600; letter-spacing: -.02em; }
+#top .histoire-year b { font-weight: 600; letter-spacing: var(--track); }
 
 /* L'écriture cursive reste la signature de l'accueil ; ailleurs, les titres sont d'une seule voix */
-#top .head h2 .script, #top .histoire-copy h2 .script, #top .contact-card h2 .script { font-family: inherit; font-size: 1em; font-weight: inherit; color: inherit; letter-spacing: inherit; }
-#top .promo-t .script { font-family: inherit; font-weight: 600; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.01em; }
+#top .head h2 .script, #top .histoire-copy h2 .script, #top .contact-card h2 .script { font-family: inherit; font-size: 1em; font-weight: inherit; color: inherit; letter-spacing: inherit; margin-right: 0; }
+#top .promo-t .script { font-family: inherit; font-weight: 600; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: var(--track); }
 
-/* Étiquettes en minuscules, sans interlettrage */
-#top .hero-bar small, #top .histoire-year span, #top .coords b, #top .acces-tag, #top .who { text-transform: none; letter-spacing: 0; }
+/* Étiquettes en minuscules : plus d'interlettrage de capitales, celui de leur taille */
+#top .hero-bar small, #top .histoire-year span, #top .coords b, #top .acces-tag, #top .who { text-transform: none; letter-spacing: var(--track); }
 #top .hero-bar small { font-weight: 500; font-size: .86rem; }
 #top .coords b { font-size: .86rem; font-weight: 500; }
 #top .histoire-year span { font-size: .9rem; font-weight: 500; }

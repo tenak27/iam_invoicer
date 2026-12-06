@@ -10,14 +10,31 @@
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Ouverture fluide des questions (Chrome, Edge) ; ailleurs elles s'ouvrent d'un coup */
-  interpolate-size: allow-keywords;
 }
 
 /* ── Texte : titres équilibrés, paragraphes sans mot orphelin, sélection aux couleurs ── */
-h1, h2, h3, .head h2 { text-wrap: balance; }
+h1, h2, h3, h4, .head h2, figcaption, .tour-caption { text-wrap: balance; }
 p, li, .head p { text-wrap: pretty; }
 ::selection { background: rgba(var(--p-rgb), .18); color: var(--ink); }
+
+/* ── Typographie selon la taille (présentations de design d'Apple, comme dans les applications) :
+      l'interlettrage se calcule à partir de la taille du texte qui le porte, (16px − taille) × 0,05,
+      borné : nul au texte courant, −0,03em vers 40 px, −0,042em au plus serré (très grands titres),
+      +0,016em au plus ouvert (11 px et moins). La variable n'est pas calculée ici mais là où elle
+      sert : « 1em » y vaut la taille de l'élément. Les étiquettes en capitales gardent leur propre
+      interlettrage, et leurs enfants en héritent. ── */
+:root { --track: clamp(-0.042em, calc((16px - 1em) * 0.05), 0.016em); }
+:where(body, body *) { letter-spacing: var(--track); }
+h1, h2, h3, .hero h1, .card h3, .stat b, .promo-n b, .mk-banner > b, .mk-banner > em, .histoire-year b { letter-spacing: var(--track); }
+:where(.eyebrow, .pill, .flag, .brand, .foot-brand, .wordmark, .outline, .script, .rot, .seal, .live-title, .gamme-t, .dl-mine, .debut-tag, .acces-tag, .coords b, .histoire-year span, .hero-bar small, .promo-n small, .vert span, .foot-cols h4, .gamme-band h4, table.t th) :where(*) { letter-spacing: inherit; }
+/* Interlignage : serré sur les grands titres, plus d'air dès que le titre est petit */
+h1 { line-height: 1.04; }
+h2 { line-height: 1.08; }
+h3, h4 { line-height: 1.22; }
+.hero h1 { line-height: 1.02; }
+@media (max-width: 560px) { h2 { line-height: 1.12; } }
+/* Chiffres : même largeur pour chaque chiffre là où ils s'alignent ou défilent (prix, compteurs, téléphone) */
+.prix-montant, .price, .tier .price, .fl-amount, .stat b, .why-stats b, .promo-n b, .vert b, [data-count], .live, table.t td, .dl-meta, a[href^='tel:'], .histoire-year b { font-variant-numeric: tabular-nums; }
 
 /* ── Téléphone : un vrai toucher d'application (pas de flash gris, pas de délai, pas de sélection) ── */
 html { -webkit-tap-highlight-color: transparent; }
@@ -35,22 +52,23 @@ a, button, summary, .btn, [role='button'] { touch-action: manipulation; }
 /* ── Barre d'informations sous l'accueil : deux lignes équilibrées plutôt qu'un texte coupé par « … » ── */
 .hero-bar b { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; text-wrap: balance; }
 
-/* ── Apparitions au défilement : moins loin, plus vite, en cascade courte ── */
+/* ── Apparitions au défilement : moins loin, plus vite, en cascade courte ; seuls le déplacement et
+      l'opacité bougent (plus de flou animé sur les titres : il se repeignait à chaque image) ── */
 .js .rv { transform: translateY(18px); transition: opacity .7s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--d, 0) * 60ms); }
 .js .rv.in { transform: none; }
-/* Les titres de section sortent d'un léger flou (un seul mouvement, lisible) */
-.js .head.rv h2 { filter: blur(6px); transition: filter .8s var(--ease) calc(var(--d, 0) * 60ms + .05s); }
-.js .head.rv.in h2 { filter: none; }
-/* Le mot manuscrit d'un titre s'écrit de gauche à droite pendant que le titre sort du flou
+/* Le mot manuscrit d'un titre s'écrit de gauche à droite pendant que le titre apparaît
    (marges négatives : les jambages et les boucles de l'écriture ne sont jamais coupés) */
 .js .head.rv h2 .script, .js .contact-card.rv h2 .script { clip-path: inset(-.5em 100% -.5em -.5em); transition: clip-path .9s cubic-bezier(.65, 0, .35, 1) calc(var(--d, 0) * 60ms + .3s); }
 .js .head.rv.in h2 .script, .js .contact-card.rv.in h2 .script { clip-path: inset(-.5em -.5em -.5em -.5em); }
+/* Sur plusieurs lignes, la découpe ne suivrait que la première ligne et couperait la suite : le mot
+   apparaît alors avec son titre, sans s'écrire (« plein », posé par premium.js) */
+.js .head.rv h2 .script.plein, .js .contact-card.rv h2 .script.plein { clip-path: none; transition: none; }
 /* Une coche de comparaison naît petite, jamais de rien */
 .js .rv .vs-us svg { transform: scale(.5); opacity: 0; transition: transform .5s var(--ease) calc(var(--d, 0) * 60ms + .25s), opacity .3s ease calc(var(--d, 0) * 60ms + .25s); }
 .js .rv.in .vs-us svg { transform: none; opacity: 1; }
 
 /* ── Appels à l'attention : quelques battements à l'arrivée, puis le calme ── */
-.play::before, .vs-badge, .sync[data-state='offline'] .sig svg:last-child { animation-iteration-count: 3; }
+.play::before, .vs-badge::after, .sync[data-state='offline'] .sig svg:last-child { animation-iteration-count: 3; }
 
 /* ── Transitions précises (jamais « all ») ── */
 .chips button { transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .25s var(--ease), transform 160ms var(--ease); }
@@ -60,14 +78,12 @@ a, button, summary, .btn, [role='button'] { touch-action: manipulation; }
 .badge { transition: background-color .4s ease, color .4s ease, border-color .4s ease, transform .4s var(--ease), opacity .4s ease; }
 .to-top { transition: opacity .4s var(--ease), transform .4s var(--ease), visibility .4s; }
 
-/* ── Questions : la réponse se déplie (hauteur et fondu), la flèche tourne ── */
-.faq details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size .32s var(--ease), opacity .25s ease, content-visibility .32s allow-discrete; }
-.faq details[open]::details-content { block-size: auto; opacity: 1; }
-.faq details[open] p { animation: none; }
+/* ── Questions : la réponse s'ouvre tout de suite et se pose d'un fondu qui descend de sa question
+      (opacité et déplacement seulement : déplier la hauteur image par image remettait toute la suite
+      de la page en forme), la flèche tourne ── */
+.faq details[open] p { animation: faq-in .28s var(--ease) both; }
+@keyframes faq-in { from { opacity: 0; transform: translateY(-6px); } }
 summary::after { transition: transform .3s var(--ease); }
-
-/* ── Cartes et tuiles : un léger relief au survol (souris), un appui au toucher ── */
-.card:active, .tile:active, .tier:active, .dl:active, .step:active { transform: scale(.985); transition-duration: 160ms; }
 
 /* ── Aperçu de l'application : une vitrine (onglets + grande fenêtre de navigateur), construite
       en HTML par build-entreprise.mjs ; onglets et avance automatique dans le script commun ── */
@@ -85,6 +101,8 @@ summary::after { transition: transform .3s var(--ease); }
 .vit.auto .vit-tabs [aria-selected='true'] i { opacity: 1; }
 .vit.auto .vit-tabs [aria-selected='true'] i::after { animation: vit-fill 5s linear forwards; }
 .vit.auto:hover .vit-tabs [aria-selected='true'] i::after { animation-play-state: paused; }
+/* Hors de l'écran, l'avance automatique attend (premium pose « away ») : rien ne se charge ni ne bouge sans témoin */
+.vit.away .vit-tabs [aria-selected='true'] i::after { animation-play-state: paused; }
 @keyframes vit-fill { to { transform: scaleX(1); } }
 .vit-window { border-radius: 18px; background: var(--surface); overflow: hidden; box-shadow: 0 0 0 1px rgba(var(--shadow-rgb), .07), 0 2px 4px rgba(var(--shadow-rgb), .05), 0 34px 70px -30px rgba(var(--shadow-rgb), .5); }
 .vit-bar { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; background: linear-gradient(180deg, #f8fbff, #eef4fc); border-bottom: 1px solid var(--line); }
@@ -93,32 +111,63 @@ summary::after { transition: transform .3s var(--ease); }
 .vit-bar span:nth-child(3) { background: #28c941; }
 .vit-bar em { margin-left: 12px; flex: 1; min-width: 0; max-width: 360px; padding: 4px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); font-style: normal; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vit-screens { display: grid; background: var(--soft); }
-/* Changement d'écran : fondu masqué d'un léger flou (on lit un seul écran qui change, pas deux qui se croisent) */
-.vit-screens img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; filter: blur(4px); transform: scale(1.012); transition: opacity .45s var(--ease), filter .45s var(--ease), transform .6s var(--ease); }
-.vit-screens img.on { opacity: 1; filter: none; transform: none; }
+/* À la souris : les écrans sont empilés. Le nouvel écran apparaît par-dessus l'ancien (opacité et léger
+   recul, sans flou animé), qui ne s'efface qu'une fois recouvert : deux fondus croisés laisseraient
+   voir le fond de la fenêtre à mi-course. Seuls l'écran affiché et ses voisins existent pour le
+   navigateur (.near, posé par le script) : les autres captures ne sont pas téléchargées tant qu'on ne
+   s'en approche pas. */
+.vit-screens img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transform: scale(1.012); transition: opacity 0s .4s, transform 0s .4s; }
+.vit-screens img:not(.on):not(.near) { display: none; }
+.vit-screens img.on { position: relative; z-index: 1; opacity: 1; transform: none; transition: opacity .4s var(--ease), transform .6s var(--ease); }
+/* Au doigt (téléphone, tablette) et sur écran étroit : les écrans se suivent sur une bande que l'on
+   fait défiler. Le défilement est celui du système : il suit le doigt, garde son élan, s'arrête net
+   si on le reprend, et se pose sur un écran entier. Les onglets suivent (script commun). */
+@media (hover: none), (pointer: coarse), (max-width: 860px) {
+  .vit-screens { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .vit-screens::-webkit-scrollbar { display: none; }
+  .vit-screens img, .vit-screens img.on, .vit-screens img:not(.on):not(.near) { display: block; flex: 0 0 100%; min-width: 0; opacity: 1; transform: none; transition: none; scroll-snap-align: center; scroll-snap-stop: always; }
+}
 /* Entrée : la fenêtre se redresse en apparaissant */
 .js .vit.rv .vit-window { transform: perspective(1400px) rotateX(9deg) translateY(28px); transform-origin: 50% 100%; transition: transform 1s var(--ease); }
 .js .vit.rv.in .vit-window { transform: none; }
 @media (max-width: 860px) {
   .vit { grid-template-columns: 1fr; }
   .vit-window { order: -1; }
-  .vit-tabs { grid-auto-flow: column; grid-auto-columns: minmax(180px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px; scrollbar-width: none; }
+  .vit-tabs { grid-auto-flow: column; grid-auto-columns: minmax(180px, 72%); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 2px 2px 6px; scrollbar-width: none; }
   .vit-tabs::-webkit-scrollbar { display: none; }
   .vit-tabs button { scroll-snap-align: start; }
+}
+
+/* ── Rangées d'onglets qui défilent (aperçu, métiers) : élan du système, arrêt en douceur sur un
+      onglet, et le geste ne se transmet pas à la page ── */
+.tour-tabs { scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.tour-tabs button { scroll-snap-align: center; }
+@media (max-width: 900px) { .job-list { scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; } .job-list button { scroll-snap-align: start; } }
+
+/* ── Aperçu d'IAM INVOICER : même principe que la vitrine des autres sites. À la souris les captures
+      sont empilées, la nouvelle apparaît par-dessus l'ancienne ; au doigt et sur écran étroit elles
+      se suivent sur une bande que l'on fait défiler (script de la page). ── */
+.tour-strip { display: grid; overflow: hidden; border-radius: 18px; background: var(--bg-2); }
+.tour-strip img { grid-area: 1 / 1; border-radius: 0; opacity: 0; transition: opacity 0s .4s; }
+.tour-strip img:not(.on):not(.near) { display: none; }
+.tour-strip img.on { position: relative; z-index: 1; opacity: 1; transition: opacity .4s var(--ease); }
+@media (hover: none), (pointer: coarse), (max-width: 860px) {
+  .tour-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tour-strip::-webkit-scrollbar { display: none; }
+  .tour-strip img, .tour-strip img.on, .tour-strip img:not(.on):not(.near) { display: block; flex: 0 0 100%; min-width: 0; opacity: 1; transition: none; scroll-snap-align: center; scroll-snap-stop: always; }
 }
 
 /* ── Tarifs : de vraies cartes (construites par build-entreprise.mjs), prix en grand ── */
 .prix { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: clamp(14px, 2vw, 22px); align-items: stretch; max-width: 1080px; margin-inline: auto; }
 .prix-card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.6vw, 30px); border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--sh); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
 .prix-card h3 { font-size: 1.12rem; }
-.prix-montant { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 2px 0; color: var(--ink); font-weight: 800; font-size: clamp(1.8rem, 3.2vw, 2.4rem); letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.prix-montant :is(small, span, em) { font-size: .95rem; font-weight: 600; font-style: normal; letter-spacing: 0; color: var(--muted); }
+.prix-montant { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 2px 0; color: var(--ink); font-weight: 800; font-size: clamp(1.8rem, 3.2vw, 2.4rem); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.prix-montant :is(small, span, em) { font-size: .95rem; font-weight: 600; font-style: normal; color: var(--muted); }
 .prix-desc { flex: 1; color: var(--muted); font-size: .97rem; }
 .prix-card .btn { align-self: flex-start; }
 /* Carte mise en avant : un liseré en dégradé et une ombre plus profonde, rien d'autre */
 .prix-card.mis-en-avant { border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box; box-shadow: var(--sh-2); }
 .prix-card:hover { transform: translateY(-4px); box-shadow: var(--sh-2); }
-.prix-card:active { transform: scale(.985); transition-duration: 160ms; }
 
 /* ── Rythme : une section de cartes numérotées sur deux devient un fil (build-entreprise.mjs) : l'en-tête
       reste à gauche pendant la lecture, les étapes sont reliées en liste à droite ── */
@@ -159,15 +208,59 @@ summary::after { transition: transform .3s var(--ease); }
 .nav.tight .menu a { padding: 0 10px; }
 .nav.tight .nav-link[href^='tel:'] { display: none; }
 .nav.compact .nav-in { position: relative; }
-.nav.compact .menu { position: absolute; top: calc(100% + 10px); left: 12px; right: 12px; flex-direction: column; margin: 0; padding: 10px; border-radius: 22px; background: #fff; color: var(--navy, var(--ink)); box-shadow: var(--sh-2); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .25s, transform .25s var(--ease), visibility .25s; }
-.nav.compact .menu.open { opacity: 1; visibility: visible; transform: none; }
-/* Sur un écran large, le menu replié reste une colonne sous son bouton, pas une bande de toute la largeur */
-@media (min-width: 1041px) { .nav.compact .menu { left: auto; width: 320px; transform-origin: top right; } }
 .nav.compact .menu a { padding: 0 14px; }
 .nav.compact .menu a:hover, .nav.compact .menu a[aria-current] { background: var(--bg-2); }
 .nav.compact .menu-toggle { display: inline-flex; }
 .nav.compact .nav-act { margin-left: auto; }
 .nav.compact .menu-ind { display: none; }
+/* Menu replié (tablette, fenêtre étroite) : quand les actions ne tiennent pas à côté du logo, premium.js
+   retire le numéro (.sans-tel), remplace les liens par l'icône de connexion (.sans-liens), puis retire
+   le bouton principal (.sans-bouton). Rien n'est perdu : tout est dans le panneau du menu. */
+.nav.sans-tel .nav-act .nav-link[href^='tel:'] { display: none; }
+.nav.sans-liens .nav-act .nav-link { display: none; }
+.nav.sans-liens .nav-login { display: inline-grid; }
+.nav.sans-bouton .nav-act .btn { display: none; }
+
+/* ── Barre du haut : une matière, pas une bande. La page défile dessous, floutée ; aucun trait dur,
+      un bord clair en haut et une ombre douce. La matière est portée par deux calques (sombre en haut
+      de page, clair ensuite) dont seule l'opacité change : la barre elle-même ne porte ni flou ni
+      fond, elle n'enferme donc pas ce qu'elle contient. Teintes choisies pour que le texte reste
+      lisible sur n'importe quel fond : blanc sur bleu nuit à 66 % (4,9:1 au pire, sur une page
+      blanche), bleu nuit sur blanc à 78 % (plus de 9:1 sur une section sombre). ── */
+.nav { transition: transform .45s var(--ease); }
+/* Une fois la page entamée, la barre remonte de 12 px : un déplacement, plus un saut de position */
+.nav.solid { top: 22px; transform: translate3d(0, -12px, 0); }
+.nav-in, .nav.solid .nav-in { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; transition: color .3s ease; }
+.nav-in::before, .nav-in::after { content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; pointer-events: none; -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); transition: opacity .3s ease, visibility 0s linear 0s; }
+.nav-in::before { background: rgba(7, 42, 75, .66); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .24); }
+.nav-in::after { background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), inset 0 1px 0 #fff, 0 16px 36px -22px rgba(7, 42, 75, .45); opacity: 0; visibility: hidden; transition-delay: 0s, .3s; }
+.nav.solid .nav-in::before { opacity: 0; visibility: hidden; transition-delay: 0s, .3s; }
+.nav.solid .nav-in::after { opacity: 1; visibility: visible; transition-delay: 0s, 0s; }
+/* Écrans tactiles : la feuille de base coupe tous les flous (défilement fluide sur les téléphones
+   modestes) ; celui de la barre, une petite surface, est rendu aux appareils qui le portent sans
+   peine (premium.js pose « lowend » sur les autres, dont la barre reste presque pleine) */
+html:not(.lowend) .nav .nav-in::before, html:not(.lowend) .nav .nav-in::after { -webkit-backdrop-filter: blur(20px) saturate(180%) !important; backdrop-filter: blur(20px) saturate(180%) !important; }
+.lowend .nav-in::before { background: rgba(7, 42, 75, .92); }
+.lowend .nav-in::after { background: rgba(255, 255, 255, .96); }
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .nav-in::before { background: rgba(7, 42, 75, .92); }
+  .nav-in::after { background: rgba(255, 255, 255, .96); }
+}
+/* Jamais deux matières claires l'une sur l'autre : les étiquettes posées sur la maquette translucide
+   sont pleines, comme le panneau du menu et la liste des logiciels */
+.fl { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ── Menu replié (téléphone, tablette, barre trop étroite) : un panneau qui sort de sous la barre et
+      y rentre. premium.js l'enveloppe dans .menu-clip, une fenêtre qui commence au milieu de la
+      barre et passe derrière elle : le panneau y glisse (transform seul), suit le doigt, résiste si
+      on le tire vers le bas et se rattrape en plein vol. Aucune transition CSS ici : le mouvement
+      est un ressort mené par le script, qui part toujours de la position affichée. ── */
+.menu-clip { display: contents; }
+.nav.tiroir .menu-clip { display: block; position: absolute; z-index: -2; top: 50%; left: -14px; right: -14px; padding: 0 26px 160px; overflow: hidden; pointer-events: none; visibility: hidden; }
+.nav.tiroir .menu-clip.on { visibility: visible; }
+.nav.tiroir .menu { position: relative; top: auto; left: auto; right: auto; display: flex; flex-direction: column; margin: calc(var(--bar-h, 62px) / 2 + 10px) 0 0; padding: 10px; border-radius: 22px; background: #fff; color: var(--navy, var(--ink)); box-shadow: var(--sh-2); opacity: 1; visibility: inherit; pointer-events: auto; transform: translate3d(0, -120%, 0); transition: none; max-height: calc(100vh - var(--bar-b, 96px) - 24px); max-height: calc(100dvh - var(--bar-b, 96px) - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; will-change: transform; }
+/* Sur un écran large, le menu replié reste une colonne sous son bouton, pas une bande de toute la largeur */
+@media (min-width: 1041px) { .nav.tiroir .menu-clip { left: auto; width: 372px; } }
 
 /* ── La gamme (gamme.mjs) : bouton « Nos logiciels », panneau, connexion sur téléphone, menu replié ── */
 .nav-in { position: relative; }
@@ -178,10 +271,10 @@ summary::after { transition: transform .3s var(--ease); }
 .nav .apps-toggle[aria-expanded='true'] { background: var(--navy, var(--p-dark)); color: #fff; }
 .nav-login { display: none; }
 @media (max-width: 560px) { .nav-login { display: inline-grid; } }
-/* Panneau : il part de son bouton (en haut à droite), court et sans rebond */
-.gamme { position: fixed; z-index: 60; top: 90px; right: 16px; width: min(620px, calc(100vw - 24px)); padding: 16px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 30px 70px -24px rgba(var(--shadow-rgb), .45), 0 0 0 1px rgba(var(--shadow-rgb), .06); transform-origin: calc(100% - 70px) -8px; animation: gamme-in .18s var(--ease); }
+/* Panneau : il part de son bouton (en haut à droite) et y retourne, court et sans rebond. Entrée et
+   sortie sont jouées par premium.js (une seule animation, inversée en cours de route si on se ravise). */
+.gamme { position: fixed; z-index: 60; top: 90px; right: 16px; width: min(620px, calc(100vw - 24px)); padding: 16px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 30px 70px -24px rgba(var(--shadow-rgb), .45), 0 0 0 1px rgba(var(--shadow-rgb), .06); transform-origin: calc(100% - 70px) -8px; }
 .gamme[hidden], .gamme-scrim { display: none; }
-@keyframes gamme-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
 .gamme-t { margin: 2px 6px 10px; color: var(--muted); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .gamme-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .gamme-grid li { position: relative; display: flex; align-items: center; border-radius: 16px; transition: background-color .15s ease; }
@@ -190,19 +283,22 @@ summary::after { transition: transform .3s var(--ease); }
 .gamme-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; min-height: 56px; color: var(--ink); text-decoration: none; }
 .gamme-app img { flex: none; width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 6px 14px -8px rgba(var(--shadow-rgb), .55); }
 .gamme-app span { min-width: 0; display: grid; }
-.gamme-app b { font-size: .9rem; letter-spacing: -.01em; }
+.gamme-app b { font-size: .9rem; }
 .gamme-app small { color: var(--muted); font-size: .76rem; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gamme-open { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: 6px; border-radius: 50%; color: var(--p-dark); background: rgba(var(--p-rgb), .08); opacity: .75; transition: opacity .15s ease, background-color .15s ease; }
 .gamme-grid li:hover .gamme-open, .gamme-open:focus-visible { opacity: 1; }
 .gamme-open:hover { background: rgba(var(--p-rgb), .16); }
 .gamme-all { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; min-height: 44px; border-radius: 14px; background: var(--soft, #f3f8ff); color: var(--p-dark); font-weight: 700; font-size: .9rem; text-decoration: none; }
 @media (max-width: 560px) {
-  /* Sur téléphone : une feuille qui monte du bas, sur un voile qui reçoit le toucher (et la ferme) */
-  .gamme { position: fixed; top: auto !important; bottom: 0; left: 0; right: 0 !important; width: auto; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; border-radius: 26px 26px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); animation: gamme-up .34s var(--ease-drawer); }
-  .gamme-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(8, 16, 42, .45); animation: gamme-fade .25s ease; }
-  @keyframes gamme-fade { from { opacity: 0; } }
+  /* Sur téléphone : une feuille qui monte du bas et repart par le bas, sur un voile qui reçoit le
+     toucher (et la ferme). premium.js la fait suivre le doigt : on la tire vers le bas pour la fermer,
+     elle résiste si on la tire vers le haut (son fond se prolonge alors sous elle, d'où l'ombre
+     blanche décalée), et elle se rattrape en plein vol. Aucune transition CSS : le ressort est en script. */
+  .gamme { position: fixed; top: auto !important; bottom: 0; left: 0; right: 0 !important; width: auto; max-height: 82vh; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; border-radius: 26px 26px 0 0; padding: 26px 14px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 220px 0 0 #fff, 0 -18px 50px -22px rgba(var(--shadow-rgb), .5); transform: translate3d(0, 105%, 0); will-change: transform; }
+  /* La poignée dit qu'on peut tirer */
+  .gamme::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(var(--shadow-rgb), .2); }
+  .gamme-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(8, 16, 42, .45); opacity: 0; touch-action: none; will-change: opacity; }
   .gamme-grid { grid-template-columns: 1fr; }
-  @keyframes gamme-up { from { transform: translateY(100%); } }
 }
 /* Menu des sections : « Télécharger » avec son icône */
 .menu a.menu-dl { gap: 7px; }
@@ -233,10 +329,15 @@ summary::after { transition: transform .3s var(--ease); }
 .menu a[aria-current] { color: var(--p-dark); }
 @media (min-width: 1041px) {
   .menu { position: relative; isolation: isolate; }
-  .menu-ind { display: block; position: absolute; z-index: -1; left: 0; top: 50%; height: 40px; margin-top: -20px; border-radius: 999px; background: rgba(var(--p-rgb), .1); opacity: 0; pointer-events: none; transition: transform .35s var(--ease-in-out), width .35s var(--ease-in-out), opacity .2s ease; }
+  /* La pastille change de largeur d'un coup (une seule mise en page) et premium.js compense par une
+     mise à l'échelle qui revient à 1 : seul transform est animé */
+  .menu-ind { display: block; position: absolute; z-index: -1; left: 0; top: 50%; height: 40px; margin-top: -20px; border-radius: 999px; background: rgba(var(--p-rgb), .1); opacity: 0; pointer-events: none; transform-origin: 0 50%; transition: transform .35s var(--ease-in-out), opacity .2s ease; }
   .menu-ind.on { opacity: 1; }
   .menu-ind.jump { transition: opacity .2s ease; }
   .menu a[aria-current], .nav.solid .menu a[aria-current]:hover { background: transparent; }
+  /* En haut de page la barre est sombre : le lien de la section lue reste clair, la pastille aussi */
+  .nav:not(.solid):not(.tiroir) .menu a[aria-current] { color: inherit; }
+  .nav:not(.solid):not(.tiroir) .menu-ind { background: rgba(255, 255, 255, .18); }
 }
 @media (max-width: 1040px) { .menu a[aria-current] { background: var(--bg-2); } }
 
@@ -252,21 +353,71 @@ summary::after { transition: transform .3s var(--ease); }
   .dl-grid.has-mine .dl-card:last-child:nth-child(odd):not(.mine) { grid-column: auto; }
 }
 
-/* ── Moins d'animations : des fondus, aucun déplacement ni flou ── */
-@media (prefers-reduced-motion: reduce) {
-  .js .rv { transform: none !important; transition: opacity .4s ease !important; }
-  .js .head.rv h2 { filter: none !important; }
-  .js .head.rv h2 .script, .js .contact-card.rv h2 .script { clip-path: none; transition: none; }
-  .btn:active:not([aria-disabled='true']), .card:active, .tile:active, .tier:active, .dl:active, .step:active, .chips button:active { transform: none; }
-  .prix-card:hover, .prix-card:active, .dl-card:hover, .dl-card:active, .fil .step:hover { transform: none; }
-  .fil .steps::before { animation: none; transform: none; }
-  .gamme { animation: none !important; }
-  .gamme-chip:hover { transform: none; }
-  .menu-ind { transition: opacity .2s ease; }
-  .faq details::details-content { transition: none; }
-  .vit-screens img { filter: none; transform: none; transition: opacity .3s ease; }
-  .js .vit.rv .vit-window { transform: none; }
+/* ── Réponse : tout ce qui se touche répond dès l'appui, pas au relâchement (:active part au contact
+      du doigt ou du bouton de la souris ; premium.js pose l'écouteur dont Safari a besoin sur
+      téléphone). L'enfoncement se fait en 120 ms, sans attente. Seuls les éléments réellement
+      cliquables répondent : une carte de texte ne s'enfonce plus sous le doigt. Ce bloc vient après
+      les survols : à spécificité égale, l'appui l'emporte. ── */
+.menu a, .nav-link, .menu-toggle, .menu-gamme, .gamme-all, .acces-x, .tour-tabs button { transition: background-color .2s ease, color .2s ease, transform 160ms var(--ease); }
+.gamme-open { transition: opacity .15s ease, background-color .15s ease, transform 160ms var(--ease); }
+.gamme-app, .faq summary, .strip-row a { transition: opacity .15s ease; }
+.menu a:active, .nav-link:active, .menu-gamme:active, .gamme-all:active, .gamme-chip:active, .acces-btn:active, .debut-btn:active, .cookie-ok:active, .tour-tabs button:active, .inst-tabs button:active, .job-list button:not([aria-selected='true']):active { transform: scale(.97); transition-duration: 120ms; }
+.menu-toggle:active, .gamme-open:active, .to-top.on:active, .acces-x:active { transform: scale(.92); transition-duration: 120ms; }
+.gamme-app:active, .faq summary:active, .strip-row a:active, .foot-cols a:active, .legal-links a:active { opacity: .6; transition-duration: 120ms; }
+.menu a:active, .nav-link:active { background: rgba(var(--p-rgb), .16); }
+.nav:not(.solid):not(.tiroir) .menu a:active, .nav:not(.solid) .nav-act .nav-link:active { background: rgba(255, 255, 255, .24); }
+
+/* ── Réduire la transparence (réglage du système) : des fonds pleins, plus aucun flou ── */
+@media (prefers-reduced-transparency: reduce) {
+  html:root .nav .nav-in::before, html:root .nav .nav-in::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:root .nav .nav-in::before { background: #0b3257; }
+  html:root .nav .nav-in::after { background: #fff; }
+  .mobile-cta, .tier, .tier.best, .mock { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .contact-art p { background: #0b3257; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .gamme-scrim:not([hidden]) { background: rgba(8, 16, 42, .72); }
 }
+
+/* ── Augmenter le contraste (réglage du système) : fonds pleins, bords nets, repère du clavier épais ── */
+@media (prefers-contrast: more) {
+  html:root .nav .nav-in::before, html:root .nav .nav-in::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:root .nav .nav-in::before { background: #072a4b; box-shadow: inset 0 0 0 2px #fff; }
+  html:root .nav .nav-in::after { background: #fff; box-shadow: inset 0 0 0 2px var(--navy, #0b3a66); }
+  .mobile-cta, .tier, .tier.best, .mock { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .contact-art p { background: #072a4b; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav.tiroir .menu, .gamme, .cookie-note, .mobile-cta, .prix-card, .vit-window, .dl-card { outline: 2px solid var(--navy, #0b3a66); outline-offset: -2px; }
+  .apps-toggle, .nav-login, .menu-toggle { box-shadow: inset 0 0 0 2px currentColor; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+}
+
+/* ── Moins d'animations (réglage du système) : la feuille de base rend tout instantané ; ici, ce qui
+      se déplaçait revient en un fondu court (opacité seule), jamais en mouvement. Le menu replié et
+      la liste des logiciels suivent encore le doigt (c'est une manipulation, pas une animation),
+      mais s'ouvrent et se ferment d'un fondu (premium.js). ── */
+@media (prefers-reduced-motion: reduce) {
+  .js .rv { transform: none !important; transition: opacity .3s ease !important; transition-delay: 0s !important; }
+  .js .head.rv h2 .script, .js .contact-card.rv h2 .script { clip-path: none; transition: none; }
+  .js .rv .vs-us svg { transform: none; }
+  /* L'appui se lit par l'opacité, plus par l'échelle */
+  .btn:active:not([aria-disabled='true']), .chips button:active, .vit-tabs button:active, .apps-toggle:active, .nav-login:active, .dl-card:active,
+  .menu a:active, .nav-link:active, .menu-gamme:active, .gamme-all:active, .gamme-chip:active, .acces-btn:active, .debut-btn:active, .cookie-ok:active, .tour-tabs button:active, .inst-tabs button:active, .job-list button:not([aria-selected='true']):active,
+  .menu-toggle:active, .gamme-open:active, .to-top.on:active, .acces-x:active { transform: none; opacity: .72; }
+  .prix-card:hover, .dl-card:hover, .fil .step:hover, .gamme-chip:hover { transform: none; }
+  .fil .steps::before { animation: none; transform: none; }
+  .nav { transition: none; }
+  .nav.solid { transform: none; top: 10px; }
+  .nav .nav-in::before, .nav .nav-in::after { transition: opacity .2s ease, visibility 0s linear 0s !important; }
+  .nav .nav-in::after, .nav.solid .nav-in::before { transition-delay: 0s, .2s !important; }
+  .nav.solid .nav-in::after { transition-delay: 0s, 0s !important; }
+  .menu-ind { transition: opacity .2s ease !important; }
+  .faq details[open] p { animation: faq-fade .2s ease both !important; }
+  .vit-screens img, .tour-strip img { transform: none !important; transition: opacity 0s .25s !important; }
+  .vit-screens img.on, .tour-strip img.on { transition: opacity .25s ease !important; }
+  .js .vit.rv .vit-window { transform: none; }
+  .to-top, .to-top.on { transform: none !important; transition: opacity .2s ease, visibility .2s !important; }
+  .mobile-cta { transform: none !important; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s !important; }
+  .mobile-cta.show { opacity: 1; visibility: visible; transition-delay: 0s, 0s !important; }
+}
+@keyframes faq-fade { from { opacity: 0; } }
 
 /* ── Mascotte en image (elle ou lui selon l'heure) : suit le pointeur, change de pose au clic, dit un mot ── */
 .hero-art .hero-awa.mascotte { aspect-ratio: auto; width: auto; height: min(88%, 620px); right: 14%; bottom: 0; filter: drop-shadow(0 24px 22px rgba(110, 60, 0, .28)); }
@@ -298,16 +449,33 @@ img.mascotte.sc-danse { animation: mascotte-danse 1.12s cubic-bezier(.45, 0, .55
 .mascotte-bulle { position: absolute; z-index: 6; max-width: 230px; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #fff; color: #0b2a4b; font-size: .92rem; font-weight: 600; line-height: 1.3; box-shadow: 0 14px 30px -16px rgba(7, 42, 75, .5); opacity: 0; translate: 0 6px; transition: opacity .25s, translate .25s; pointer-events: none; }
 .mascotte-bulle.on { opacity: 1; translate: 0 0; }
 @media (max-width: 1040px) { .hero-art .hero-awa.mascotte { height: min(92%, 440px); right: 50%; translate: 50% 0; } }
-@media (prefers-reduced-motion: reduce) { img.mascotte { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  img.mascotte { transition: none; animation: none !important; }
+  .mascotte-bulle, .mascotte-bulle.on { translate: 0 0; transition: opacity .2s ease !important; }
+}
+
+/* ── Pied de page : l'adresse e-mail du bloc Contact ne se coupe pas et élargissait sa colonne aux
+      dépens des deux autres (liens et noms des logiciels sur deux lignes). Là où la place manque
+      (téléphone, et écran moyen où le pied de page tient sur deux moitiés) : deux colonnes égales,
+      et le bloc Contact dessous, sur toute la largeur. ── */
+@media (max-width: 620px), (min-width: 861px) and (max-width: 1160px) {
+  .foot-cols:has(> :last-child a[href^='mailto:']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-cols > :last-child:has(a[href^='mailto:']) { grid-column: 1 / -1; }
+}
 
 /* ── Liens légaux (pied de page) et bandeau cookies, communs à tous les sites (tools/site/legal.mjs) ── */
+/* Le pied de page est sombre : blanc atténué, lisible (le gris prévu pour les fonds clairs ne l'était pas) */
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 18px 20px 4px; }
-.legal-links a { color: var(--muted); font-size: .86rem; text-decoration: none; }
-.legal-links a:hover { color: var(--accent, #1b6ef3); text-decoration: underline; }
-.cookie-note { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 60; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; width: min(680px, calc(100% - 24px)); padding: 12px 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line, #e3e8f0); box-shadow: var(--sh, 0 18px 40px -22px rgba(7, 42, 75, .45)); opacity: 0; translate: -50% 10px; transition: opacity .3s var(--ease, ease), translate .3s var(--ease, ease); }
+.legal-links a { color: rgba(255, 255, 255, .66); font-size: .86rem; text-decoration: none; }
+.legal-links a:hover { color: #fff; text-decoration: underline; }
+/* Téléphone : alignés à gauche comme le reste du pied de page, hors du couloir du bouton « Revenir en
+   haut », qui se tient à cette hauteur en fin de page */
+@media (max-width: 640px) { .legal-links { justify-content: flex-start; padding-right: 76px; } }
+/* Le bandeau reste sous la barre du haut : le menu ouvert et la liste des logiciels passent devant lui */
+.cookie-note { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 46; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; width: min(680px, calc(100% - 24px)); padding: 12px 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line, #e3e8f0); box-shadow: var(--sh, 0 18px 40px -22px rgba(7, 42, 75, .45)); opacity: 0; translate: -50% 10px; transition: opacity .3s var(--ease, ease), translate .3s var(--ease, ease); }
 .cookie-note.on { opacity: 1; translate: -50% 0; }
 .cookie-note p { margin: 0; flex: 1; min-width: 220px; color: var(--muted, #4a5875); font-size: .9rem; line-height: 1.45; }
 .cookie-note a { color: var(--accent, #1b6ef3); }
 .cookie-ok { flex: 0 0 auto; padding: 9px 18px; border: 0; border-radius: 12px; background: var(--accent, #1b6ef3); color: #fff; font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; transition: filter .2s; }
 .cookie-ok:hover { filter: brightness(1.06); }
-@media (prefers-reduced-motion: reduce) { .cookie-note { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cookie-note, .cookie-note.on { translate: -50% 0; transition: opacity .2s ease !important; } }

@@ -256,7 +256,9 @@ body = body.replace(/<div class="shots">([\s\S]*?)\n\s*<\/div>/, (whole, inner) 
   const figs = [...inner.matchAll(/<figure[^>]*>\s*<img ([^>]*)>\s*<figcaption><b>([^<]*)<\/b>([^<]*)<\/figcaption>\s*<\/figure>/g)]
   if (figs.length < 2) return whole
   const tabs = figs.map(([, , title, text], i) => `<button type="button" role="tab" id="vit-t${i}" aria-controls="vit-p${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><b>${title}</b>${text}<i aria-hidden="true"></i></button>`)
-  const shots = figs.map(([, attrs], i) => `<img ${attrs.replace(/\s*loading="lazy"/, '')}${i ? ' loading="lazy"' : ''} id="vit-p${i}" role="tabpanel" aria-labelledby="vit-t${i}"${i ? '' : ' class="on"'}>`)
+  // Toutes les captures sont différées (la vitrine est loin sous le premier écran) et décodées hors du
+  // fil principal ; le script commun charge l'écran affiché puis ses voisins quand on s'en approche
+  const shots = figs.map(([, attrs], i) => `<img ${attrs.replace(/\s*(loading|decoding)="[^"]*"/g, '')} loading="lazy" decoding="async" id="vit-p${i}" role="tabpanel" aria-labelledby="vit-t${i}"${i ? '' : ' class="on"'}>`)
   return `<div class="vit rv" data-vit>
         <div class="vit-tabs" role="tablist" aria-label="Écrans de l’application">
           ${tabs.join('\n          ')}
@@ -309,9 +311,6 @@ const script = `<script>
   var all = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)) }
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   $('year').textContent = new Date().getFullYear()
-  var toggle = document.querySelector('.menu-toggle'), menu = $('menu')
-  toggle.addEventListener('click', function () { var o = menu.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(o)) })
-  menu.addEventListener('click', function (e) { if (e.target.closest('a')) { menu.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false') } })
   var io = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(function (es) {
     es.forEach(function (en) {
       if (!en.isIntersecting) return
@@ -332,40 +331,124 @@ const script = `<script>
     setTimeout(function () { cur.className = '' }, 750)
   }, 2600)
   var nav = $('nav'), read = $('read'), top = $('to-top'), queued = false
+  // Page sans bandeau sombre en haut (page 404 : data-claire) : la barre garde sa matière claire
+  var claire = nav.hasAttribute('data-claire')
   function frame() {
     queued = false
     var y = scrollY, h = document.documentElement.scrollHeight - innerHeight
     read.style.transform = 'scaleX(' + (h > 0 ? Math.min(Math.max(y / h, 0), 1) : 0) + ')'
-    nav.classList.toggle('solid', y > 40)
+    nav.classList.toggle('solid', y > 40 || claire)
     top.classList.toggle('on', y > innerHeight * 1.2)
   }
   addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(frame) } }, { passive: true })
   top.addEventListener('click', function () { scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) })
   frame()
   // Vitrine de l'aperçu : onglets (clic, flèches du clavier) et avance automatique pilotée par la
-  // fin du trait de progression (en pause au survol), lancée quand la vitrine arrive à l'écran
+  // fin du trait de progression (en pause au survol et hors écran), lancée quand la vitrine arrive à l'écran.
+  // À la souris les écrans se fondent ; au doigt et sur écran étroit ils se suivent sur une bande
+  // que l'on fait défiler (premium.css) : le défilement du système suit le doigt et garde son élan,
+  // les onglets suivent l'écran arrêté sous les yeux. L'écran affiché et ses voisins sont chargés
+  // d'avance, les autres attendent.
   all('[data-vit]').forEach(function (box) {
+    var list = box.querySelector('[role="tablist"]')
     var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'))
-    var imgs = Array.prototype.slice.call(box.querySelectorAll('.vit-screens img'))
-    var cur = 0, auto = !reduce
-    function show(i, focus) {
+    var strip = box.querySelector('.vit-screens')
+    var imgs = Array.prototype.slice.call(strip.querySelectorAll('img'))
+    var cur = 0, auto = !reduce, near = false, aim = -1, aimT = 0
+    var band = function () { return getComputedStyle(strip).display === 'flex' }
+    var at = function (k) { return imgs[k].offsetLeft - imgs[0].offsetLeft }
+    var wasBand = band(), width = strip.clientWidth
+    function warm(i) {
+      if (!near) return
+      ;[i, i + 1, i - 1].forEach(function (k) { var im = imgs[(k + imgs.length) % imgs.length]; im.classList.add('near'); im.loading = 'eager' })
+    }
+    function lit() { imgs.forEach(function (im, k) { im.classList.toggle('on', k === cur) }) }
+    // Seul l'écran de l'onglet actif est annoncé aux lecteurs d'écran
+    function tell() { imgs.forEach(function (im, k) { im.setAttribute('aria-hidden', String(k !== cur)) }) }
+    tell()
+    function mark(i, focus) {
       cur = (i + tabs.length) % tabs.length
       tabs.forEach(function (t, k) { var on = k === cur; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1 })
-      imgs.forEach(function (im, k) { im.classList.toggle('on', k === cur) })
+      tell()
+      warm(cur)
+      // L'onglet actif reste visible dans sa rangée, sans faire défiler la page
+      if (list.scrollWidth > list.clientWidth + 1) {
+        var a = tabs[cur].getBoundingClientRect(), b = list.getBoundingClientRect()
+        list.scrollTo({ left: list.scrollLeft + a.left - b.left - (list.clientWidth - a.width) / 2, behavior: reduce ? 'auto' : 'smooth' })
+      }
       if (focus) tabs[cur].focus()
       if (auto) { box.classList.remove('auto'); void box.offsetWidth; box.classList.add('auto') }
     }
-    function stop() { auto = false; box.classList.remove('auto') }
+    function show(i, focus) {
+      var from = cur
+      mark(i, focus)
+      var im = imgs[cur]
+      // L'onglet répond tout de suite ; l'écran, lui, n'arrive qu'une fois chargé : jamais de fenêtre vide
+      var ready = function (then) { if (im.complete || !im.decode) then(); else im.decode().then(then, then) }
+      if (band()) {
+        lit()
+        if (Math.abs(strip.scrollLeft - at(cur)) < 2) return
+        // Écran voisin : on y va en défilant ; « aim » retient l'écran visé, pour que les onglets ne
+        // suivent pas le trajet. Plus loin, ou animations réduites : on s'y pose, avec un fondu court.
+        if (!reduce && Math.abs(cur - from) === 1) {
+          aim = cur; clearTimeout(aimT); aimT = setTimeout(function () { aim = -1 }, 900)
+          strip.scrollTo({ left: at(cur), behavior: 'smooth' })
+          return
+        }
+        ready(function () {
+          if (imgs[cur] !== im || !band()) return
+          aim = -1
+          strip.scrollLeft = at(cur)
+          if (strip.animate) strip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+        })
+        return
+      }
+      // Fondu : l'écran suivant est posé (.near), puis apparaît en partant de zéro
+      ready(function () { if (imgs[cur] !== im) return; void im.offsetWidth; lit() })
+    }
+    function stop() { auto = false; aim = -1; box.classList.remove('auto') }
     tabs.forEach(function (t, k) { t.addEventListener('click', function () { stop(); show(k) }) })
-    box.querySelector('[role="tablist"]').addEventListener('keydown', function (e) {
+    list.addEventListener('keydown', function (e) {
       var d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
       if (d) { e.preventDefault(); stop(); show(cur + d, true) }
     })
+    // Bande : l'écran le plus proche du centre devient l'écran courant
+    var waiting = false
+    strip.addEventListener('scroll', function () {
+      if (waiting) return
+      waiting = true
+      requestAnimationFrame(function () {
+        waiting = false
+        if (!band() || !strip.clientWidth) return
+        if (aim >= 0) { if (Math.abs(strip.scrollLeft - at(aim)) < 2) aim = -1; return }
+        var i = Math.max(0, Math.min(imgs.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)))
+        if (i === cur) return
+        mark(i)
+        lit()
+      })
+    }, { passive: true })
+    // Un geste sur les écrans arrête l'avance automatique et rend la main tout de suite
+    ;['touchstart', 'pointerdown'].forEach(function (type) { strip.addEventListener(type, stop, { passive: true }) })
+    strip.addEventListener('wheel', function (e) { if (band() && Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop() }, { passive: true })
+    // Changement de largeur ou de mode (téléphone tourné) : la bande reste sur l'écran courant
+    addEventListener('resize', function () {
+      var b = band(), w = strip.clientWidth
+      if (b && (!wasBand || w !== width)) strip.scrollLeft = at(cur)
+      wasBand = b; width = w
+    })
     box.addEventListener('animationend', function (e) { if (auto && e.animationName === 'vit-fill' && !document.hidden) show(cur + 1) })
-    if (auto && 'IntersectionObserver' in window) {
-      var seen = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { seen.disconnect(); show(0) } }, { threshold: .35 })
-      seen.observe(box)
-    }
+    if ('IntersectionObserver' in window) {
+      // Les captures voisines se chargent quand la vitrine approche de l'écran
+      var soon = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { soon.disconnect(); near = true; warm(cur) } }, { rootMargin: '600px 0px' })
+      soon.observe(box)
+      // L'avance automatique commence quand la vitrine arrive à l'écran et attend dès qu'elle en sort
+      var began = false
+      new IntersectionObserver(function (es) {
+        var seen = es[0].isIntersecting
+        box.classList.toggle('away', !seen)
+        if (seen && auto && !began) { began = true; mark(cur) }
+      }, { threshold: .35 }).observe(box)
+    } else { near = true; warm(0); if (auto) mark(0) }
   })
   requestAnimationFrame(function () { document.body.classList.add('ready') })
 })()
@@ -413,7 +496,9 @@ writeFileSync(`${out}/index.html`, ENTREPRISE ? withCsp(html) : html)
   const mEnd = html.lastIndexOf('</main>')
   if (mStart > 0 && mEnd > mStart) {
     const block = '\n<section class="wrap" style="min-height:52vh;display:grid;place-content:center;text-align:center;gap:14px;padding:12vh 0"><p style="font-size:clamp(3rem,12vw,5rem);font-weight:800;margin:0;line-height:1">404</p><h1 style="margin:0">Cette page est introuvable</h1><p>La page que vous cherchez a changé d’adresse ou n’existe plus.</p><p><a class="btn btn-cta" href="/">Retour à l’accueil</a></p></section>\n'
+    // Pas de bandeau sombre sous la barre : elle est claire dès le haut de page (texte foncé sur fond clair)
     const page404 = (html.slice(0, mStart) + block + html.slice(mEnd))
+      .replace('<header class="nav" id="nav">', '<header class="nav solid" id="nav" data-claire>')
       .replace(/<title>[^<]*<\/title>/, `<title>Page introuvable — ${legalApp}</title>`)
       .replace(/<meta name="robots"[^>]*>\s*/g, '')
       .replace('</title>', '</title>\n<meta name="robots" content="noindex">')
