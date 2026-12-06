@@ -54,13 +54,13 @@ const MASCOTTE = fileURLToPath(new URL('../../assets/mascotte/', import.meta.url
 const mascotteVersion = digest(readdirSync(MASCOTTE).sort().map((f) => `${f}:${digest(readFileSync(MASCOTTE + f))}`).join('|'))
 
 /** Ajoute ?v=<empreinte> aux images et aux scripts du site (src et href vers assets/… ou vers un script
- *  à la racine) présents dans outDir ; `extra` donne le fichier source d'un script copié plus tard.
+ *  à la racine) présents dans outDir.
  *  Les adresses qui portent déjà un numéro et le contenu des scripts et des styles ne sont pas touchés. */
-export function stampAssets(html, outDir, extra = {}) {
+export function stampAssets(html, outDir) {
   const seen = new Map()
   const version = (path) => {
     if (!seen.has(path)) {
-      const file = extra[path] ?? `${outDir}/${path}`
+      const file = `${outDir}/${path}`
       seen.set(path, existsSync(file) && statSync(file).isFile() ? digest(readFileSync(file)) : '')
     }
     return seen.get(path)

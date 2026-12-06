@@ -490,9 +490,11 @@ await writeGammeIcons(out)
 const legalKey = ENTREPRISE ? 'technology' : V.dir.replace('site-', '')
 const legalApp = ENTREPRISE ? 'IAM Technology' : (GAMME.find((g) => g.key === legalKey)?.name ?? V.title.split(' — ')[0])
 writeLegalPages(out, { app: legalApp, host, icon: `/assets/${slug}-favicon.png` })
-// Empreinte dans l'adresse des images et des scripts, servis avec un cache d'un an (le script des
-// téléchargements est copié plus tard dans le site de chaque logiciel : son empreinte vient de sa source)
-html = stampAssets(html, out, { 'socle-telechargements.js': 'tools/socle/site/socle-telechargements.js' })
+// Script des liens de téléchargement toujours à jour (base commune) : il fait partie du site construit, qui
+// est recopié tel quel dans le dépôt de chaque logiciel et doit se suffire à lui-même (tests/site-build.test.ts)
+if (!ENTREPRISE) cpSync('tools/socle/site/socle-telechargements.js', `${out}/socle-telechargements.js`)
+// Empreinte dans l'adresse des images et des scripts, servis avec un cache d'un an
+html = stampAssets(html, out)
 writeFileSync(`${out}/index.html`, ENTREPRISE ? withCsp(html) : html)
 // Vraie page 404, habillée comme le site (même en-tête, pied et gamme) : contenu principal remplacé,
 // non indexée. Servie avec le statut 404 par le serveur (src/server/app.ts).

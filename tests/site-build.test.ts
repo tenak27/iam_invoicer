@@ -1,0 +1,39 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+// Le site d'un logiciel est construit ici (tools/site/build-entreprise.mjs) puis recopié tel quel dans le
+// dépôt du logiciel, qui le sert : le dossier construit doit donc se suffire à lui-même. Un fichier demandé
+// par la page et absent du dossier disparaît du site à la première recopie (c'est arrivé au script des liens
+// de téléchargement, resté introuvable en ligne sans que rien ne le signale).
+const out = join(process.cwd(), 'out', 'site-btp')
+
+/** Fichiers du site demandés par la page : ni adresse externe, ni ancre, ni route servie par le serveur. */
+function localFiles(html: string): string[] {
+  const served = /^(?:[a-z][a-z0-9+.-]*:|#|\/app\/|\/telechargements\/|\/api\/)/i
+  const paths = [...html.matchAll(/\b(?:src|href|poster)="([^"]+)"/g)]
+    .map((m) => m[1].split(/[?#]/)[0])
+    .filter((p) => p && !served.test(p))
+    .map((p) => p.replace(/^\//, ''))
+  return [...new Set(paths)]
+}
+
+describe('site construit d’un logiciel', () => {
+  beforeAll(() => {
+    execFileSync(process.execPath, ['tools/site/build-entreprise.mjs', 'btp'], { cwd: process.cwd(), stdio: 'pipe' })
+  }, 120_000)
+
+  it('contient chaque fichier local que sa page d’accueil demande', () => {
+    const files = localFiles(readFileSync(join(out, 'index.html'), 'utf8'))
+    // La page demande bien des fichiers du site (images, script des téléchargements, pages légales)
+    expect(files).toContain('socle-telechargements.js')
+    expect(files.length).toBeGreaterThan(10)
+    expect(files.filter((f) => !existsSync(join(out, f)))).toEqual([])
+  })
+
+  it('contient chaque fichier local que sa page 404 demande', () => {
+    const files = localFiles(readFileSync(join(out, '404.html'), 'utf8'))
+    expect(files.filter((f) => !existsSync(join(out, f)))).toEqual([])
+  })
+})
