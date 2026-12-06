@@ -41,8 +41,8 @@ export interface LiveChartProps {
   unit?: string
   /** Sens d'une hausse : true, bonne nouvelle (ventes) ; false, mauvaise (dépenses) ; null, ni l'un ni l'autre */
   upIsGood?: boolean | null
-  /** Phrase affichée quand les deux périodes sont vides */
-  empty?: string
+  /** Phrase affichée quand les deux périodes sont vides : une seule, ou une par période proposée */
+  empty?: string | Partial<Record<LivePeriod, string>>
   /** Délai entre deux lectures, en millisecondes (15 secondes par défaut, 5 au moins) */
   interval?: number
   /** Hauteur du tracé en pixels (réduite sur téléphone) */
@@ -733,7 +733,7 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
                 <circle key={mark.kind} className={`live-mark ${mark.kind}`} cx={hx} cy={mark.y} r={MARK} />
               ))}
             </svg>
-            {data && nothing && <p className="live-note">{empty ?? w.empty}</p>}
+            {data && nothing && <p className="live-note">{(typeof empty === 'string' ? empty : empty?.[period]) ?? w.empty}</p>}
             {!data && state === 'off' && (
               <p className="live-note">
                 Données indisponibles pour le moment.

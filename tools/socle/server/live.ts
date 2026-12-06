@@ -28,8 +28,20 @@
 //       WHERE company_id = $1 AND date >= $2::date AND date < $3::date GROUP BY 1`,
 //     [me.company_id, liveDay(b.previous), liveDay(b.end)]
 //   return liveSeries('month', rows)
+//
+// Lue sans « ::text », le pilote en fait un objet Date à minuit, heure du serveur : liveSeries le
+// reconnaît quand toutes les lignes sont ainsi. À l'inverse, des horodatages regroupés (date_trunc) rendus
+// en objets Date pour un suivi par jour se disent en dernier argument, pour qu'aucun ne passe pour un jour :
+//
+//   return liveSeries('month', rows, new Date(), 0, 'instant')
 
 export type LivePeriod = 'day' | 'month'
+
+/**
+ * Lecture des lignes datées par un objet Date (ce que rend le pilote de la base) : « civil », des jours
+ * lus d'une colonne DATE ; « instant », des horodatages ; « auto », déduit des lignes (voir liveSeries).
+ */
+export type LiveDates = 'auto' | 'civil' | 'instant'
 
 export interface LiveRow {
   /** Instant de la ligne (horodatage) ou jour civil « AAAA-MM-JJ » */
@@ -76,15 +88,16 @@ export function liveDay(at: Date, offsetMinutes = 0): string {
   return new Date(at.getTime() + offsetMinutes * MINUTE).toISOString().slice(0, 10)
 }
 
-/** Instant d'une ligne en millisecondes (null : date illisible). */
-function instant(at: unknown, period: LivePeriod, offsetMinutes: number): number | null {
+const midnight = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0
+
+/** Instant d'une ligne en millisecondes (null : date illisible). `civil` : un objet Date est un jour civil. */
+function instant(at: unknown, civil: boolean, offsetMinutes: number): number | null {
   if (at instanceof Date) {
     const t = at.getTime()
     if (Number.isNaN(t)) return null
-    // Suivi par jour : une colonne DATE lue par le pilote arrive à minuit, heure du serveur. C'est un
-    // jour civil, pris tel quel (sans le convertir, il glisserait à la veille sur un serveur décalé)
-    if (period === 'month' && at.getHours() === 0 && at.getMinutes() === 0 && at.getSeconds() === 0 && at.getMilliseconds() === 0) return Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) - offsetMinutes * MINUTE
-    return t
+    // Colonne DATE lue par le pilote : minuit, heure du serveur. C'est un jour civil, pris tel quel
+    // (sans le convertir, il glisserait à la veille sur un serveur décalé)
+    return civil ? Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) - offsetMinutes * MINUTE : t
   }
   const s = String(at ?? '').trim()
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
@@ -104,8 +117,15 @@ const cumulate = (steps: number[]) => {
  * Séries cumulées de la période en cours et de la précédente. Sont ignorées : les lignes hors de ces
  * deux périodes, celles datées après `now` (saisies à l'avance) et celles dont la date ou la valeur est
  * illisible.
+ *
+ * `dates` dit comment lire les lignes datées par un objet Date. Sans consigne (« auto »), elles sont
+ * des jours civils quand le suivi est par jour et que chacune est à minuit, heure du serveur — ce que
+ * donne une colonne DATE. Une seule autre heure et ce sont des horodatages : regroupés à la minute ou à
+ * l'heure, l'un d'eux tombe parfois pile à minuit et ne doit pas changer de jour pour autant.
  */
-export function liveSeries(period: LivePeriod, rows: readonly LiveRow[], now: Date = new Date(), offsetMinutes = 0): LiveSeries {
+export function liveSeries(period: LivePeriod, rows: readonly LiveRow[], now: Date = new Date(), offsetMinutes = 0, dates: LiveDates = 'auto'): LiveSeries {
+  const stamps = (rows ?? []).filter((r) => r?.at instanceof Date && !Number.isNaN(r.at.getTime())).map((r) => r.at as Date)
+  const civil = dates === 'civil' || (dates === 'auto' && period === 'month' && stamps.length > 0 && stamps.every(midnight))
   const b = liveBounds(period, now, offsetMinutes)
   const step = period === 'day' ? HOUR : DAY
   const count = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / step)
@@ -122,7 +142,7 @@ export function liveSeries(period: LivePeriod, rows: readonly LiveRow[], now: Da
     if (r?.value === null || r?.value === undefined || r.value === '') continue
     const v = Number(r.value)
     if (!Number.isFinite(v)) continue
-    const at = instant(r.at, period, offsetMinutes)
+    const at = instant(r.at, civil, offsetMinutes)
     if (at === null || at < p0 || at >= b.end.getTime() || at > t) continue
     if (at >= t0) during[Math.floor((at - t0) / step)] += v
     else {

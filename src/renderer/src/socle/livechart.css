@@ -8,12 +8,13 @@
    chaque palette des applications (écart visible en vision normale comme en vision des couleurs
    altérée) : 50 % d'encre sur fond clair, 40 % sur fond sombre. --live-surface est le fond des pièces
    posées sur la carte (infobulle, période choisie, en-tête du tableau) : une application dont la carte
-   n'a pas la couleur de --surface le règle sur le conteneur. Le point du moment et les repères n'en
-   dépendent pas : leur anneau est une découpe du tracé. */
+   n'a pas la couleur de --surface le règle sur la carte, sur un conteneur ou sur .live (la feuille ne le
+   déclare pas elle-même, pour ne pas écraser la valeur héritée ; elle le lit dans --live-paper). Le
+   point du moment et les repères n'en dépendent pas : leur anneau est une découpe du tracé. */
 
 .live {
   --live-accent: var(--chart-1, var(--c-primary, #1d6fd6));
-  --live-surface: var(--surface, #fff);
+  --live-paper: var(--live-surface, var(--surface, #fff));
   --live-ink: var(--text, #2f2b3d);
   --live-soft: var(--text-2, var(--live-ink));
   --live-quiet: var(--muted, #6d6b77);
@@ -31,10 +32,10 @@
   :root:not([data-theme='light']) .live { --live-ghost: #76778e; }
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
-  .live { --live-ghost: color-mix(in srgb, var(--live-ink) 50%, var(--live-surface)); }
-  :root[data-theme='dark'] .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-surface)); }
+  .live { --live-ghost: color-mix(in srgb, var(--live-ink) 50%, var(--live-paper)); }
+  :root[data-theme='dark'] .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-paper)); }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-surface)); }
+    :root:not([data-theme='light']) .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-paper)); }
   }
 }
 
@@ -68,7 +69,7 @@
   transition: background-color .16s ease, color .16s ease, box-shadow .16s ease, transform .1s ease-out;
 }
 .live-toggle { border: 1px solid var(--live-rule); }
-.live-seg button[aria-pressed='true'] { background: var(--live-surface); color: var(--live-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.live-seg button[aria-pressed='true'] { background: var(--live-paper); color: var(--live-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
 .live-seg button:hover, .live-toggle:hover { color: var(--live-ink); }
 .live-toggle[aria-pressed='true'] { background: var(--surface-2, transparent); color: var(--live-ink); }
 /* Réponse dès l'appui, pas au relâchement */
@@ -143,7 +144,7 @@
   text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--live-quiet); pointer-events: none;
 }
 .live-retry {
-  appearance: none; pointer-events: auto; border: 1px solid var(--live-rule); background: var(--live-surface); color: var(--live-ink);
+  appearance: none; pointer-events: auto; border: 1px solid var(--live-rule); background: var(--live-paper); color: var(--live-ink);
   font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 14px; min-height: 34px; border-radius: 9px; cursor: pointer;
   transition: transform .1s ease-out;
 }
@@ -153,7 +154,7 @@
 .live-tip { position: absolute; top: 2px; left: 0; z-index: 2; max-width: 100%; pointer-events: none; will-change: transform; }
 .live-tip-in {
   min-width: 150px; padding: 9px 12px 10px; border-radius: 12px; border: 1px solid var(--line, rgba(0, 0, 0, .1)); white-space: nowrap;
-  background: var(--live-surface); box-shadow: 0 12px 30px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
+  background: var(--live-paper); box-shadow: 0 12px 30px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
   font-size: 12.5px; line-height: 1.4; color: var(--live-ink);
   opacity: 0; transform: scale(.97); transform-origin: 50% 0; transition: opacity .12s ease, transform .16s var(--live-ease);
 }
@@ -164,7 +165,7 @@
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red 50%, blue)) {
   @media (hover: hover) and (pointer: fine) {
     html:not(.lowend) .live-tip-in {
-      background: color-mix(in srgb, var(--live-surface) 80%, transparent);
+      background: color-mix(in srgb, var(--live-paper) 80%, transparent);
       -webkit-backdrop-filter: blur(18px) saturate(170%);
       backdrop-filter: blur(18px) saturate(170%);
     }
@@ -183,7 +184,7 @@
 .live-table table { width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .live-table th, .live-table td { padding: 7px 12px; text-align: right; white-space: nowrap; border: 0; background: none; color: var(--live-ink); }
 .live-table th:first-child, .live-table td:first-child { text-align: left; }
-.live-table thead th { position: sticky; top: 0; z-index: 1; background: var(--live-surface); font-weight: 600; color: var(--live-soft); box-shadow: inset 0 -1px 0 var(--live-rule); }
+.live-table thead th { position: sticky; top: 0; z-index: 1; background: var(--live-paper); font-weight: 600; color: var(--live-soft); box-shadow: inset 0 -1px 0 var(--live-rule); }
 .live-table tbody th { font-weight: 500; color: var(--live-soft); }
 .live-table tbody tr + tr > * { box-shadow: inset 0 1px 0 var(--live-rule); }
 .live-table tr[data-now] > * { font-weight: 700; color: var(--live-ink); }
@@ -202,10 +203,10 @@
   .live-seg button:active, .live-toggle:active, .live-retry:active { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .live-tip-in { background: var(--live-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .live-tip-in { background: var(--live-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  .live-tip-in { background: var(--live-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--live-ink); }
+  .live-tip-in { background: var(--live-paper); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--live-ink); }
   .live-rule { stroke: var(--line-strong, var(--line, #d9dbe3)); }
   .live-prev { stroke: var(--live-soft); }
   .live-pill, .live-seg, .live-toggle, .live-table { border-color: var(--live-soft); }
