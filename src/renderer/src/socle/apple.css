@@ -1,0 +1,91 @@
+/* =====================================================================
+   Finition « fluide » commune des applications IAM, chargée par touch.ts. Base commune : source
+   iam-erp/tools/socle/renderer/apple.css, recopiée par sync.mjs ; ne pas modifier ici.
+
+   Principes (présentations de design d'Apple, portées au web) :
+   – la typographie change avec la taille : grands titres resserrés, petit texte un peu ouvert ;
+   – les barres sont une matière translucide sous laquelle le contenu défile, pas une bande opaque ;
+   – ce qui se tire au doigt (feuille, tiroir, notification) reçoit tout le geste : touch-action ;
+   – « Réduire la transparence » et « Augmenter le contraste » (réglages du système) donnent des
+     fonds pleins et des bords nets ; au doigt, seuls les appareils qui tiennent le flou sans
+     saccade le reçoivent (classe « materials » posée par fluid.ts), les autres gardent leurs
+     barres pleines.
+
+   Cette feuille peut arriver avant celles de l'application : ses sélecteurs portent « html » ou
+   « :root » pour l'emporter sur une règle d'élément, sans jamais battre un choix fait par classe.
+   ===================================================================== */
+
+/* ---------- Typographie : l'interlettrage suit la taille ----------
+   (12px − taille) × 0,04, borné : neutre à 12 px, −0,32 px à 20 px, −0,022em au plus serré
+   (32 px et plus), +0,012em au plus ouvert (10 px). La variable n'est pas calculée ici mais à
+   l'endroit où elle sert : « 1em » y vaut donc la taille du texte concerné. */
+:root { --track: clamp(-0.022em, calc((12px - 1em) * 0.04), 0.012em); }
+html h1, html h2, html h3, html h4, html h5, html h6,
+html p, html li, html dt, html dd, html td, html th, html label, html legend, html figcaption, html blockquote,
+html input, html select, html textarea, html button { letter-spacing: var(--track); }
+:where(.kpi-value, .kpi-sub, .page-subtitle, .navbar-title) { letter-spacing: var(--track); }
+/* Paragraphes : pas de mot seul sur la dernière ligne */
+html p { text-wrap: pretty; }
+
+/* ---------- Matières : barres translucides, le contenu défile dessous ----------
+   La matière est portée par un calque (::before), jamais par la barre elle-même : un flou posé
+   sur la barre enfermerait la recherche et les panneaux qu'elle contient (éléments « fixed »).
+   « !important » : sur les écrans tactiles, la feuille de l'application coupe tous les flous ; la
+   classe « materials » n'est posée que là où celui des barres est tenu sans saccade. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:root.materials :is(.navbar, .tabbar) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
+  html:root.materials :is(.navbar, .tabbar)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important; backdrop-filter: saturate(180%) blur(20px) !important;
+  }
+}
+
+/* ---------- Feuille du téléphone : tirée par son en-tête (fluid.ts) ---------- */
+@media (max-width: 900px) {
+  :root .modal-head { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* La poignée dit qu'on peut tirer : un peu plus large, bien centrée */
+  :root .modal-head::before { width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; top: 7px; }
+}
+/* Pendant et après un geste : le voile passe sur un calque dont seule l'opacité change, et le fond
+   de la feuille se prolonge sous elle quand elle est tirée vers le haut (élastique, rebond). */
+html:root .modal-backdrop[data-fluid] { background: transparent; }
+html:root .modal-backdrop[data-fluid]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--sheet-scrim, var(--scrim)); opacity: var(--sheet-dim, 1); will-change: opacity;
+}
+/* Au-dessus de la feuille : son ombre portée ne doit pas marquer la jointure */
+html:root .modal-backdrop[data-fluid]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 1; pointer-events: none;
+  background: var(--sheet-bg, var(--surface));
+  transform-origin: 50% 100%; transform: scaleY(var(--sheet-lift, 0));
+}
+
+/* ---------- Tiroir du menu et notifications : le geste leur revient ---------- */
+@media (max-width: 900px) {
+  :root .nav-open :is(.sidebar, .glass-sb) { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+}
+:root .toast { touch-action: none; -webkit-user-select: none; user-select: none; }
+
+/* ---------- Réduire la transparence : des fonds pleins, plus de flou ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  html:root.materials :is(.navbar, .tabbar)::before { background: var(--surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:root .modal-backdrop, html:root .glass-sb, html:root .app .content .card, html:root .app .content .mini-kpi { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Habillage « verre » : les surfaces deviennent opaques, dans le thème en cours */
+  html:root { --gsb-panel: #f3f5f9; --gsb-card: #fff; --gsb-kpi: #fff; --gsb-chip: #fff; --gsb-pill: #fff; --gsb-hover: #e9edf4; }
+  html:root[data-theme='dark'] { --gsb-panel: #262a40; --gsb-card: #2f3349; --gsb-kpi: #2f3349; --gsb-chip: #3a3f58; --gsb-pill: #3a3f58; --gsb-hover: #343952; }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  html:root:not([data-theme='light']) { --gsb-panel: #262a40; --gsb-card: #2f3349; --gsb-kpi: #2f3349; --gsb-chip: #3a3f58; --gsb-pill: #3a3f58; --gsb-hover: #343952; }
+}
+
+/* ---------- Augmenter le contraste : fonds pleins, bords nets, repère du clavier épais ---------- */
+@media (prefers-contrast: more) {
+  html:root.materials :is(.navbar, .tabbar)::before { background: var(--surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:root .navbar, html:root .tabbar, html:root .modal, html:root .pop-panel, html:root .toast, html:root .glass-sb { outline: 1px solid var(--line-strong, currentColor); outline-offset: -1px; }
+  html:root :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+}
+
+/* ---------- Réduire les animations : la poignée reste, rien d'autre ne change ici ----------
+   (fluid.ts garde le suivi du doigt et retire les ressorts ; motion.css remplace les déplacements
+   par des fondus) */

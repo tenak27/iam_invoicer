@@ -14,15 +14,34 @@
 // tools/socle/server/integrations.ts et recovery.ts).
 // IAM REMINDER a ses propres notifications natives (rappels géolocalisés) : pas de service Android ni
 // de bureau.
+// Les applications de EXTRA gardent leur propre copie de la base (licences, MCP… ont leurs variantes) :
+// elles ne reçoivent que ce qui est identique partout — tactile, gestes fluides, matières, mouvement,
+// envoi compressé des fichiers — selon leur liste.
+// Toutes reçoivent l'écran de lancement, écrit dans src/renderer/index.html (launch.mjs).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { applyLaunch } from './launch.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const docs = resolve(here, '../../..')
 export const APPS = ['iam-mails', 'iam-btp', 'iam-ecommerce', 'iam-reminder', 'iam-education', 'iam-cloud', 'iam-sante', 'iam-location', 'faso-artisans', 'iam-traffic']
 const SELF = 'iam-erp'
 const NO_BACKGROUND = new Set(['iam-reminder'])
+const FLUID = ['touch.ts', 'fluid.ts', 'apple.css', 'motion.css']
+/** Copies partielles : fichiers de renderer/ et de server/ à recopier tels quels. */
+export const EXTRA = {
+  'iam-depense': { renderer: FLUID, server: ['static.ts'] },
+  'iam-sentinel': { renderer: FLUID, server: ['static.ts'] },
+  'iam-resto': { renderer: FLUID, server: ['static.ts'] },
+  'traore-depenses': { renderer: FLUID, server: ['static.ts'] },
+  // La console a sa propre feuille de mouvement (motion.css à côté de main.tsx)
+  'iam-console': { renderer: ['touch.ts', 'fluid.ts', 'apple.css'], server: ['static.ts'] },
+  // Interface à part (lecteur vidéo) : seulement l'envoi compressé et l'écran de lancement
+  'iam-media': { renderer: [], server: ['static.ts'] }
+}
+// Écran de lancement : thème posé d'avance et feuille, chargés par index.html
+const LAUNCH_FILES = ['renderer/public/socle/theme-boot.js', 'renderer/public/socle/launch.css']
 
 let changed = 0
 function put(src, dst, transform) {
@@ -41,7 +60,7 @@ function copyTree(from, to, filter = () => true) {
 }
 
 const wanted = process.argv.slice(2)
-for (const app of [...APPS, SELF]) {
+for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
   if (wanted.length && !wanted.includes(app)) continue
   const root = join(docs, app)
   if (!existsSync(root)) {
@@ -52,9 +71,14 @@ for (const app of [...APPS, SELF]) {
   // Survol réservé à la souris, appliqué à la compilation de l'interface (Vite lit ce fichier tout seul)
   put(join(here, 'build/postcss.config.mjs'), join(root, 'postcss.config.mjs'))
   if (app === SELF) {
-    for (const f of ['touch.ts', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx']) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx']) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
     // Images de la mascotte (public/socle/mascotte)
     copyTree(join(here, 'renderer/public/socle/mascotte'), join(root, 'src/renderer/public/socle/mascotte'))
+    for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))
+  } else if (EXTRA[app]) {
+    for (const f of EXTRA[app].renderer) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+    for (const f of EXTRA[app].server) put(join(here, 'server', f), join(root, 'src/server/socle', f))
+    for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))
   } else {
     copyTree(join(here, 'server'), join(root, 'src/server/socle'))
     for (const f of readdirSync(join(here, 'renderer'))) if (/\.(tsx?|css)$/.test(f)) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
@@ -71,5 +95,7 @@ for (const app of [...APPS, SELF]) {
       }
     }
   }
-  console.log(`${app.padEnd(14)} ${changed ? changed + ' fichier(s) mis à jour' : 'à jour'}`)
+  // Écran de lancement dans la page d'entrée (logo et palette par défaut de l'application)
+  if (applyLaunch(root)) changed++
+  console.log(`${app.padEnd(16)} ${changed ? changed + ' fichier(s) mis à jour' : 'à jour'}`)
 }

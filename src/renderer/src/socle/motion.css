@@ -95,15 +95,16 @@
 
 /* ---------- Fenêtres : centrées, sans rebond ; la fermeture est plus courte que l'ouverture ---------- */
 .modal-backdrop { animation: iam-fade-in 200ms var(--ease-out); }
-@media (min-width: 761px) {
+@media (min-width: 901px) {
   .modal { animation: iam-modal-in 220ms var(--ease-out); }
 }
 @keyframes iam-modal-in { from { opacity: 0; transform: scale(.96); } }
 .modal-backdrop.closing { animation: iam-fade-out 150ms var(--ease-out) forwards; }
 .modal-backdrop.closing .modal { animation: iam-modal-out 150ms var(--ease-out) forwards; }
 @keyframes iam-modal-out { to { opacity: 0; transform: scale(.97); } }
-/* Téléphone : la fenêtre est une feuille qui monte du bas (courbe d'iOS) et y redescend */
-@media (max-width: 760px) {
+/* Téléphone et petite tablette (même seuil que la mise en page : 900 px) : la fenêtre est une
+   feuille qui monte du bas (courbe d'iOS) et y redescend */
+@media (max-width: 900px) {
   .modal, .modal-wide { animation: iam-sheet-in 340ms var(--ease-drawer); }
   .modal-backdrop.closing .modal { animation: iam-sheet-out 150ms var(--ease-out) forwards; }
 }

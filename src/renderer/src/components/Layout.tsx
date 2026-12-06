@@ -311,7 +311,7 @@ export function Layout({ children }: { children: ReactNode }) {
         name={user.full_name || user.username}
         address={user.username}
         companyName={whiteLabel ? 'Gestion commerciale' : (company.name || 'Votre société')}
-        logoSrc={whiteLabel && company.logo ? company.logo : './logo.svg'}
+        logoSrc={whiteLabel && company.logo ? company.logo : './favicon.svg'}
         wordmark={whiteLabel ? <span className="gsb-wordtext">{company.name}</span> : undefined}
         fold={fold}
         bottomSlot={<SidebarArt />}

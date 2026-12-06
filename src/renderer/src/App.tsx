@@ -215,7 +215,11 @@ export default function App() {
   )
 }
 
-/** Démarrage : la base est en cours d'ouverture (la première fois, elle est créée). */
+/**
+ * Démarrage : la base est en cours d'ouverture (la première fois, elle est créée). Tant que
+ * l'attente est courte, l'écran de lancement de la page reste devant cette carte ; `data-slow`
+ * le fait s'effacer pour laisser lire l'explication (base commune, launch.mjs).
+ */
 function StartupScreen() {
   const [slow, setSlow] = useState(false)
   useEffect(() => {
@@ -224,7 +228,7 @@ function StartupScreen() {
   }, [])
   return (
     <div className="auth-screen">
-      <div className="auth-card startup-card" role="status" aria-live="polite">
+      <div className="auth-card startup-card" role="status" aria-live="polite" data-slow={slow || undefined}>
         <img src="./favicon.svg" width={56} height={56} alt="" />
         <h1>IAM INVOICER</h1>
         <div className="startup-spinner" aria-hidden="true" />

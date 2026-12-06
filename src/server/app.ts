@@ -19,7 +19,7 @@
 // Authentification : en-tête « Authorization: Bearer <jeton> ».
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import type { Db } from '../main/db'
@@ -43,6 +43,7 @@ import { integrationsConfig } from './integrations'
 import { IntegrationsService } from '../../tools/socle/server/integrations'
 import { recoveryConfig } from './recovery'
 import { RecoveryService } from '../../tools/socle/server/recovery'
+import { sendStatic } from '../../tools/socle/server/static'
 import { clientIp as ipOf, contentSecurityPolicy, fileCsp, isPrivateAddress, Limiter, securityHeaders } from './security'
 
 export interface ServerOptions {
@@ -456,25 +457,20 @@ export function createHandler(opts: ServerOptions) {
     }
     if (!existsSync(file)) throw new HttpError(404, 'Page introuvable.')
     const ext = extname(file)
-    res.writeHead(200, {
+    // Compressé quand le navigateur l'accepte, « 304 » pour qui a déjà la bonne version (base commune)
+    return sendStatic(req, res, file, {
       'Content-Type': MIME[ext] ?? 'application/octet-stream',
       // Les fichiers compilés portent une empreinte dans leur nom : cache long, sauf les pages et les installateurs.
       'Cache-Control': ext === '.html' || download ? 'no-cache' : 'public, max-age=31536000, immutable',
       ...(ext === '.html' ? { 'Content-Security-Policy': fileCsp(file) } : {}),
       ...(download ? { 'Content-Disposition': `attachment; filename="${encodeURIComponent(file.split(sep).pop()!)}"`, 'Content-Length': String(statSync(file).size) } : {})
     })
-    if (req.method === 'HEAD') return res.end()
-    createReadStream(file).pipe(res)
   }
 
   /** Vraie page 404 d'un site : sa page 404.html si elle existe, sinon une page minimale ; statut 404. */
   function serve404(req: IncomingMessage, res: ServerResponse, root: string) {
     const page = join(root, '404.html')
-    if (existsSync(page) && statSync(page).isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': fileCsp(page) })
-      if (req.method === 'HEAD') return res.end()
-      return createReadStream(page).pipe(res)
-    }
+    if (existsSync(page) && statSync(page).isFile()) return sendStatic(req, res, page, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': fileCsp(page) }, 404)
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })
     if (req.method === 'HEAD') return res.end()
     res.end('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Page introuvable</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:14vh 24px;color:#1e293b"><h1 style="font-size:3rem;margin:0">404</h1><p>Cette page est introuvable.</p><p><a href="/" style="color:#2563eb">Retour à l’accueil</a></p></body></html>')

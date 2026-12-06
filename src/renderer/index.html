@@ -11,9 +11,20 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>IAM INVOICER</title>
+    <!-- lancement (base commune : écrit par tools/socle/sync.mjs, ne pas modifier ici) -->
+    <script src="/socle/theme-boot.js?v=1" data-palette="ciel"></script>
+    <link rel="stylesheet" href="/socle/launch.css?v=1" />
+    <!-- /lancement -->
   </head>
   <body>
     <div id="root"></div>
+    <!-- lancement (base commune : écrit par tools/socle/sync.mjs, ne pas modifier ici) -->
+    <div id="launch" hidden role="status" aria-label="Chargement de l’application">
+      <img src="./favicon.svg" width="76" height="76" alt="" />
+      <i aria-hidden="true"></i>
+      <p>Connexion lente : l’application arrive.<br /><a href="">Recharger</a></p>
+    </div>
+    <!-- /lancement -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

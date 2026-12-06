@@ -7,7 +7,11 @@
 //   les lignes et les cartes cliquables qui ne sont pas des boutons ; retiré dès que le doigt
 //   glisse (défilement) ;
 // - écouteur touchstart passif : sans lui, Safari (iPhone) n'applique pas les styles :active ;
-// - champ en cours de saisie ramené au-dessus du clavier quand celui-ci s'ouvre.
+// - champ en cours de saisie ramené au-dessus du clavier quand celui-ci s'ouvre ;
+// - gestes fluides (fluid.ts) : feuille du téléphone, tiroir du menu et notifications suivent le doigt.
+
+import './apple.css'
+import { initFluid } from './fluid'
 
 const SELECTOR = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], label, summary, select, [data-press]'
 
@@ -72,4 +76,6 @@ export function initTouch() {
       if (shrunk && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80)
     })
   }
+
+  initFluid()
 }

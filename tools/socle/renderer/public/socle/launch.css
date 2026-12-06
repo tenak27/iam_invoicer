@@ -1,0 +1,74 @@
+/* =====================================================================
+   Écran de lancement des applications IAM. Base commune : source
+   iam-erp/tools/socle/renderer/public/socle/launch.css, recopiée par sync.mjs ; ne pas modifier ici.
+   Chargée par index.html avant la feuille de l'application (balises écrites par launch.mjs).
+
+   Le bloc #launch suit #root dans la page. Il couvre l'écran dès le premier affichage, puis
+   s'efface (fondu) quand l'application a rendu son premier écran dans #root. Tant qu'elle n'y
+   affiche que son attente de connexion (« .boot », ou la carte de démarrage d'IAM INVOICER), le
+   lancement reste devant : un seul écran d'attente, pas deux qui se suivent.
+
+   Fichier gardé un an par le navigateur : index.html l'appelle avec un numéro (?v=…), à augmenter
+   dans tools/socle/launch.mjs quand ce fichier change.
+   ===================================================================== */
+
+/* Couleurs « --l-* » : secours tant que la feuille de l'application n'est pas arrivée ; ses jetons
+   (--bg, --muted, --primary) prennent le relais ensuite. Le fond reprend aussi les dégradés de la
+   page (background: inherit). « display » en !important : la balise porte l'attribut « hidden »,
+   qui la garde invisible si cette feuille ne se charge pas. */
+#launch {
+  --l-bg: #f6f7fb; --l-ink: #6d6b77; --l-tint: #1b6ef3;
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: grid !important; place-content: center; justify-items: center; gap: 24px; padding: 24px;
+  background: inherit; background-color: var(--bg, var(--m-bg, var(--l-bg)));
+  color: var(--muted, var(--l-ink)); font-size: 13.5px; font-weight: 500; line-height: 1.45; text-align: center;
+  transition: opacity .28s cubic-bezier(.23, 1, .32, 1), visibility .28s;
+}
+@media (prefers-color-scheme: dark) { #launch { --l-bg: #171a26; --l-ink: #a9acc0; --l-tint: #7fb0f5; } }
+:root[data-theme='dark'] #launch { --l-bg: #171a26; --l-ink: #a9acc0; --l-tint: #7fb0f5; }
+:root[data-theme='light'] #launch { --l-bg: #f6f7fb; --l-ink: #6d6b77; --l-tint: #1b6ef3; }
+
+#launch img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(16, 24, 48, .16)); }
+
+/* Barre d'attente : seulement si l'attente dure (0,7 s), pour ne pas clignoter quand tout est rapide.
+   « --l-off » coupe les animations : absent, chacune prend sa valeur de repli ; « none » une fois le
+   lancement effacé (plus rien ne tourne derrière l'application, et le lien « Recharger » redevient
+   caché, donc inatteignable au clavier) ; « initial » le remet à l'état absent pendant l'attente
+   de connexion. Délais en !important : la feuille des applications ramène tous les délais à zéro
+   quand l'appareil demande moins d'animations, or ceux-ci ont un sens. */
+#launch i {
+  display: block; width: 112px; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(128, 132, 150, .24);
+  opacity: 0; animation: var(--l-off, launch-in .3s .7s forwards); animation-delay: .7s !important;
+}
+#launch i::after {
+  content: ''; display: block; width: 42%; height: 100%; border-radius: inherit; background: var(--primary, var(--l-tint));
+  animation: var(--l-off, launch-run 1.15s cubic-bezier(.65, 0, .35, 1) infinite);
+}
+/* Après dix secondes : dire que c'est le réseau, et offrir de recharger */
+#launch p {
+  margin: 0; max-width: 40ch; opacity: 0; visibility: hidden;
+  animation: var(--l-off, launch-in .4s 10s forwards); animation-delay: 10s !important;
+}
+#launch a { display: inline-block; margin-top: 6px; padding: 4px 8px; color: var(--primary, var(--l-tint)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes launch-in { to { opacity: 1; visibility: visible; } }
+@keyframes launch-run { from { transform: translateX(-105%); } to { transform: translateX(245%); } }
+@keyframes launch-pulse { from { opacity: .35; } to { opacity: 1; } }
+
+/* Réduire les animations : la barre ne court plus, elle bat doucement */
+@media (prefers-reduced-motion: reduce) {
+  #launch i::after {
+    width: 100%; animation: var(--l-off, launch-pulse 1.4s ease-in-out infinite alternate);
+    animation-duration: 1.4s !important; animation-iteration-count: infinite !important;
+  }
+}
+
+/* L'application a rendu son premier écran : le lancement s'efface… */
+#root:not(:empty) + #launch { opacity: 0; visibility: hidden; pointer-events: none; --l-off: none; }
+/* … sauf tant qu'elle n'affiche que son attente de connexion (navigateurs qui savent lire :has ;
+   les autres voient simplement l'attente de l'application) */
+@supports selector(:has(*)) {
+  #root:has(> .boot, .startup-card:not([data-slow])) + #launch { opacity: 1; visibility: visible; pointer-events: auto; --l-off: initial; }
+}
+
+@media print { #launch { display: none !important; } }
