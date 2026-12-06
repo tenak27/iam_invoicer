@@ -8,6 +8,8 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
 import { createHandler } from '../src/server/app'
+import { recoveryConfig } from '../src/server/recovery'
+import { RecoveryService } from '../tools/socle/server/recovery'
 
 let db: Db
 let server: Server
@@ -103,5 +105,70 @@ describe('IAM INVOICER : mot de passe oublié', () => {
     const blocked = await post('/api/socle/recovery/contacts', { email: '', phone: '', password: 'nouveau-secret-2026' }, t)
     expect(blocked.status).toBe(429)
     expect(blocked.json.error).toMatch(/quart d’heure/)
+  })
+
+  it('code refusé : même réponse et mêmes instructions en base, que le compte existe ou non', async () => {
+    const GENERIC = 'Code incorrect ou expiré : vérifiez-le, ou demandez-en un nouveau (5 essais par code).'
+    // Base espionnée : les instructions lancées par chaque essai, sans leurs valeurs
+    const seen: string[] = []
+    const spy = new Proxy(db, {
+      get(target, prop, receiver) {
+        const v = Reflect.get(target, prop, receiver)
+        if (typeof v !== 'function') return v
+        if (prop !== 'query' && prop !== 'one') return v.bind(target)
+        return (sql: string, params?: unknown[]) => {
+          seen.push(String(sql).replace(/\s+/g, ' ').trim())
+          return v.call(target, sql, params)
+        }
+      }
+    }) as Db
+    const admin = (await db.one<{ id: number }>("SELECT id FROM users WHERE username = 'admin'"))!.id
+    const config = recoveryConfig(spy)
+    // Comme dans les applications où l'on se connecte avec son adresse : « chef@exemple.org » est un identifiant de connexion
+    const findUser = async (identifier: string) => {
+      const id = await config.findUser(identifier)
+      return identifier === 'chef@exemple.org' ? admin : id
+    }
+    const service = new RecoveryService({ db: spy, app: 'IAM INVOICER', config: { ...config, findUser }, resolveUser: async () => null })
+    let n = 0
+    const attempt = async (identifier: string) => {
+      seen.length = 0
+      const error = await service.reset({ identifier, code: '123456', password: 'autre-secret-2026' }, `10.9.0.${++n}`).then(
+        () => null,
+        (e: Error) => e.message
+      )
+      return { error, sql: [...seen] }
+    }
+    await db.query('DELETE FROM socle_recovery_codes')
+    // Premier appel du service : il crée ses tables (une fois), hors de la comparaison
+    await attempt('premier appel')
+
+    // Sans code en cours : un compte et un identifiant inconnu, sous chaque forme d'identifiant
+    const pairs: [string, string][] = [
+      ['admin', 'personne'],
+      ['chef@exemple.org', 'personne@exemple.org'],
+      ['awa@iamtechnology.store', 'autre@exemple.org'],
+      ['70112233', '70998877']
+    ]
+    for (const [real, ghost] of pairs) {
+      const known = await attempt(real)
+      const unknown = await attempt(ghost)
+      expect(known.error, real).toBe(GENERIC)
+      expect(unknown.error, ghost).toBe(GENERIC)
+      expect(unknown.sql, `${ghost} / ${real}`).toEqual(known.sql)
+      expect(known.sql.filter((q) => q.startsWith('UPDATE socle_recovery_codes'))).toHaveLength(1)
+    }
+
+    // Code en cours et mauvais code : le même message du premier essai au dernier, puis après, et le
+    // même travail qu'un identifiant inconnu
+    await db.query("INSERT INTO socle_recovery_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '15 minutes')", [admin, 'ab'.repeat(32)])
+    const ghost = await attempt('personne')
+    for (let i = 0; i < 7; i++) {
+      const r = await attempt('admin')
+      expect(r.error, `essai ${i + 1}`).toBe(GENERIC)
+      expect(r.sql, `essai ${i + 1}`).toEqual(ghost.sql)
+    }
+    // Le code épuisé est retiré dès le cinquième essai
+    expect(await db.query('SELECT 1 FROM socle_recovery_codes')).toEqual([])
   })
 })

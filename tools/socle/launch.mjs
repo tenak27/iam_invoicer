@@ -29,11 +29,14 @@ const CLOSE = '<!-- /lancement -->'
 const BLOCK = /[ \t]*<!-- lancement \(base commune[^>]*-->[\s\S]*?<!-- \/lancement -->[ \t]*\r?\n?/g
 const ROOT = /<div id="root"><\/div>[ \t]*(?:\r?\n)?/
 
-// Du logo que l'application affiche déjà (aucun téléchargement en plus) au plus petit
-const LOGOS = ['logo.svg', 'logo.png', 'favicon.svg', 'apple-touch-icon.png', 'favicon.png']
+// L'icône du produit d'abord : celle de l'écran d'accueil et de l'onglet, à sa couleur (on
+// reconnaît l'application avant même qu'elle arrive), détourée et assez grande pour un écran dense
+// (192 px pour 76 affichés). Sinon le logo que l'application affiche ensuite. L'icône d'iOS vient en
+// dernier : elle est pleine, sans coins arrondis.
+const LOGOS = ['icon-192.png', 'logo.svg', 'favicon.svg', 'logo.png', 'favicon.png', 'apple-touch-icon.png']
 const MAX_LOGO_BYTES = 64 * 1024
 
-/** Logo du lancement : le premier de la liste qui existe et reste léger (sinon le plus léger). */
+/** Image du lancement : la première de la liste qui existe et reste légère (sinon la plus légère). */
 export function launchLogo(publicDir) {
   const found = LOGOS.filter((f) => existsSync(join(publicDir, f))).map((f) => ({ f, size: statSync(join(publicDir, f)).size }))
   if (!found.length) return null

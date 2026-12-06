@@ -14,9 +14,10 @@
 // tools/socle/server/integrations.ts et recovery.ts).
 // IAM REMINDER a ses propres notifications natives (rappels géolocalisés) : pas de service Android ni
 // de bureau.
-// Les applications de EXTRA gardent leur propre copie de la base (licences, MCP… ont leurs variantes) :
-// elles ne reçoivent que ce qui est identique partout — tactile, gestes fluides, matières, mouvement,
-// envoi compressé des fichiers — selon leur liste.
+// Les applications de EXTRA ne prennent qu'une partie de la base : les fichiers de leur liste (tactile,
+// gestes fluides, matières, mouvement, envoi compressé), et, avec « keep », la mise à jour de ceux de
+// la base qu'elles possèdent déjà — jamais un fichier qu'elles n'ont pas. Sans « keep », leur copie a
+// ses variantes et n'est pas touchée (Traoré Dépenses, la console).
 // Toutes reçoivent l'écran de lancement, écrit dans src/renderer/index.html (launch.mjs).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -29,16 +30,17 @@ export const APPS = ['iam-mails', 'iam-btp', 'iam-ecommerce', 'iam-reminder', 'i
 const SELF = 'iam-erp'
 const NO_BACKGROUND = new Set(['iam-reminder'])
 const FLUID = ['touch.ts', 'fluid.ts', 'apple.css', 'motion.css']
-/** Copies partielles : fichiers de renderer/ et de server/ à recopier tels quels. */
+/** Copies partielles : fichiers de renderer/ et de server/ à recopier tels quels ; keep : voir l'en-tête. */
 export const EXTRA = {
-  'iam-depense': { renderer: FLUID, server: ['static.ts'] },
-  'iam-sentinel': { renderer: FLUID, server: ['static.ts'] },
-  'iam-resto': { renderer: FLUID, server: ['static.ts'] },
+  'iam-depense': { renderer: FLUID, server: ['static.ts'], keep: true },
+  'iam-sentinel': { renderer: FLUID, server: ['static.ts'], keep: true },
+  'iam-resto': { renderer: FLUID, server: ['static.ts'], keep: true },
   'traore-depenses': { renderer: FLUID, server: ['static.ts'] },
   // La console a sa propre feuille de mouvement (motion.css à côté de main.tsx)
   'iam-console': { renderer: ['touch.ts', 'fluid.ts', 'apple.css'], server: ['static.ts'] },
-  // Interface à part (lecteur vidéo) : seulement l'envoi compressé et l'écran de lancement
-  'iam-media': { renderer: [], server: ['static.ts'] }
+  // Interface à part (lecteur vidéo) : elle n'appelle ni le tactile ni les gestes communs, mais sa
+  // copie de la base suit (touch.ts importe fluid.ts et apple.css : ils l'accompagnent)
+  'iam-media': { renderer: FLUID, server: ['static.ts'], keep: true }
 }
 // Écran de lancement : thème posé d'avance et feuille, chargés par index.html
 const LAUNCH_FILES = ['renderer/public/socle/theme-boot.js', 'renderer/public/socle/launch.css']
@@ -56,6 +58,17 @@ function copyTree(from, to, filter = () => true) {
     const src = join(from, f)
     if (statSync(src).isDirectory()) copyTree(src, join(to, f), filter)
     else if (filter(f)) put(src, join(to, f))
+  }
+}
+/** Met à jour, dans `to`, les fichiers que l'application possède déjà et que la base fournit dans `from`. */
+function refreshTree(from, to) {
+  if (!existsSync(from) || !existsSync(to)) return
+  for (const f of readdirSync(to)) {
+    const src = join(from, f)
+    if (!existsSync(src)) continue
+    if (statSync(src).isDirectory()) {
+      if (statSync(join(to, f)).isDirectory()) refreshTree(src, join(to, f))
+    } else if (statSync(join(to, f)).isFile()) put(src, join(to, f))
   }
 }
 
@@ -79,6 +92,11 @@ for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
     for (const f of EXTRA[app].renderer) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
     for (const f of EXTRA[app].server) put(join(here, 'server', f), join(root, 'src/server/socle', f))
     for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))
+    if (EXTRA[app].keep) {
+      refreshTree(join(here, 'server'), join(root, 'src/server/socle'))
+      for (const f of readdirSync(join(here, 'renderer'))) if (/.(tsx?|css)$/.test(f) && existsSync(join(root, 'src/renderer/src/socle', f))) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+      refreshTree(join(here, 'renderer/public/socle'), join(root, 'src/renderer/public/socle'))
+    }
   } else {
     copyTree(join(here, 'server'), join(root, 'src/server/socle'))
     for (const f of readdirSync(join(here, 'renderer'))) if (/\.(tsx?|css)$/.test(f)) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))

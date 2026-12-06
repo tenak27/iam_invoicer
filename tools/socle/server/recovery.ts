@@ -63,7 +63,8 @@ const TABLES = [
 const MINUTES = 15
 const MAX_ATTEMPTS = 5
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const GENERIC = 'Code incorrect ou expiré : vérifiez-le, ou demandez-en un nouveau.'
+/** Seule réponse à un code refusé, quelle qu'en soit la raison (compte inconnu, code faux, expiré ou épuisé). */
+const GENERIC = 'Code incorrect ou expiré : vérifiez-le, ou demandez-en un nouveau (5 essais par code).'
 
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -161,23 +162,26 @@ export class RecoveryService {
     return value
   }
 
-  /** Compte d'après l'identifiant : celui de l'application, sinon l'e-mail ou le numéro de récupération (s'il est unique). */
+  /**
+   * Compte d'après l'identifiant : celui de l'application, sinon l'e-mail ou le numéro de récupération
+   * (s'il est unique). Les recherches lancées ne dépendent que de la forme de l'identifiant, jamais de
+   * ce qu'elles trouvent : le temps de réponse ne dit pas si un compte existe (le numéro 0 n'en est aucun).
+   */
   private async find(identifier: string): Promise<RecoveryUser | null> {
     const raw = identifier.trim().slice(0, 160)
-    if (!raw) return null
     await this.init()
-    let id = (await this.opts.config.findUser(raw)) ?? null
-    if (!id && EMAIL.test(raw)) {
+    // Identifiant vide : aucune recherche de compte (elle pourrait rapprocher des champs vides)
+    let id = raw ? ((await this.opts.config.findUser(raw)) ?? null) : null
+    if (EMAIL.test(raw)) {
       const rows = await this.opts.db.query<{ user_id: number }>("SELECT user_id FROM socle_recovery_contacts WHERE lower(email) = lower($1) AND email <> ''", [raw])
-      if (rows.length === 1) id = rows[0].user_id
+      if (!id && rows.length === 1) id = rows[0].user_id
     }
     const digits = raw.replace(/\D/g, '')
-    if (!id && digits.length >= 8 && !/[a-z@]/i.test(raw)) {
+    if (digits.length >= 8 && !/[a-z@]/i.test(raw)) {
       const rows = await this.opts.db.query<{ user_id: number }>("SELECT user_id FROM socle_recovery_contacts WHERE right(regexp_replace(phone, '\\D', '', 'g'), 8) = $1", [digits.slice(-8)])
-      if (rows.length === 1) id = rows[0].user_id
+      if (!id && rows.length === 1) id = rows[0].user_id
     }
-    if (!id) return null
-    return (await this.opts.config.user(id)) ?? null
+    return (await this.opts.config.user(id ?? 0)) ?? null
   }
 
   private async contactsOf(u: RecoveryUser) {
@@ -256,20 +260,23 @@ export class RecoveryService {
       throw httpError(400, String(e?.message ?? e))
     }
     const u = await this.find(String(input?.identifier ?? ''))
-    if (!u) throw httpError(400, GENERIC)
+    // Identifiant inconnu : mêmes instructions en base que pour un compte (le numéro 0 n'en est aucun)
+    // et même message. Ni la réponse ni le travail fait avant elle ne disent si un compte existe, ni
+    // s'il a un code en cours.
+    const id = u?.id ?? 0
     // L'essai est compté avant la comparaison, en une seule instruction : des demandes envoyées en
     // même temps ne dépassent pas les 5 essais permis
     const row = await this.opts.db.one<{ code_hash: string; attempts: number }>(
       'UPDATE socle_recovery_codes SET attempts = attempts + 1 WHERE user_id = $1 AND expires_at > now() AND attempts < $2 RETURNING code_hash, attempts',
-      [u.id, MAX_ATTEMPTS]
+      [id, MAX_ATTEMPTS]
     )
-    if (!row) {
-      const spent = await this.opts.db.query('DELETE FROM socle_recovery_codes WHERE user_id = $1 AND expires_at > now() AND attempts >= $2 RETURNING user_id', [u.id, MAX_ATTEMPTS])
-      throw httpError(400, spent.length ? 'Trop d’essais avec ce code : demandez-en un nouveau.' : GENERIC)
+    const expected = Buffer.from(row?.code_hash ?? '', 'hex')
+    const got = Buffer.from(this.hash(id, code), 'hex')
+    if (!u || !row || expected.length !== got.length || !timingSafeEqual(expected, got)) {
+      // Code épuisé : retiré tout de suite, il en faudra un nouveau
+      await this.opts.db.query('DELETE FROM socle_recovery_codes WHERE user_id = $1 AND attempts >= $2', [id, MAX_ATTEMPTS])
+      throw httpError(400, GENERIC)
     }
-    const expected = Buffer.from(row.code_hash, 'hex')
-    const got = Buffer.from(this.hash(u.id, code), 'hex')
-    if (expected.length !== got.length || !timingSafeEqual(expected, got)) throw httpError(400, row.attempts >= MAX_ATTEMPTS ? 'Trop d’essais avec ce code : demandez-en un nouveau.' : GENERIC)
     await this.opts.db.query('DELETE FROM socle_recovery_codes WHERE user_id = $1', [u.id])
     await this.opts.config.setPassword(u.id, password)
     await this.opts.config.log?.(u.id, 'Mot de passe réinitialisé avec un code de récupération (sessions fermées)').catch(() => {})

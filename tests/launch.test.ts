@@ -169,17 +169,20 @@ describe('Écran de lancement : thème posé avant le premier affichage', () => 
 })
 
 describe('Écran de lancement : logo et palette de l’application', () => {
-  it('prend le logo que l’application affiche déjà, s’il est léger', () => {
+  it('prend l’icône du produit (celle de l’écran d’accueil), sinon le logo affiché dans l’application', () => {
     const dir = mkdtempSync(join(tmpdir(), 'iam-launch-'))
     expect(launchLogo(dir)).toBeNull()
     writeFileSync(join(dir, 'favicon.png'), Buffer.alloc(9000))
     writeFileSync(join(dir, 'apple-touch-icon.png'), Buffer.alloc(30000))
-    expect(launchLogo(dir)).toBe('apple-touch-icon.png')
+    // L'icône d'onglet passe avant celle d'iOS, pleine et sans coins arrondis
+    expect(launchLogo(dir)).toBe('favicon.png')
     writeFileSync(join(dir, 'logo.svg'), Buffer.alloc(40000))
     expect(launchLogo(dir)).toBe('logo.svg')
-    // Logo trop lourd (photo incrustée) : le suivant de la liste
-    writeFileSync(join(dir, 'logo.svg'), Buffer.alloc(500000))
-    expect(launchLogo(dir)).toBe('apple-touch-icon.png')
+    writeFileSync(join(dir, 'icon-192.png'), Buffer.alloc(35000))
+    expect(launchLogo(dir)).toBe('icon-192.png')
+    // Icône trop lourde : le suivant de la liste
+    writeFileSync(join(dir, 'icon-192.png'), Buffer.alloc(500000))
+    expect(launchLogo(dir)).toBe('logo.svg')
   })
 
   it('tous trop lourds : le plus léger', () => {

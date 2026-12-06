@@ -229,7 +229,7 @@ function StartupScreen() {
   return (
     <div className="auth-screen">
       <div className="auth-card startup-card" role="status" aria-live="polite" data-slow={slow || undefined}>
-        <img src="./favicon.svg" width={56} height={56} alt="" />
+        <img src="./icon-192.png" width={56} height={56} alt="" />
         <h1>IAM INVOICER</h1>
         <div className="startup-spinner" aria-hidden="true" />
         <p>{slow ? 'Préparation de la base de données…' : 'Démarrage…'}</p>
