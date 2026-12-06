@@ -17,7 +17,7 @@
 // Les applications de EXTRA ne prennent qu'une partie de la base : les fichiers de leur liste (tactile,
 // gestes fluides, matières, mouvement, graphique en direct, envoi compressé), et, avec « keep », la mise à jour de ceux de
 // la base qu'elles possèdent déjà — jamais un fichier qu'elles n'ont pas. Sans « keep », leur copie a
-// ses variantes et n'est pas touchée (Traoré Dépenses, la console).
+// ses variantes et n'est pas touchée (la console).
 // Toutes reçoivent l'écran de lancement, écrit dans src/renderer/index.html (launch.mjs).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -37,7 +37,8 @@ export const EXTRA = {
   'iam-depense': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
   'iam-sentinel': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
   'iam-resto': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
-  'traore-depenses': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'] },
+  // Copie de DÉPENSE sans variante locale (chaque fichier comparé à l'historique de la base le 2026-12-06)
+  'traore-depenses': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
   // La console a sa propre feuille de mouvement (motion.css à côté de main.tsx)
   'iam-console': { renderer: ['touch.ts', 'fluid.ts', 'apple.css', ...LIVE], server: ['static.ts', 'live.ts'] },
   // Interface à part (lecteur vidéo) : elle n'appelle ni le tactile ni les gestes communs, mais sa
