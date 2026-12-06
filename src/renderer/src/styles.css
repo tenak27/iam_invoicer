@@ -2466,7 +2466,10 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgba(var(--pri
 
 /* Graphiques : traits fins, teinte marine */
 .area-line { stroke-width: 2.25; }
-.chart-grid { stroke-dasharray: 3 5; }
+/* Grille : traits pleins et discrets (les tirets attirent l'œil autant que les données) */
+.chart-grid { stroke-dasharray: none; shape-rendering: crispEdges; }
+/* Graphique en direct (socle/livechart) : son titre s'aligne sur ceux des autres cartes du tableau de bord */
+.dcard .live { --live-title-size: 17.5px; --live-title-weight: 600; }
 .hero { background: radial-gradient(420px 240px at 105% 110%, rgba(var(--primary-rgb), .16), transparent 70%), var(--card-grad); }
 .hero-figure { color: var(--ink); }
 .assistant-item { border-radius: 16px; }

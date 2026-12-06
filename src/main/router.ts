@@ -189,6 +189,7 @@ export const routes: Record<string, { access: Access; fn: Handler }> = {
   'payments.delete': { access: 'payments', fn: payments.deletePayment },
 
   'reports.dashboard': { access: 'dashboard', fn: reports.dashboard },
+  'live.stats': { access: 'dashboard', fn: reports.live },
   'reports.sales': { access: 'reports', fn: reports.salesReport },
   'reports.audit': { access: 'users', fn: reports.auditLog },
   'analytics.catalog': { access: 'reports', fn: analytics.catalog },

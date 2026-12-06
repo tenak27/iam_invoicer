@@ -2,7 +2,46 @@
 
 import { todayISO } from '@shared/format'
 import { can } from '@shared/domain'
+import { liveBounds, liveDay, liveSeries, type LiveRow } from '../../../tools/socle/server/live'
 import { str, type Ctx } from './context'
+
+/**
+ * Graphique en direct du tableau de bord : le cumul des encaissements de la journée (heure par heure,
+ * contre la veille) ou du mois (jour par jour, contre le mois précédent).
+ *
+ * Un règlement appartient au jour de sa date, comme dans le journal de caisse et le tableau de bord. Dans
+ * la journée, il est placé à l'heure de sa saisie ; saisi après coup pour un autre jour, il compte dès la
+ * première heure de son jour. Le jour est celui de l'appareil ou du serveur, comme todayISO().
+ */
+export async function live(ctx: Ctx, args?: { period?: string }) {
+  const period = args?.period === 'month' ? 'month' : 'day'
+  const now = new Date()
+  const offset = -now.getTimezoneOffset()
+  const b = liveBounds(period, now, offset)
+  const range = [liveDay(b.previous, offset), liveDay(b.end, offset)]
+  if (period === 'month') {
+    const rows = await ctx.db.query<LiveRow>(
+      `SELECT date AS at, SUM(amount) AS value FROM payments WHERE direction = 'in' AND date >= $1 AND date < $2 GROUP BY 1`,
+      range
+    )
+    return liveSeries('month', rows, now, offset)
+  }
+  const rows = await ctx.db.query<{ date: string; created_at: Date | string; amount: number }>(
+    `SELECT date, created_at, amount FROM payments WHERE direction = 'in' AND date >= $1 AND date < $2`,
+    range
+  )
+  return liveSeries(
+    'day',
+    rows.map((r): LiveRow => {
+      const saved = new Date(r.created_at)
+      const sameDay = !Number.isNaN(saved.getTime()) && liveDay(saved, offset) === r.date
+      // Horloge de la base en avance de quelques instants : le règlement tout juste saisi compte quand même
+      return { at: sameDay ? (saved > now ? now : saved) : r.date, value: r.amount }
+    }),
+    now,
+    offset
+  )
+}
 
 // Chiffre d'affaires HT net des avoirs.
 const NET_HT = "SUM(CASE WHEN d.type = 'AV' THEN -d.total_ht ELSE d.total_ht END)"

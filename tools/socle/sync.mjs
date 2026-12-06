@@ -10,12 +10,12 @@
 //   build/postcss.config.mjs → postcss.config.mjs à la racine (survol réservé à la souris, toutes les apps)
 // IAM INVOICER (ce dépôt) a déjà ses propres téléchargements et sa fenêtre de mise à jour : il ne
 // reçoit que le tactile, les styles communs, le panneau « API et webhooks », la récupération des
-// comptes, le menu à sections repliables, l'invitation à installer et le mouvement commun (son serveur importe directement
-// tools/socle/server/integrations.ts et recovery.ts).
+// comptes, le menu à sections repliables, l'invitation à installer, le mouvement commun et le graphique en direct (son
+// serveur importe directement tools/socle/server/integrations.ts, recovery.ts et live.ts).
 // IAM REMINDER a ses propres notifications natives (rappels géolocalisés) : pas de service Android ni
 // de bureau.
 // Les applications de EXTRA ne prennent qu'une partie de la base : les fichiers de leur liste (tactile,
-// gestes fluides, matières, mouvement, envoi compressé), et, avec « keep », la mise à jour de ceux de
+// gestes fluides, matières, mouvement, graphique en direct, envoi compressé), et, avec « keep », la mise à jour de ceux de
 // la base qu'elles possèdent déjà — jamais un fichier qu'elles n'ont pas. Sans « keep », leur copie a
 // ses variantes et n'est pas touchée (Traoré Dépenses, la console).
 // Toutes reçoivent l'écran de lancement, écrit dans src/renderer/index.html (launch.mjs).
@@ -30,14 +30,16 @@ export const APPS = ['iam-mails', 'iam-btp', 'iam-ecommerce', 'iam-reminder', 'i
 const SELF = 'iam-erp'
 const NO_BACKGROUND = new Set(['iam-reminder'])
 const FLUID = ['touch.ts', 'fluid.ts', 'apple.css', 'motion.css']
+// Graphique en direct des tableaux de bord : composant, feuille et calculs (côté serveur : live.ts)
+const LIVE = ['livechart.tsx', 'livechart.css', 'livemath.ts']
 /** Copies partielles : fichiers de renderer/ et de server/ à recopier tels quels ; keep : voir l'en-tête. */
 export const EXTRA = {
-  'iam-depense': { renderer: FLUID, server: ['static.ts'], keep: true },
-  'iam-sentinel': { renderer: FLUID, server: ['static.ts'], keep: true },
-  'iam-resto': { renderer: FLUID, server: ['static.ts'], keep: true },
-  'traore-depenses': { renderer: FLUID, server: ['static.ts'] },
+  'iam-depense': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
+  'iam-sentinel': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
+  'iam-resto': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
+  'traore-depenses': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'] },
   // La console a sa propre feuille de mouvement (motion.css à côté de main.tsx)
-  'iam-console': { renderer: ['touch.ts', 'fluid.ts', 'apple.css'], server: ['static.ts'] },
+  'iam-console': { renderer: ['touch.ts', 'fluid.ts', 'apple.css', ...LIVE], server: ['static.ts', 'live.ts'] },
   // Interface à part (lecteur vidéo) : elle n'appelle ni le tactile ni les gestes communs, mais sa
   // copie de la base suit (touch.ts importe fluid.ts et apple.css : ils l'accompagnent)
   'iam-media': { renderer: FLUID, server: ['static.ts'], keep: true }
@@ -84,7 +86,7 @@ for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
   // Survol réservé à la souris, appliqué à la compilation de l'interface (Vite lit ce fichier tout seul)
   put(join(here, 'build/postcss.config.mjs'), join(root, 'postcss.config.mjs'))
   if (app === SELF) {
-    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx']) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx', ...LIVE]) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
     // Images de la mascotte (public/socle/mascotte)
     copyTree(join(here, 'renderer/public/socle/mascotte'), join(root, 'src/renderer/public/socle/mascotte'))
     for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))

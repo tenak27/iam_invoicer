@@ -1,0 +1,210 @@
+/* Graphique en direct des tableaux de bord (base commune des applications IAM : la source est
+   iam-erp/tools/socle, recopiée dans chaque application par sync.mjs ; ne pas modifier ici).
+   Mis en forme pour livechart.tsx.
+
+   Couleurs. La période en cours porte la teinte du produit (--chart-1, sinon --c-primary), en trait
+   plein. La période précédente est un gris tiré de l'encre et de la surface de l'application, en
+   pointillé : deux signes distincts, jamais la couleur seule. Le dosage du gris a été contrôlé sur
+   chaque palette des applications (écart visible en vision normale comme en vision des couleurs
+   altérée) : 50 % d'encre sur fond clair, 40 % sur fond sombre. Une application dont la carte n'a pas
+   la couleur de --surface règle --live-surface sur le conteneur. */
+
+.live {
+  --live-accent: var(--chart-1, var(--c-primary, #1d6fd6));
+  --live-surface: var(--surface, #fff);
+  --live-ink: var(--text, #2f2b3d);
+  --live-soft: var(--text-2, var(--live-ink));
+  --live-quiet: var(--muted, #6d6b77);
+  --live-ghost: #97959e;
+  --live-rule: var(--line-soft, var(--line, #e6e6ec));
+  --live-ease: cubic-bezier(.22, 1, .36, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--live-ink);
+}
+:root[data-theme='dark'] .live { --live-ghost: #76778e; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .live { --live-ghost: #76778e; }
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .live { --live-ghost: color-mix(in srgb, var(--live-ink) 50%, var(--live-surface)); }
+  :root[data-theme='dark'] .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-surface)); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-surface)); }
+  }
+}
+
+/* ---------- En-tête : ce qui est mesuré, l'état de la liaison, les outils ---------- */
+.live-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+/* Le titre prend la taille des titres de carte de l'application (--live-title-size, --live-title-weight) */
+.live-head h2 { margin: 0; font-size: var(--live-title-size, 15.5px); line-height: 1.25; font-weight: var(--live-title-weight, 700); letter-spacing: -.01em; color: var(--live-ink); }
+.live-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--live-rule); background: var(--surface-2, transparent);
+  font-size: 11.5px; line-height: 1.35; font-weight: 600; color: var(--live-soft); white-space: nowrap;
+}
+.live-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--live-quiet); flex: none; }
+.live[data-state='live'] .live-pill i { background: var(--c-success, #17874f); }
+.live-fresh { font-size: 11.5px; color: var(--live-quiet); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.live-tools { margin-left: auto; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.live-seg { display: inline-flex; padding: 2px; border-radius: 10px; border: 1px solid var(--live-rule); background: var(--surface-2, transparent); }
+.live-seg button, .live-toggle {
+  appearance: none; margin: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2;
+  color: var(--live-soft); padding: 6px 11px; min-height: 30px; border-radius: 8px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color .16s ease, color .16s ease, box-shadow .16s ease, transform .1s ease-out;
+}
+.live-toggle { border: 1px solid var(--live-rule); }
+.live-seg button[aria-pressed='true'] { background: var(--live-surface); color: var(--live-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.live-seg button:hover, .live-toggle:hover { color: var(--live-ink); }
+.live-toggle[aria-pressed='true'] { background: var(--surface-2, transparent); color: var(--live-ink); }
+/* Réponse dès l'appui, pas au relâchement */
+.live-seg button:active, .live-toggle:active { transform: scale(.97); }
+.live-seg button:focus-visible, .live-toggle:focus-visible, .live-retry:focus-visible { outline: 2px solid var(--live-accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .live-seg button, .live-toggle { min-height: 40px; padding-inline: 14px; }
+}
+
+/* ---------- Le chiffre du moment et l'écart avec la période précédente ---------- */
+.live-hero { display: grid; gap: 4px; min-width: 0; }
+.live-value {
+  margin: 0; font-size: clamp(1.75rem, 1.25rem + 2.1vw, 2.5rem); line-height: 1.05; font-weight: 750; letter-spacing: -.025em;
+  color: var(--live-ink); font-variant-numeric: proportional-nums; overflow-wrap: anywhere;
+}
+.live-value small { margin-left: 6px; font-size: .95rem; font-weight: 600; letter-spacing: 0; color: var(--live-quiet); }
+.live-delta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; margin: 0; font-size: 13px; line-height: 1.35; color: var(--live-quiet); }
+.live-delta b { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--live-soft); white-space: nowrap; }
+.live-delta svg { width: 10px; height: 10px; flex: none; fill: currentColor; }
+.live-delta[data-tone='good'] b { color: var(--c-success, #17874f); }
+.live-delta[data-tone='bad'] b { color: var(--c-danger, #d93f40); }
+
+/* ---------- Légende : deux clés de trait, comme sur le tracé ---------- */
+.live-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.4; color: var(--live-soft); }
+.live-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.live-key { flex: none; width: 18px; height: 0; border-top: 2px solid var(--live-accent); border-radius: 2px; }
+.live-key.ghost { border-top: 2px dotted var(--live-ghost); border-radius: 0; }
+
+/* ---------- Le tracé ---------- */
+.live-plot {
+  position: relative; min-width: 0; border-radius: 10px; cursor: crosshair; outline: none;
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.live-plot:focus-visible { outline: 2px solid var(--live-accent); outline-offset: 4px; }
+.live-plot svg { display: block; width: 100%; overflow: visible; transition: opacity .2s ease; }
+.live[data-busy] .live-plot svg { opacity: .55; }
+.live-rule { stroke: var(--live-rule); stroke-width: 1; shape-rendering: crispEdges; }
+.live-base { stroke: var(--line-strong, var(--line, #d9dbe3)); stroke-width: 1; shape-rendering: crispEdges; }
+/* Graduations dans leur colonne, à droite du tracé, au milieu de leur ligne : aucun trait ne passe dessous */
+.live-tick, .live-xl { fill: var(--live-quiet); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.live-xl { font-size: 11px; }
+.live-prev { fill: none; stroke: var(--live-ghost); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 5; }
+.live-line { fill: none; stroke: var(--live-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.live-now { fill: var(--live-accent); stroke: var(--live-surface); stroke-width: 2; }
+.live-halo { fill: var(--live-accent); opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.live[data-state='live'] .live-halo { animation: live-pulse 2.2s cubic-bezier(.2, .6, .3, 1) infinite; }
+.live-cross { stroke: var(--live-soft); stroke-width: 1; opacity: .5; shape-rendering: crispEdges; }
+.live-mark { stroke: var(--live-surface); stroke-width: 2; }
+.live-mark.cur { fill: var(--live-accent); }
+.live-mark.prev { fill: var(--live-ghost); }
+
+/* Première apparition (et changement de période) : le trait se trace, le reste arrive en fondu */
+.live-draw .live-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: live-draw .9s var(--live-ease) .05s forwards; }
+.live-draw .live-area { opacity: 0; animation: live-fade .7s ease .35s forwards; }
+.live-draw .live-prev { opacity: 0; animation: live-fade .5s ease forwards; }
+.live-draw .live-end { opacity: 0; animation: live-fade .3s ease .8s forwards; }
+@keyframes live-draw { to { stroke-dashoffset: 0; } }
+@keyframes live-fade { to { opacity: 1; } }
+@keyframes live-pulse {
+  0% { opacity: .32; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.7); }
+}
+
+/* Période sans activité, ou série pas encore reçue */
+.live-note {
+  position: absolute; inset: 0 0 24px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 0 16px;
+  text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--live-quiet); pointer-events: none;
+}
+.live-retry {
+  appearance: none; pointer-events: auto; border: 1px solid var(--live-rule); background: var(--live-surface); color: var(--live-ink);
+  font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 14px; min-height: 34px; border-radius: 9px; cursor: pointer;
+  transition: transform .1s ease-out;
+}
+.live-retry:active { transform: scale(.97); }
+
+/* ---------- Infobulle : suit le repère au pixel près, sans retard ---------- */
+.live-tip { position: absolute; top: 2px; left: 0; z-index: 2; max-width: 100%; pointer-events: none; will-change: transform; }
+.live-tip-in {
+  min-width: 150px; padding: 9px 12px 10px; border-radius: 12px; border: 1px solid var(--line, rgba(0, 0, 0, .1)); white-space: nowrap;
+  background: var(--live-surface); box-shadow: 0 12px 30px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
+  font-size: 12.5px; line-height: 1.4; color: var(--live-ink);
+  opacity: 0; transform: scale(.97); transform-origin: 50% 0; transition: opacity .12s ease, transform .16s var(--live-ease);
+}
+.live-tip[data-on] .live-tip-in { opacity: 1; transform: none; }
+/* Matière : du verre là où le flou tient, c'est-à-dire avec une souris. Sur les écrans tactiles, les
+   applications coupent tous les flous (défilement fluide) : l'infobulle y garde un fond plein, sinon le
+   tracé se lirait à travers, net, sous les chiffres. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red 50%, blue)) {
+  @media (hover: hover) and (pointer: fine) {
+    html:not(.lowend) .live-tip-in {
+      background: color-mix(in srgb, var(--live-surface) 80%, transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(18px) saturate(170%);
+    }
+  }
+}
+.live-tip-h { margin: 0 0 5px; font-size: 11.5px; font-weight: 600; color: var(--live-quiet); }
+.live-tip-r { display: flex; align-items: center; gap: 8px; }
+.live-tip-r + .live-tip-r { margin-top: 3px; }
+/* Une ligne par période : le nom cède la place (coupé) avant le chiffre, qui reste toujours entier */
+.live-tip-r span:not(.live-key) { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--live-soft); }
+.live-tip-r b { flex: none; margin-left: auto; padding-left: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-tip-r b.none { font-weight: 500; color: var(--live-quiet); }
+
+/* ---------- Les mêmes chiffres en tableau ---------- */
+.live-table { overflow: auto; border-radius: 10px; border: 1px solid var(--live-rule); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.live-table table { width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.live-table th, .live-table td { padding: 7px 12px; text-align: right; white-space: nowrap; border: 0; background: none; color: var(--live-ink); }
+.live-table th:first-child, .live-table td:first-child { text-align: left; }
+.live-table thead th { position: sticky; top: 0; z-index: 1; background: var(--live-surface); font-weight: 600; color: var(--live-soft); box-shadow: inset 0 -1px 0 var(--live-rule); }
+.live-table tbody th { font-weight: 500; color: var(--live-soft); }
+.live-table tbody tr + tr > * { box-shadow: inset 0 1px 0 var(--live-rule); }
+.live-table tr[data-now] > * { font-weight: 700; color: var(--live-ink); }
+.live-table td.none { color: var(--live-quiet); }
+
+/* Lecteurs d'écran : annonce du point parcouru au clavier */
+.live-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- Préférences du système ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .live-draw .live-line { animation: none; stroke-dashoffset: 0; }
+  .live-draw .live-area, .live-draw .live-prev, .live-draw .live-end { animation: none; opacity: 1; }
+  .live[data-state='live'] .live-halo { animation: none; }
+  .live-tip-in { transition: opacity .12s ease; transform: none; }
+  .live-seg button, .live-toggle, .live-retry, .live-plot svg { transition: none; }
+  .live-seg button:active, .live-toggle:active, .live-retry:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .live-tip-in { background: var(--live-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .live-tip-in { background: var(--live-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--live-ink); }
+  .live-rule { stroke: var(--line-strong, var(--line, #d9dbe3)); }
+  .live-prev { stroke: var(--live-soft); }
+  .live-pill, .live-seg, .live-toggle, .live-table { border-color: var(--live-soft); }
+}
+@media (forced-colors: active) {
+  .live-line { stroke: CanvasText; }
+  .live-prev { stroke: GrayText; }
+  .live-now, .live-mark.cur { fill: CanvasText; stroke: Canvas; }
+  .live-mark.prev { fill: GrayText; stroke: Canvas; }
+  .live-key { border-top-color: CanvasText; }
+  .live-key.ghost { border-top-color: GrayText; }
+  .live-pill i { forced-color-adjust: none; }
+}
+@media print {
+  .live-tools, .live-tip { display: none; }
+  .live[data-state='live'] .live-halo { animation: none; }
+}

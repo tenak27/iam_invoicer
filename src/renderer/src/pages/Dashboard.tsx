@@ -4,8 +4,9 @@ import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bank, ChartLineUp, CreditCard,
 import { formatDate, formatMoney, formatNumber, formatQty } from '@shared/format'
 import { paymentState, PAYMENT_STATE_LABELS } from '@shared/domain'
 import { todayISO } from '@shared/format'
-import { useQuery } from '../api'
+import { api, useQuery } from '../api'
 import { AreaChart, compact, Donut, Progress, Sparkline } from '../components/charts'
+import { LiveChart } from '../socle/livechart'
 import { CountUp, DashboardSkeleton } from '../components/motion'
 import { Mascotte } from '../socle/mascotte'
 import { httpSession } from '../bridge'
@@ -176,6 +177,18 @@ export function Dashboard() {
             </div>
           </section>
         )}
+
+        {/* Encaissements en direct : la journée ou le mois en cours, contre la période précédente */}
+        <section className="dcard span-12">
+          <LiveChart
+            title="Encaissements"
+            unit={company.currency || 'FCFA'}
+            format={(n) => formatNumber(Math.round(n))}
+            periods={['day', 'month']}
+            load={(period) => api('live.stats', { period })}
+            action={canPayments ? <Link className="btn btn-sm btn-tonal" to="/payments">Règlements</Link> : undefined}
+          />
+        </section>
 
         {/* Chiffre d'affaires 12 mois */}
         <Card className="span-8" title="Chiffre d'affaires" sub={`Cumul de l'année : ${formatMoney(d.salesYear)} HT`}
