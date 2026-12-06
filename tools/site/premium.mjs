@@ -25,6 +25,26 @@ const beacon = `<script>
 })()
 </script>`
 
+// Nouveautés communes à la gamme, posées dans la section des fonctions de chaque logiciel à la place de
+// {{NOUVEAUTES}} (les deux cartes) ou de {{NOUVEAUTES_GESTES}} (les gestes seuls, sans le menu : pour un
+// logiciel sans tableau de bord ni menu en tiroir). Un seul texte pour tous les sites : il se corrige ici.
+// Les icônes (<i data-icon>) sont rendues ensuite par chaque chaîne de fabrication.
+const NOUVEAUTES = {
+  graphique: ['ChartLineUp', 'Tableau de bord en direct', 'Sur le tableau de bord, un graphique en direct suit l’activité au moment où elle se passe.'],
+  gestes: ['HandSwipeRight', 'Gestes naturels sur téléphone', 'Tirez une fenêtre vers le bas pour la fermer, repoussez le menu, chassez une notification du doigt.'],
+  gestesSeuls: ['HandSwipeRight', 'Gestes naturels sur téléphone', 'Tirez une fenêtre vers le bas pour la fermer, chassez une notification du doigt.'],
+}
+const nouveautes = (keys) => `<div class="nouv rv">
+        <p class="nouv-t">Nouveau</p>
+        <div class="nouv-grid">
+${keys.map((k) => NOUVEAUTES[k]).map(([icon, title, text]) => `          <div class="nouv-card"><span class="nouv-ic"><i data-icon="${icon}" data-size="24"></i></span><div><h3>${title}</h3><p>${text}</p></div></div>`).join('\n')}
+        </div>
+      </div>`
+/** Remplace les repères des nouveautés dans le corps d'une page (avant le rendu des icônes). */
+export const injectNouveautes = (html) => html
+  .replace('{{NOUVEAUTES}}', () => nouveautes(['graphique', 'gestes']))
+  .replace('{{NOUVEAUTES_GESTES}}', () => nouveautes(['gestesSeuls']))
+
 // Les serveurs des logiciels servent les images et les scripts des sites avec un cache d'un an : une
 // adresse qui ne change pas resterait un an chez le visiteur. Chaque fichier porte donc l'empreinte de
 // son contenu dans son adresse (?v=…), qui ne change que lorsque le fichier change.
@@ -66,7 +86,10 @@ export async function finishSite(html, key) {
   for (const cls of ['hero-awa', 'contact-awa']) {
     const from = html.indexOf(`<svg class="${cls}"`)
     const to = html.indexOf('</svg>', from)
-    if (from >= 0 && to > from) html = `${html.slice(0, from)}<img class="${cls} mascotte" src="assets/mascotte/f-salut.webp?v=${mascotteVersion}" width="717" height="960" alt="" decoding="async">${html.slice(to + 6)}`
+    // Celle du bloc contact est loin sous le premier écran : elle se charge à l'approche (premium.js la
+    // met en scène à ce moment-là) ; celle de l'accueil est vue tout de suite
+    const lazy = cls === 'contact-awa' ? ' loading="lazy"' : ''
+    if (from >= 0 && to > from) html = `${html.slice(0, from)}<img class="${cls} mascotte" src="assets/mascotte/f-salut.webp?v=${mascotteVersion}" width="717" height="960" alt=""${lazy} decoding="async">${html.slice(to + 6)}`
   }
   const head = html.indexOf('</head>')
   const last = html.lastIndexOf('</style>', head)

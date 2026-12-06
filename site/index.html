@@ -114,7 +114,7 @@
   .hero { padding: 150px 0 60px; overflow: clip; text-align: center; color: var(--text); isolation: isolate;
     background: radial-gradient(900px 520px at 12% -5%, rgba(255, 255, 255, .9), transparent 62%), radial-gradient(760px 560px at 92% 6%, rgba(var(--pink-rgb), .2), transparent 58%), linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 46%, var(--bg) 100%); }
   .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(var(--p-rgb), .06) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--p-rgb), .06) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 22%, #000, transparent 75%); mask-image: radial-gradient(ellipse 70% 55% at 50% 22%, #000, transparent 75%); }
-  .hero::after { content: ''; position: absolute; z-index: -1; width: 620px; height: 620px; left: var(--mx, 50%); top: var(--my, 30%); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .7), transparent 62%); pointer-events: none; transition: left .5s var(--ease), top .5s var(--ease); }
+  .hero::after { content: ''; position: absolute; z-index: -1; width: 620px; height: 620px; left: var(--mx, 50%); top: var(--my, 30%); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .7), transparent 62%); pointer-events: none; }
   .blob { position: absolute; z-index: -1; border-radius: 50%; filter: blur(60px); opacity: .7; animation: drift 16s ease-in-out infinite alternate; }
   .blob.b1 { width: 420px; height: 420px; left: -120px; top: 180px; background: #fff; }
   .blob.b2 { width: 480px; height: 480px; right: -160px; top: 320px; background: var(--p2); opacity: .28; animation-delay: -6s; }
@@ -165,6 +165,15 @@
   /* Maquette du tableau de bord, à l'image de l'application */
   .stage { position: relative; margin: clamp(46px, 6vw, 80px) auto 0; width: min(1080px, 100%); perspective: 1700px; color: var(--text); text-align: left; }
   .orbe { position: absolute; z-index: -1; width: min(620px, 76%); aspect-ratio: 1; left: 50%; top: -8%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 66%); animation: bob2 9s ease-in-out infinite; }
+  /* Les réglages que le défilement et le pointeur font varier ne servent qu'à l'élément qui les porte :
+     déclarés non hérités, leur changement ne fait plus recalculer le style de tout ce qu'il contient */
+  @property --rx { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @property --ry { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @property --sc { syntax: '<number>'; inherits: false; initial-value: 1; }
+  @property --px { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --py { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --o { syntax: '<number>'; inherits: false; initial-value: 1; }
   .mock { --rx: 24deg; --ry: 0deg; --sc: .93; display: grid; grid-template-columns: 15em 1fr; font-size: clamp(6.4px, 1.02vw, 13px); border-radius: 2em; background: rgba(255, 255, 255, .86); border: 1px solid #fff; box-shadow: 0 60px 120px -40px rgba(var(--shadow-rgb), .6), 0 0 0 .6em rgba(255, 255, 255, .4); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--sc)); transform-origin: 50% 0; overflow: hidden; }
   .mk-side { padding: 1.6em 1.1em; background: var(--mk-side, #fff); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: .5em; transition: background .6s; }
   .mk-logo { display: flex; align-items: center; gap: .7em; font-weight: 800; font-size: 1.15em; color: var(--mk-side-ink, var(--ink)); margin-bottom: 1.2em; }
@@ -358,8 +367,13 @@
   .live table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .live th { background: var(--tone); color: #fff; text-align: left; padding: 8px; font-size: 11px; transition: background .4s; }
   .live th:first-child { width: 40%; }
+  /* La colonne des quantités, toujours courte, laisse sa place aux montants ; un en-tête chiffré tient sur une ligne */
+  .live th:nth-child(2) { width: 14%; }
+  .live th.n { white-space: nowrap; }
   .live td { padding: 9px 8px; border-bottom: 1px solid #e8eaf0; overflow-wrap: anywhere; }
   .live .n { text-align: right; }
+  /* Colonnes chiffrées, alignées à droite : presque pas de marge à gauche, le montant garde la largeur de sa colonne */
+  .live th.n, .live td.n { padding-left: 2px; }
   .live-tot { margin: 12px 0 0 auto; width: min(270px, 100%); }
   .live-tot div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; }
   .live-tot .g { background: var(--tone); color: #fff; font-weight: 800; border-radius: 8px; padding: 8px; transition: background .4s; }
@@ -374,7 +388,7 @@
   .live[data-layout='elegant'] th { background: none; color: var(--tone); border-bottom: 2px solid var(--tone); }
   .live[data-layout='elegant'] .live-tot .g { background: none; color: var(--tone); border-top: 2px solid var(--tone); border-radius: 0; }
   @media (max-width: 900px) { .demo { grid-template-columns: 1fr; } }
-  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } .live { font-size: 11.5px; } .live-co { font-size: 14px; } .live-title strong { font-size: 15px; } }
+  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } .live { font-size: 11.5px; } .live-co { font-size: 14px; } .live-title strong { font-size: 15px; } .live th:first-child { width: 36%; } .live th, .live td { padding-left: 6px; padding-right: 6px; } }
 
   /* ── Écrans ── */
   .tour-tabs { display: flex; gap: 8px; padding: 8px; margin: 0 auto 26px; width: fit-content; max-width: 100%; overflow-x: auto; border-radius: 999px; background: #fff; box-shadow: var(--sh); scrollbar-width: none; }
@@ -413,11 +427,15 @@
   .dev svg { color: var(--p); }
   .dev.cloud svg { color: var(--pink); }
   .wire { position: relative; height: 3px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--p2) 0 6px, transparent 6px 12px); transition: opacity .4s; }
-  .wire i { position: absolute; top: -4px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--p); opacity: 0; }
+  /* Le paquet : une piste de la largeur du fil (moins le point) qui glisse de toute sa largeur, le
+     point dessiné à son début. Seuls transform et opacity bougent : plus de mise en page à chaque image */
+  .wire i { position: absolute; top: -4px; left: 0; width: calc(100% - 11px); height: 0; opacity: 0; }
+  .wire i::before { content: ''; position: absolute; left: 0; top: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--p); }
   .sync[data-state='online'] .wire i, .sync[data-state='sending'] .wire i { animation: packet 1.3s linear infinite; }
-  .sync[data-state='sending'] .wire i { animation-duration: .6s; background: var(--mint); }
+  .sync[data-state='sending'] .wire i { animation-duration: .6s; }
+  .sync[data-state='sending'] .wire i::before { background: var(--mint); }
   .wire.rev i { animation-direction: reverse !important; }
-  @keyframes packet { 0% { left: 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { left: calc(100% - 11px); opacity: 0; } }
+  @keyframes packet { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
   .sync[data-state='offline'] .wire { opacity: .25; }
   .sync[data-state='offline'] .dev:not(.cloud) { transform: translateY(-4px); }
   .sync p { margin: 16px 0 14px; font-weight: 700; color: var(--ink); min-height: 1.6em; }
@@ -446,8 +464,9 @@
   .vs-them svg { color: #ffb4a6; flex: none; }
   .vs-head > * { font-weight: 800; font-size: 1.05rem; justify-content: center; text-align: center; }
   .vs-head .vs-us { background: linear-gradient(115deg, #fff, var(--soft)); color: var(--p-dark); }
-  .vs-badge { position: absolute; top: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--p-dark); background: #ffe9a8; box-shadow: 0 0 0 6px rgba(255, 255, 255, .25), 0 14px 30px -10px rgba(0, 0, 0, .5); left: 64.3%; transform: translateX(-50%); z-index: 2; animation: pulse 2.6s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 14px rgba(255, 255, 255, .08), 0 14px 30px -10px rgba(0, 0, 0, .5); } }
+  .vs-badge { position: absolute; top: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--p-dark); background: #ffe9a8; box-shadow: 0 0 0 6px rgba(255, 255, 255, .25), 0 14px 30px -10px rgba(0, 0, 0, .5); left: 64.3%; transform: translateX(-50%); z-index: 2; }
+  .vs-badge::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 6px rgba(255, 255, 255, .25); pointer-events: none; animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.3); opacity: 0; } }
   .js .vs-row.rv .vs-us svg { transform: scale(0); transition: transform .6s var(--ease) calc(var(--d, 0) * 90ms + .35s); }
   .js .vs-row.rv.in .vs-us svg { transform: none; }
   @media (max-width: 760px) {
@@ -781,7 +800,7 @@
   .chips-row span:nth-child(3n) { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1.5px #d8e2ee; }
   .feat-art { position: relative; }
   .feat-art::before { content: ''; position: absolute; inset: -6% -10% -6% 4%; z-index: -1; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: radial-gradient(circle at 30% 30%, var(--gold-2), var(--gold) 70%); opacity: .9; animation: blob 14s ease-in-out infinite alternate; }
-  @keyframes blob { to { border-radius: 58% 42% 55% 45% / 42% 58% 42% 58%; transform: rotate(6deg) scale(1.03); } }
+  @keyframes blob { to { transform: rotate(6deg) scale(1.03); } }
   .feat-art .stage { margin: 0; width: 100%; }
   .feat-art .mock { font-size: clamp(5.6px, .62vw, 9.4px); }
   .feat-art .stage-note { color: var(--muted); }
@@ -822,7 +841,7 @@
   .collage { position: relative; aspect-ratio: 1.15; }
   .collage img { position: absolute; object-fit: cover; object-position: top left; box-shadow: 0 30px 60px -30px rgba(7, 42, 75, .6); background: #e6eef7; }
   .col-a { left: 0; top: 8%; width: 40%; height: 70%; border-radius: 26px; }
-  .col-b { left: 24%; top: 14%; width: 56%; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; z-index: 2; }
+  .col-b { left: 24%; top: 14%; width: 56%; height: auto; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; z-index: 2; }
   .col-c { right: 0; top: 30%; width: 34%; height: 62%; border-radius: 26px; }
   .collage::before { content: ''; position: absolute; left: 20%; bottom: 0; width: 64%; height: 30%; border-radius: 50%; background: var(--gold); opacity: .25; filter: blur(30px); }
   .col-plane { position: absolute; z-index: 3; right: 6%; top: 0; color: var(--navy); animation: bob 5s ease-in-out infinite; }
@@ -954,7 +973,9 @@
   .foot-brand img { padding: 4px; border-radius: 10px; background: #fff; }
   .foot-cols h4 { color: var(--gold); }
   .weave-band { height: 8px; margin-top: 44px; background: var(--weave); opacity: .85; }
-  .wordmark { margin-top: 26px; }
+  /* Le grand mot en dégradé ne se peint que dans sa boîte : elle monte jusqu'aux accents (SANTÉ, DÉPENSE),
+     et le dégradé part, comme avant, du haut des lettres */
+  .wordmark { margin-top: calc(26px - .2em); padding-top: .2em; background-image: linear-gradient(180deg, rgba(255, 255, 255, .22) .2em, rgba(255, 255, 255, 0)); }
   .foot-end { background: transparent; }
 
   /* ── Petits écrans ── */
@@ -1081,11 +1102,12 @@
   .sync[data-state='offline'] .wire .half.a { transform: translateX(-.5em) rotate(14deg); }
   .sync[data-state='offline'] .wire .half.b { transform: translateX(.5em) rotate(-14deg); }
   .sync[data-state='sending'] .wire .half { background: repeating-linear-gradient(90deg, var(--go) 0 .6em, transparent .6em 1.05em); }
-  .wire .pk { position: absolute; top: 50%; left: 0; width: .8em; height: .8em; margin-top: -.4em; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 .2em rgba(242, 176, 30, .3); opacity: 0; }
+  .wire .pk { position: absolute; top: 50%; left: 0; width: calc(100% - .8em); height: 0; margin-top: -.4em; opacity: 0; }
+  .wire .pk::before { width: .8em; height: .8em; background: var(--gold); box-shadow: 0 0 0 .2em rgba(242, 176, 30, .3); }
   .sync[data-state='online'] .wire .pk { animation: pk-run 1.6s linear infinite; }
   .sync[data-state='online'] .wire .pk2 { animation-delay: -.8s; }
   .wire.rev .pk { animation-direction: reverse !important; }
-  @keyframes pk-run { 0% { left: 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { left: calc(100% - .8em); opacity: 0; } }
+  @keyframes pk-run { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
   .wire .spark { position: absolute; left: 50%; top: 50%; color: #f59e0b; transform: translate(-50%, -50%) scale(0); opacity: 0; }
   .wire .spark svg { width: 1.6em; height: 1.6em; display: block; filter: drop-shadow(0 0 .4em rgba(245, 158, 11, .9)); }
   .sync[data-state='offline'] .wire .spark { animation: spark 1.8s ease-out infinite; }
@@ -1099,7 +1121,7 @@
 
   /* Avancement et interrupteur */
   .sync-progress { height: 6px; margin: 0 auto 4px; max-width: 320px; border-radius: 999px; background: rgba(11, 58, 102, .1); overflow: hidden; opacity: 0; transition: opacity .3s; }
-  .sync-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--go)); transition: width .35s var(--ease); }
+  .sync-progress span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--go)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--ease); }
   .sync[data-state='sending'] .sync-progress { opacity: 1; }
   .sync p { margin: 10px 0 14px; min-height: 2.8em; }
   .sync[data-state='offline'] p { color: #9a3412; }
@@ -1493,7 +1515,7 @@
         <span class="orbe"></span>
         <div class="mock" id="mock">
           <div class="mk-side">
-            <div class="mk-logo"><img src="assets/iam-invoicer-mark.svg" alt="">IAM INVOICER</div>
+            <div class="mk-logo"><img src="assets/iam-invoicer-mark.svg" width="64" height="64" alt="" loading="lazy" decoding="async">IAM INVOICER</div>
             <div class="mk-nav on"><i data-icon="House" data-size="18" data-weight="fill"></i>Tableau de bord</div>
             <div class="mk-nav"><i data-icon="Receipt" data-size="18" data-weight="bold"></i>Factures</div>
             <div class="mk-nav"><i data-icon="CashRegister" data-size="18" data-weight="bold"></i>Caisse</div>
@@ -1578,6 +1600,7 @@
       </div>
       <p class="stage-note">Écran illustratif, données d'exemple.</p>
       </div>
+      {{NOUVEAUTES}}
     </div>
     <svg class="tear tear-bottom" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L0 14 L20 8 L42 24 L53 6 L66 15 L77 20 L93 5 L105 17 L128 6 L145 6 L168 5 L181 11 L192 22 L214 5 L231 5 L245 13 L268 8 L281 22 L300 21 L315 7 L331 15 L344 21 L356 22 L367 23 L383 19 L406 14 L430 22 L454 15 L473 11 L488 11 L500 22 L519 20 L544 14 L568 13 L580 7 L606 17 L621 14 L635 19 L658 5 L670 21 L690 14 L711 23 L736 22 L760 6 L772 12 L797 6 L808 13 L832 13 L854 15 L864 18 L885 9 L898 19 L909 10 L928 8 L945 16 L967 19 L979 9 L1003 16 L1021 8 L1044 21 L1062 17 L1083 16 L1100 8 L1112 9 L1126 11 L1143 4 L1168 22 L1183 12 L1202 4 L1216 17 L1237 23 L1257 8 L1283 23 L1294 18 L1316 16 L1338 16 L1351 19 L1373 5 L1389 6 L1405 18 L1420 7 L1440 23 L1440 40Z"/></svg>
   </section>
@@ -1602,7 +1625,7 @@
       <div class="tiers">
         <div class="tier rv">
           
-          <div class="tier-img"><img src="assets/galerie/caisse.jpg?v=__VERSION__" alt="" loading="lazy"></div>
+          <div class="tier-img"><img src="assets/galerie/caisse.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async"></div>
           <div class="tier-body">
             <div class="tier-row"><div><h3>Essentiel</h3><p class="for">Commerces et prestataires</p></div><div class="price">Sur devis<small>licence annuelle ou à vie</small></div></div>
             <div class="who">2 utilisateurs</div>
@@ -1618,7 +1641,7 @@
         </div>
         <div class="tier best rv" style="--d:1">
           <span class="flag">Le plus choisi</span>
-          <div class="tier-img"><img src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="" loading="lazy"></div>
+          <div class="tier-img"><img src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async"></div>
           <div class="tier-body">
             <div class="tier-row"><div><h3>Pro</h3><p class="for">PME</p></div><div class="price">Sur devis<small>licence annuelle ou à vie</small></div></div>
             <div class="who">5 utilisateurs</div>
@@ -1634,7 +1657,7 @@
         </div>
         <div class="tier rv" style="--d:2">
           
-          <div class="tier-img"><img src="assets/galerie/rh-paie.jpg?v=__VERSION__" alt="" loading="lazy"></div>
+          <div class="tier-img"><img src="assets/galerie/rh-paie.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async"></div>
           <div class="tier-body">
             <div class="tier-row"><div><h3>Entreprise</h3><p class="for">Groupes et multi-sites</p></div><div class="price">Sur devis<small>licence annuelle ou à vie</small></div></div>
             <div class="who">Utilisateurs illimités</div>
@@ -1658,9 +1681,9 @@
   <section id="apropos">
     <div class="wrap about">
       <div class="collage rv" aria-hidden="true">
-        <img class="col-a" src="assets/galerie/caisse.jpg?v=__VERSION__" alt="" loading="lazy">
-        <img class="col-b" src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="" loading="lazy">
-        <img class="col-c" src="assets/galerie/bilan.jpg?v=__VERSION__" alt="" loading="lazy">
+        <img class="col-a" src="assets/galerie/caisse.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async">
+        <img class="col-b" src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async">
+        <img class="col-c" src="assets/galerie/bilan.jpg?v=__VERSION__" alt="" width="1280" height="800" loading="lazy" decoding="async">
         <span class="col-plane"><i data-icon="PaperPlaneTilt" data-size="40" data-weight="fill"></i></span>
       </div>
       <div class="about-copy rv" style="--d:1">
@@ -1970,10 +1993,20 @@
       <div class="tour rv">
         <div class="frame" id="tour-panel" role="tabpanel" data-tilt>
           <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>IAM INVOICER</span></div>
-          <img id="tour-img" src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord — IAM INVOICER" width="1600" height="1000" loading="lazy">
+          <div class="tour-strip" id="tour-strip">
+            <img class="on" src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/facture.jpg?v=__VERSION__" alt="Facture — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/mise-en-page.jpg?v=__VERSION__" alt="Modèles — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/caisse.jpg?v=__VERSION__" alt="Caisse — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/stock.jpg?v=__VERSION__" alt="Stock — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/bilan.jpg?v=__VERSION__" alt="Bilan — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/rh-paie.jpg?v=__VERSION__" alt="Paie — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/projet-taches.jpg?v=__VERSION__" alt="Projets — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+            <img src="assets/galerie/roles.jpg?v=__VERSION__" alt="Rôles — IAM INVOICER" width="1280" height="800" loading="lazy" decoding="async">
+          </div>
         </div>
         <div class="phone-frame">
-          <img id="tour-phone" src="assets/galerie/mobile-tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord sur téléphone — IAM INVOICER" width="390" height="844" loading="lazy">
+          <img id="tour-phone" src="assets/galerie/mobile-tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord sur téléphone — IAM INVOICER" width="780" height="1688" loading="lazy" decoding="async">
         </div>
       </div>
       <p class="tour-caption rv">Captures de la version __VERSION__, sur ordinateur et sur téléphone.</p>
@@ -2155,14 +2188,14 @@
   <section class="strip" aria-label="Écrans de l'application">
     <p class="strip-t">Suivez l'application, <b>écran par écran</b></p>
     <div class="strip-row">
-      <a href="#apercu"><img src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/facture.jpg?v=__VERSION__" alt="Facture" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/caisse.jpg?v=__VERSION__" alt="Caisse" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/stock.jpg?v=__VERSION__" alt="Stock" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/bilan.jpg?v=__VERSION__" alt="Bilan" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/rh-paie.jpg?v=__VERSION__" alt="Paie" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/projet-taches.jpg?v=__VERSION__" alt="Projets" loading="lazy"></a>
-      <a href="#apercu"><img src="assets/galerie/roles.jpg?v=__VERSION__" alt="Rôles" loading="lazy"></a>
+      <a href="#apercu"><img src="assets/galerie/tableau-de-bord.jpg?v=__VERSION__" alt="Tableau de bord" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/facture.jpg?v=__VERSION__" alt="Facture" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/caisse.jpg?v=__VERSION__" alt="Caisse" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/stock.jpg?v=__VERSION__" alt="Stock" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/bilan.jpg?v=__VERSION__" alt="Bilan" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/rh-paie.jpg?v=__VERSION__" alt="Paie" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/projet-taches.jpg?v=__VERSION__" alt="Projets" width="1280" height="800" loading="lazy" decoding="async"></a>
+      <a href="#apercu"><img src="assets/galerie/roles.jpg?v=__VERSION__" alt="Rôles" width="1280" height="800" loading="lazy" decoding="async"></a>
     </div>
   </section>
 
@@ -2182,7 +2215,7 @@
 <footer id="pied">
   <div class="wrap foot-top">
     <div>
-      <div class="foot-brand"><img src="assets/iam-invoicer-mark.svg" width="40" height="40" alt="">IAM INVOICER</div>
+      <div class="foot-brand"><img src="assets/iam-invoicer-mark.svg" width="40" height="40" alt="" loading="lazy" decoding="async">IAM INVOICER</div>
       <p class="say">Facturez, encaissez et comptabilisez dans un seul logiciel, avec une équipe à Ouagadougou pour vous accompagner de l'installation à la formation.</p>
       <div class="foot-cta">
         <a class="btn btn-gold" href="#telecharger"><i data-icon="ArrowUpRight"></i>Essayer gratuitement</a>
@@ -2276,11 +2309,6 @@
     $('year').textContent = new Date().getFullYear()
     var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
 
-    // Menu sur mobile
-    var toggle = document.querySelector('.menu-toggle'), menu = $('menu')
-    toggle.addEventListener('click', function () { var open = menu.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)) })
-    menu.addEventListener('click', function (e) { if (e.target.closest('a')) { menu.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false') } })
-
     // Coordonnées (site/config.js)
     var items = []
     if (cfg.phone) items.push('<a href="tel:' + esc(cfg.phone.replace(/\s/g, '')) + '">Tél. ' + esc(cfg.phone) + '</a>')
@@ -2325,7 +2353,7 @@
       queued = false
       var y = scrollY, h = document.documentElement.scrollHeight - innerHeight
       read.style.transform = 'scaleX(' + (h > 0 ? clamp(y / h, 0, 1) : 0) + ')'
-      nav.classList.toggle('solid', y > 40)
+      nav.classList.toggle('solid', y > 40 || nav.hasAttribute('data-claire'))
       if (scene && !reduce && y < 1400) scene.style.setProperty('--sy', (y * .14).toFixed(1) + 'px')
       top.classList.toggle('on', y > innerHeight * 1.2)
       mcta.classList.toggle('show', y > innerHeight * .7)
@@ -2346,12 +2374,10 @@
     top.addEventListener('click', function () { scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) })
 
     if (hover && !reduce) {
-      // Accueil : halo sous le pointeur, maquette et cartes flottantes en parallaxe
+      // Accueil : maquette et cartes flottantes en parallaxe
       var hero = $('hero')
       hero.addEventListener('pointermove', function (e) {
         var r = hero.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5
-        hero.style.setProperty('--mx', (e.clientX - r.left) + 'px')
-        hero.style.setProperty('--my', (e.clientY - r.top) + 'px')
         tiltY = x * 7
         floats.forEach(function (f) { f.style.setProperty('--px', (x * +f.dataset.depth).toFixed(1) + 'px') })
         ask()
@@ -2388,39 +2414,128 @@
       }
     }
 
-    // Écrans : onglets (clic, flèches), défilement automatique tant qu'on n'a pas choisi
-    var tabs = all('#tour-tabs [role=tab]'), img = $('tour-img'), auto = !reduce, timer = null
-    function show(i, focus) {
-      tabs.forEach(function (t, j) { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1 })
-      var t = tabs[i], next = new Image()
-      img.style.opacity = '.25'
-      next.onload = function () { img.src = next.src; img.alt = t.querySelector('b').textContent + ' — IAM INVOICER'; img.style.opacity = '1' }
-      next.onerror = function () { img.style.opacity = '1' }
-      next.src = 'assets/galerie/' + t.dataset.img + '.jpg?v=' + GV
-      var ph = $('tour-phone'), pn = new Image()
-      if (ph) {
-        ph.style.opacity = '.25'
-        pn.onload = function () { ph.src = pn.src; ph.alt = t.querySelector('b').textContent + ' sur téléphone — IAM INVOICER'; ph.style.opacity = '1' }
-        pn.onerror = function () { ph.style.opacity = '1' }
-        pn.src = 'assets/galerie/mobile-' + t.dataset.img + '.jpg?v=' + GV
+    // Écrans : onglets (clic, flèches du clavier) et avance automatique tant qu'on n'a pas choisi. À la
+    // souris les captures se fondent ; au doigt et sur écran étroit elles se suivent sur une bande que
+    // l'on fait défiler (tools/site/premium.css) : le défilement du système suit le doigt et garde son
+    // élan, les onglets et le téléphone suivent l'écran arrêté sous les yeux. La capture affichée et
+    // ses voisines sont chargées d'avance, les autres attendent.
+    ;(function () {
+      var row = $('tour-tabs'), strip = $('tour-strip'), ph = $('tour-phone')
+      var tabs = all('#tour-tabs [role=tab]'), shots = all('#tour-strip img')
+      if (!row || !strip || tabs.length !== shots.length) return
+      var cur = 0, auto = !reduce, timer = null, near = false, aim = -1, aimT = 0
+      var band = function () { return getComputedStyle(strip).display === 'flex' }
+      var at = function (k) { return shots[k].offsetLeft - shots[0].offsetLeft }
+      var wasBand = band(), width = strip.clientWidth
+      function warm(i) {
+        if (!near) return
+        ;[i, i + 1, i - 1].forEach(function (k) { var im = shots[(k + shots.length) % shots.length]; im.classList.add('near'); im.loading = 'eager' })
       }
-      if (focus) t.focus()
-    }
-    function play() {
-      clearInterval(timer)
-      $('tour-tabs').classList.toggle('auto', auto)
-      if (auto) timer = setInterval(function () { if (document.hidden) return; var i = tabs.findIndex(function (t) { return t.getAttribute('aria-selected') === 'true' }); show((i + 1) % tabs.length) }, 5000)
-    }
-    tabs.forEach(function (t, i) {
-      t.tabIndex = i ? -1 : 0
-      t.addEventListener('click', function () { auto = false; play(); show(i) })
-      t.addEventListener('keydown', function (e) {
-        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-        if (!d) return
-        e.preventDefault(); auto = false; play(); show((i + d + tabs.length) % tabs.length, true)
+      function lit() { shots.forEach(function (im, k) { im.classList.toggle('on', k === cur) }) }
+      // Seule la capture de l'onglet actif est annoncée aux lecteurs d'écran
+      function tell() { shots.forEach(function (im, k) { im.setAttribute('aria-hidden', String(k !== cur)) }) }
+      // Le téléphone montre le même écran : la capture est chargée, puis posée d'un fondu
+      function phone() {
+        if (!ph) return
+        var t = tabs[cur], next = new Image()
+        ph.style.opacity = '.25'
+        next.onload = function () { if (tabs[cur] !== t) return; ph.src = next.src; ph.alt = t.querySelector('b').textContent + ' sur téléphone — IAM INVOICER'; ph.style.opacity = '1' }
+        next.onerror = function () { if (tabs[cur] === t) ph.style.opacity = '1' }
+        next.src = 'assets/galerie/mobile-' + t.dataset.img + '.jpg?v=' + GV
+      }
+      function mark(i, focus) {
+        var from = cur
+        cur = (i + tabs.length) % tabs.length
+        tabs.forEach(function (t, k) { var on = k === cur; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1 })
+        tell()
+        warm(cur)
+        // L'onglet actif reste visible dans sa rangée, sans faire défiler la page
+        if (row.scrollWidth > row.clientWidth + 1) {
+          var a = tabs[cur].getBoundingClientRect(), b = row.getBoundingClientRect()
+          row.scrollTo({ left: row.scrollLeft + a.left - b.left - (row.clientWidth - a.width) / 2, behavior: reduce ? 'auto' : 'smooth' })
+        }
+        if (cur !== from) phone()
+        if (focus) tabs[cur].focus()
+      }
+      function show(i, focus) {
+        var from = cur
+        mark(i, focus)
+        var im = shots[cur]
+        // L'onglet répond tout de suite ; la capture, elle, n'arrive qu'une fois chargée : jamais de fenêtre vide
+        var ready = function (then) { if (im.complete || !im.decode) then(); else im.decode().then(then, then) }
+        if (band()) {
+          lit()
+          if (Math.abs(strip.scrollLeft - at(cur)) < 2) return
+          // Capture voisine : on y va en défilant ; « aim » retient l'écran visé, pour que les onglets ne
+          // suivent pas le trajet. Plus loin, ou animations réduites : on s'y pose, avec un fondu court.
+          if (!reduce && Math.abs(cur - from) === 1) {
+            aim = cur; clearTimeout(aimT); aimT = setTimeout(function () { aim = -1 }, 900)
+            strip.scrollTo({ left: at(cur), behavior: 'smooth' })
+            return
+          }
+          ready(function () {
+            if (shots[cur] !== im || !band()) return
+            aim = -1
+            strip.scrollLeft = at(cur)
+            if (strip.animate) strip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+          })
+          return
+        }
+        // Fondu : la capture suivante est posée (.near), puis apparaît en partant de zéro
+        ready(function () { if (shots[cur] !== im) return; void im.offsetWidth; lit() })
+      }
+      // Avance automatique : le trait de l'onglet actif se remplit en 5 s, puis l'écran suivant arrive
+      function play() {
+        clearInterval(timer)
+        row.classList.remove('auto')
+        if (!auto) return
+        void row.offsetWidth
+        row.classList.add('auto')
+        timer = setInterval(function () { if (!document.hidden) show(cur + 1) }, 5000)
+      }
+      function stop() { auto = false; aim = -1; clearInterval(timer); row.classList.remove('auto') }
+      tell()
+      tabs.forEach(function (t, i) {
+        t.tabIndex = i ? -1 : 0
+        t.addEventListener('click', function () { stop(); show(i) })
+        t.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+          if (!d) return
+          e.preventDefault(); stop(); show(cur + d, true)
+        })
       })
-    })
-    if ('IntersectionObserver' in window && tabs.length) new IntersectionObserver(function (es) { if (es[0].isIntersecting) play(); else clearInterval(timer) }, { threshold: .3 }).observe($('tour-tabs'))
+      // Bande : la capture la plus proche du centre devient l'écran courant
+      var waiting = false
+      strip.addEventListener('scroll', function () {
+        if (waiting) return
+        waiting = true
+        requestAnimationFrame(function () {
+          waiting = false
+          if (!band() || !strip.clientWidth) return
+          if (aim >= 0) { if (Math.abs(strip.scrollLeft - at(aim)) < 2) aim = -1; return }
+          var i = Math.max(0, Math.min(shots.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)))
+          if (i === cur) return
+          mark(i)
+          lit()
+        })
+      }, { passive: true })
+      // Un geste sur les captures arrête l'avance automatique et rend la main tout de suite
+      ;['touchstart', 'pointerdown'].forEach(function (type) { strip.addEventListener(type, stop, { passive: true }) })
+      strip.addEventListener('wheel', function (e) { if (band() && Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop() }, { passive: true })
+      // Changement de largeur ou de mode (téléphone tourné) : la bande reste sur l'écran courant
+      addEventListener('resize', function () {
+        var b = band(), w = strip.clientWidth
+        if (b && (!wasBand || w !== width)) strip.scrollLeft = at(cur)
+        wasBand = b; width = w
+      })
+      if ('IntersectionObserver' in window) {
+        // Les captures voisines se chargent quand l'aperçu approche de l'écran
+        var soon = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { soon.disconnect(); near = true; warm(cur) } }, { rootMargin: '600px 0px' })
+        soon.observe(strip)
+        // L'avance automatique ne tourne que sous les yeux
+        new IntersectionObserver(function (es) { if (es[0].isIntersecting) play(); else { clearInterval(timer); row.classList.remove('auto') } }, { threshold: .3 }).observe(row)
+      } else { near = true; warm(0); play() }
+    })()
 
     // Hors connexion : chaque appareil garde ses saisies (en attente), puis elles partent
     // une à une vers la base au retour du réseau. Boucle automatique tant que la section est
@@ -2477,7 +2592,7 @@
       function offline() {
         stop(); flag(false); sync.dataset.state = 'offline'
         stC.textContent = 'Injoignable'; stL.textContent = stR.textContent = 'Hors connexion'
-        bar.style.width = '0%'; got.textContent = ''
+        bar.style.transform = 'scaleX(0)'; got.textContent = ''
         var n = 0
         ;(function step() {
           var p = addRow(); n++
@@ -2496,7 +2611,7 @@
           fly(li, function () {
             li.className = 'sent'; li.querySelector('.st').innerHTML = IC.ok
             done++; counts()
-            bar.style.width = (done / total * 100) + '%'
+            bar.style.transform = 'scaleX(' + (done / total).toFixed(3) + ')'
             got.textContent = '+' + done
             cloudBox.classList.remove('bump'); void cloudBox.offsetWidth; cloudBox.classList.add('bump')
             if (done < total) later(next, reduce ? 0 : 170)

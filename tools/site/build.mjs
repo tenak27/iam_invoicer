@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
 import { build } from 'esbuild'
-import { finishSite, stampAssets } from './premium.mjs'
+import { finishSite, injectNouveautes, stampAssets } from './premium.mjs'
 import { writeGammeIcons } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -37,7 +37,8 @@ for (const d of ['IAM-INVOICER-Manuel-de-formation.pdf'])
 // Les images sont servies avec un cache d'un an : le numéro de version dans leur adresse
 // force leur rechargement à chaque nouvelle version (__VERSION__ dans index.html).
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-let html = readFileSync('site/index.html', 'utf8').replaceAll('__VERSION__', version)
+// Nouveautés communes à la gamme ({{NOUVEAUTES}} dans index.html, texte dans premium.mjs)
+let html = injectNouveautes(readFileSync('site/index.html', 'utf8').replaceAll('__VERSION__', version))
 const missing = new Set()
 html = html.replace(/<i data-icon="([A-Za-z]+)"(?: data-size="(\d+)")?(?: data-weight="([a-z]+)")?><\/i>/g, (_, name, size, weight) => {
   const Icon = Icons[name]
@@ -66,7 +67,9 @@ writeFileSync(`${out}/index.html`, finalHtml)
   const mEnd = finalHtml.lastIndexOf('</main>')
   if (mStart > 0 && mEnd > mStart) {
     const block = '\n<section class="wrap" style="min-height:52vh;display:grid;place-content:center;text-align:center;gap:14px;padding:12vh 0"><p style="font-size:clamp(3rem,12vw,5rem);font-weight:800;margin:0;line-height:1">404</p><h1 style="margin:0">Cette page est introuvable</h1><p>La page que vous cherchez a changé d’adresse ou n’existe plus.</p><p><a class="btn btn-cta" href="/">Retour à l’accueil</a></p></section>\n'
+    // Pas de bandeau sombre sous la barre : elle est claire dès le haut de page (texte foncé sur fond clair)
     const page404 = (finalHtml.slice(0, mStart) + block + finalHtml.slice(mEnd))
+      .replace('<header class="nav" id="nav">', '<header class="nav solid" id="nav" data-claire>')
       .replace(/<title>[^<]*<\/title>/, '<title>Page introuvable — IAM INVOICER</title>')
       .replace(/<meta name="robots"[^>]*>\s*/g, '')
       .replace('</title>', '</title>\n<meta name="robots" content="noindex">')
