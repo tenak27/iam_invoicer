@@ -17,6 +17,8 @@ const SOURCE = Array.from({ length: 4000 }, (_, i) => `export const valeur${i} =
 
 let server: Server
 let port = 0
+/** Rejet de sendStatic vu par le serveur d'essai (il ne doit jamais y en avoir). */
+let rejected: unknown = null
 
 interface Reply {
   status: number
@@ -46,7 +48,11 @@ beforeAll(async () => {
     const file = join(dir, url.pathname.slice(1))
     if (url.searchParams.has('vary')) res.setHeader('Vary', 'Origin')
     const isHtml = file.endsWith('.html')
-    void sendStatic(req, res, file, { 'Content-Type': isHtml ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=31536000, immutable' }, url.searchParams.has('introuvable') ? 404 : 200)
+    // « ?invalide » : un en-tête que Node refuse d'écrire (saut de ligne)
+    const extra: Record<string, string> = url.searchParams.has('invalide') ? { 'X-Etiquette': `ligne${String.fromCharCode(10)}coupée` } : {}
+    sendStatic(req, res, file, { 'Content-Type': isHtml ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=31536000, immutable', ...extra }, url.searchParams.has('introuvable') ? 404 : 200).catch((e) => {
+      rejected = e
+    })
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   port = (server.address() as { port: number }).port
@@ -61,6 +67,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await staticIdle()
   staticReset()
+  rejected = null
 })
 
 describe('Choix de l’encodage', () => {
@@ -176,5 +183,17 @@ describe('Cache et nouvelle version', () => {
     expect(next.status).toBe(200)
     expect(brotliDecompressSync(next.body).toString()).toContain('IAM version 2')
     expect(next.headers.etag).not.toBe(etag)
+  })
+})
+
+describe('Ne lève jamais', () => {
+  it('en-tête refusé par Node : la réponse est coupée, la promesse tient et le serveur continue', async () => {
+    // Envoi direct (image), puis envoi compressé (JavaScript) : les deux chemins écrivent des en-têtes
+    await expect(get('/image.png?invalide=1')).rejects.toThrow()
+    await expect(get('/index-abc123.js?invalide=1', { 'Accept-Encoding': 'br' })).rejects.toThrow()
+    expect(rejected).toBeNull()
+    const after = await get('/petit.js')
+    expect(after.status).toBe(200)
+    expect(after.body.toString()).toBe('export const a = 1')
   })
 })

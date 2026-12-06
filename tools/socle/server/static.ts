@@ -142,10 +142,20 @@ function plain(req: IncomingMessage, res: ServerResponse, file: string, status: 
 }
 
 /**
- * Envoie `file` (qui existe) avec les en-têtes donnés. Ne lève pas : en cas de souci, la réponse
- * part sans compression ou est coupée.
+ * Envoie `file` (qui existe) avec les en-têtes donnés. Ne lève jamais et sa promesse tient
+ * toujours : en cas de souci, la réponse part sans compression ou est coupée. Les serveurs
+ * l'appellent sans l'attendre ; un rejet ici ferait tomber le processus.
  */
 export async function sendStatic(req: IncomingMessage, res: ServerResponse, file: string, headers: Record<string, string>, status = 200): Promise<void> {
+  try {
+    await deliver(req, res, file, headers, status)
+  } catch {
+    // En-tête refusé par Node, connexion déjà fermée… : on coupe, le visiteur rechargera
+    if (!res.destroyed) res.destroy()
+  }
+}
+
+async function deliver(req: IncomingMessage, res: ServerResponse, file: string, headers: Record<string, string>, status: number): Promise<void> {
   let mtimeMs = 0
   let size = 0
   try {
