@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
 import { build } from 'esbuild'
-import { finishSite, stampAssets } from './premium.mjs'
+import { finishSite, injectNouveautes, stampAssets } from './premium.mjs'
 import { writeGammeIcons } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -37,7 +37,8 @@ for (const d of ['IAM-INVOICER-Manuel-de-formation.pdf'])
 // Les images sont servies avec un cache d'un an : le numéro de version dans leur adresse
 // force leur rechargement à chaque nouvelle version (__VERSION__ dans index.html).
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-let html = readFileSync('site/index.html', 'utf8').replaceAll('__VERSION__', version)
+// Nouveautés communes à la gamme ({{NOUVEAUTES}} dans index.html, texte dans premium.mjs)
+let html = injectNouveautes(readFileSync('site/index.html', 'utf8').replaceAll('__VERSION__', version))
 const missing = new Set()
 html = html.replace(/<i data-icon="([A-Za-z]+)"(?: data-size="(\d+)")?(?: data-weight="([a-z]+)")?><\/i>/g, (_, name, size, weight) => {
   const Icon = Icons[name]

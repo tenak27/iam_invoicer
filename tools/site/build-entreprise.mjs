@@ -7,7 +7,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
-import { finishSite, stampAssets } from './premium.mjs'
+import { finishSite, injectNouveautes, stampAssets } from './premium.mjs'
 import { writeGammeIcons, GAMME } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -304,6 +304,11 @@ body = body.replace(/<section([^>]*)>([\s\S]*?)<\/section>/g, (whole, attrs, inn
   const open = /class="([^"]*)"/.test(attrs) ? attrs.replace(/class="([^"]*)"/, 'class="$1 fil"') : `${attrs} class="fil"`
   return `<section${open}>${inner}</section>`
 })
+
+// Nouveautés communes à la gamme ({{NOUVEAUTES}} dans le corps de la page, texte dans premium.mjs) ; posées
+// après le choix des sections en « fil », qui ne compte que l'en-tête et les étapes
+body = injectNouveautes(body)
+if (body.includes('{{')) throw new Error('Repère non remplacé dans ' + V.dir + '/body.html : ' + /\{\{[^}]*\}\}/.exec(body)[0])
 
 const script = `<script>
 (function () {

@@ -199,6 +199,20 @@ summary::after { transition: transform .3s var(--ease); }
   .fil .steps::before { left: 39px; top: 40px; bottom: 40px; }
 }
 
+/* ── Nouveautés de la gamme (texte unique dans premium.mjs, posé dans la section des fonctions de
+      chaque logiciel) : deux cartes sobres, sans effet ── */
+.nouv { margin-top: clamp(26px, 4vw, 44px); padding: clamp(16px, 2.4vw, 26px); border-radius: 26px; background: var(--soft, #f3f8ff); border: 1px solid var(--line); text-align: left; }
+.nouv-t { display: inline-flex; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px; background: var(--navy, var(--ink)); color: #fff; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4; }
+.nouv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.nouv-card { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); }
+.nouv-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: rgba(var(--p-rgb), .1); color: var(--p-dark); }
+.nouv-card h3 { margin: 2px 0 6px; font-size: 1.08rem; }
+.nouv-card p { margin: 0; color: var(--muted); font-size: .96rem; max-width: none; }
+.fil > .wrap > .nouv { grid-column: 1 / -1; }
+/* IAM INVOICER : sous la liste des modules et la maquette, sur toute la largeur */
+.feat > .nouv { grid-column: 1 / -1; margin-top: 0; }
+@media (max-width: 560px) { .nouv-card { gap: 14px; padding: 16px; } .nouv-ic { width: 42px; height: 42px; border-radius: 13px; } }
+
 /* ── Barre du haut : le logo ne se tasse jamais (il tombait à 16 px quand la barre était pleine) ; si
       tout ne tient pas, premium.js l'élargit (.wide), la resserre (.tight), puis replie le menu comme
       sur tablette (.compact) ── */
@@ -384,7 +398,7 @@ html:not(.lowend) .nav .nav-in::before, html:not(.lowend) .nav .nav-in::after { 
   html:root .nav .nav-in::after { background: #fff; box-shadow: inset 0 0 0 2px var(--navy, #0b3a66); }
   .mobile-cta, .tier, .tier.best, .mock { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .contact-art p { background: #072a4b; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .nav.tiroir .menu, .gamme, .cookie-note, .mobile-cta, .prix-card, .vit-window, .dl-card { outline: 2px solid var(--navy, #0b3a66); outline-offset: -2px; }
+  .nav.tiroir .menu, .gamme, .cookie-note, .mobile-cta, .prix-card, .vit-window, .dl-card, .nouv-card { outline: 2px solid var(--navy, #0b3a66); outline-offset: -2px; }
   .apps-toggle, .nav-login, .menu-toggle { box-shadow: inset 0 0 0 2px currentColor; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 }
