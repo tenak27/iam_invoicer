@@ -38,6 +38,16 @@ describe('site construit d’un logiciel', () => {
   })
 })
 
+// Les images sont servies avec un cache d'un an : leur adresse doit changer avec leur contenu. Un repère de
+// version (?v=__VERSION__) ne change qu'à la sortie d'une version : la galerie d'INVOICER, refaite en 0.15.0,
+// restait l'ancienne chez tout visiteur déjà venu.
+describe('adresses des images du site d’IAM INVOICER', () => {
+  it('ne portent pas de repère de version écrit dans le modèle (l’empreinte du contenu est posée à la construction)', () => {
+    const template = readFileSync(join(process.cwd(), 'site', 'index.html'), 'utf8')
+    expect(template.match(/assets\/[^"]+\?v=__VERSION__/g) ?? []).toEqual([])
+  })
+})
+
 // Le numéro de version de ce dépôt est celui d'IAM INVOICER : un site de logiciel qui le reçoit propose des
 // installateurs qui n'existent pas (c'est arrivé au site d'IAM RESTO : « IAM-RESTO-Setup-0.15.0.exe », en 404).
 describe('liens de téléchargement d’un site de logiciel', () => {
