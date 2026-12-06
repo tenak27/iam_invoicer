@@ -66,7 +66,10 @@ export async function finishSite(html, key) {
   for (const cls of ['hero-awa', 'contact-awa']) {
     const from = html.indexOf(`<svg class="${cls}"`)
     const to = html.indexOf('</svg>', from)
-    if (from >= 0 && to > from) html = `${html.slice(0, from)}<img class="${cls} mascotte" src="assets/mascotte/f-salut.webp?v=${mascotteVersion}" width="717" height="960" alt="" decoding="async">${html.slice(to + 6)}`
+    // Celle du bloc contact est loin sous le premier écran : elle se charge à l'approche (premium.js la
+    // met en scène à ce moment-là) ; celle de l'accueil est vue tout de suite
+    const lazy = cls === 'contact-awa' ? ' loading="lazy"' : ''
+    if (from >= 0 && to > from) html = `${html.slice(0, from)}<img class="${cls} mascotte" src="assets/mascotte/f-salut.webp?v=${mascotteVersion}" width="717" height="960" alt=""${lazy} decoding="async">${html.slice(to + 6)}`
   }
   const head = html.indexOf('</head>')
   const last = html.lastIndexOf('</style>', head)
