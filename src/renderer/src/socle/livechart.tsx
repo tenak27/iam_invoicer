@@ -47,7 +47,7 @@ export interface LiveChartProps {
   interval?: number
   /** Hauteur du tracé en pixels (réduite sur téléphone) */
   height?: number
-  /** Lien ou bouton placé dans l'en-tête */
+  /** Lien ou bouton de l'application : en bout d'en-tête, ou sous le tracé quand l'en-tête est trop étroit (téléphone) */
   action?: ReactNode
 }
 
@@ -135,6 +135,12 @@ const scaleOf = (s: LiveSeries) => {
 }
 
 const ARROWS = { up: 'M5 1.5 9 8.5H1z', down: 'M5 8.5 1 1.5h8z', flat: 'M1 4h8v2H1z' }
+// Haut de l'infobulle dans le tracé (.live-tip { top } dans la feuille de style)
+const TIP_TOP = 2
+// Point du moment et repères : disque de la couleur du trait, entouré d'un anneau découpé dans le tracé
+const DOT = 3.5
+const MARK = 3
+const RING = 2
 
 export function LiveChart({ title, load, periods = ['day'], format = whole, compact, unit = '', upIsGood = true, empty, interval = 15_000, height = 220, action }: LiveChartProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
@@ -148,8 +154,10 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
   const [spoken, setSpoken] = useState('')
   const [width, setWidth] = useState(560)
   const [tipWidth, setTipWidth] = useState(170)
+  const [tipHeight, setTipHeight] = useState(76)
   const [gutter, setGutter] = useState(40)
   const [drawn, setDrawn] = useState(0)
+  const [fit, setFit] = useState<'row' | 'stack' | 'below'>('row')
   const [, repaint] = useReducer((n: number) => n + 1, 0)
 
   const loadRef = useRef(load)
@@ -162,6 +170,9 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
   const plot = useRef<HTMLDivElement>(null)
   const drawing = useRef<SVGSVGElement>(null)
   const tip = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
+  const link = useRef<HTMLSpanElement>(null)
   const motion = useRef<Motion | null>(null)
   const raf = useRef(0)
   const hideTimer = useRef(0)
@@ -331,8 +342,53 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
   }, [table])
   useLayoutEffect(() => {
     const w = tip.current?.offsetWidth
+    const h = tip.current?.offsetHeight
     if (w) setTipWidth((old) => (old === w ? old : w))
+    if (h) setTipHeight((old) => (old === h ? old : h))
   }, [hover, data, unit, table])
+
+  // ---------- En-tête : ce qui tient sur une ligne ----------
+  // Trois dispositions, décidées sur les largeurs réelles (libellés et police de l'application) : tout sur
+  // une ligne ; les outils sur leur propre ligne, les réglages du graphique sous le titre et le lien de
+  // l'application à droite ; et, quand cette ligne ne suffit pas (téléphone), le lien sous le tracé, à
+  // portée du pouce. Le lien a la même largeur où qu'il soit rangé : la décision ne dépend pas de sa place.
+  const hasAction = action !== undefined && action !== null && action !== false
+  const dated = seen !== null
+  useLayoutEffect(() => {
+    const h = head.current
+    const t = tools.current
+    if (!h || !t) return
+    let on = true
+    const gapOf = (el: Element) => parseFloat(getComputedStyle(el).columnGap) || 0
+    const span = (els: Element[], gap: number) => els.reduce((sum, el, i) => sum + (el as HTMLElement).offsetWidth + (i ? gap : 0), 0)
+    const measure = () => {
+      if (!on) return
+      const items = Array.from(t.children)
+      if (link.current && link.current.parentElement !== t) items.push(link.current)
+      const need = span(items, gapOf(t))
+      const names = Array.from(h.children).filter((el) => el !== t)
+      const room = h.clientWidth
+      // Deux pixels de marge : les largeurs lues sont arrondies au pixel
+      const next = link.current && need + 2 > room ? 'below' : span(names, gapOf(h)) + gapOf(h) + need + 2 > room ? 'stack' : 'row'
+      setFit((old) => (old === next ? old : next))
+    }
+    measure()
+    // Police de l'application arrivée après le premier affichage : les libellés ont changé de largeur
+    void document.fonts?.ready.then(measure).catch(() => undefined)
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => {
+        on = false
+        window.removeEventListener('resize', measure)
+      }
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(h)
+    return () => {
+      on = false
+      watch.disconnect()
+    }
+  }, [hasAction, periods.length, period, table, state, dated])
 
   // ---------- Graduations ----------
   const scale = data ? scaleOf(data) : null
@@ -430,9 +486,26 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
   if (point) held.current = { point, x: hover === 'now' ? nx : sx(hover as number) }
   const shown = held.current?.point ?? null
   const hx = held.current?.x ?? 0
-  let tipLeft = hx + 12
-  if (tipLeft + tipWidth > width) tipLeft = hx - 12 - tipWidth
-  tipLeft = Math.max(0, Math.min(width - tipWidth, tipLeft))
+  // À côté du repère : à droite tant qu'elle tient dans le tracé, sinon à gauche. Tracé trop étroit pour
+  // l'un comme pour l'autre (téléphone) : à droite par-dessus la colonne des graduations si elle y tient,
+  // sinon calée à gauche.
+  const edge = width - padR
+  const right = hx + 12
+  const left = hx - 12 - tipWidth
+  const beside = right + tipWidth <= edge ? right : left >= 0 ? left : right + tipWidth <= width ? right : left
+  const tipLeft = Math.max(0, Math.min(width - tipWidth, beside))
+  // Les graduations qu'elle recouvrirait à moitié s'effacent le temps de la lecture (les libellés
+  // commencent dix pixels après le bord du tracé)
+  const tipOver = point !== null && tipLeft + tipWidth > edge + 6
+  const tipFoot = TIP_TOP + tipHeight + 4
+  // Repères du point parcouru : la période précédente, puis la période en cours (le point du moment a
+  // déjà le sien)
+  const crossed = !!(m && data && hover !== null && point)
+  const marks: { kind: 'prev' | 'cur'; y: number }[] = []
+  if (m && data && hover !== null && point) {
+    if (point.prev !== null) marks.push({ kind: 'prev', y: sy(point.prev) })
+    if (point.cur !== null && hover !== 'now' && m.cur[hover]) marks.push({ kind: 'cur', y: sy(m.cur[hover].x) })
+  }
 
   const pick = (clientX: number) => {
     const el = plot.current
@@ -482,7 +555,7 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
 
   return (
     <div className="live" data-state={state} data-period={data?.period ?? period} data-busy={busy || !data ? '' : undefined}>
-      <div className="live-head">
+      <div className="live-head" ref={head} data-fit={fit}>
         <h2>{title}</h2>
         <span className="live-pill" title={state === 'off' ? 'La dernière lecture a échoué. Nouvel essai automatique.' : undefined}>
           <i aria-hidden="true" />
@@ -494,8 +567,7 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
             <time dateTime={seen.toISOString()}>{CLOCK.format(seen)}</time>
           </span>
         )}
-        <div className="live-tools">
-          {action}
+        <div className="live-tools" ref={tools}>
           {periods.length > 1 && (
             <div className="live-seg" role="group" aria-label="Période">
               {periods.map((p) => (
@@ -508,6 +580,11 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
           <button type="button" className="live-toggle" aria-pressed={table} onClick={() => setTable((on) => !on)}>
             {table ? 'Graphique' : 'Tableau'}
           </button>
+          {hasAction && fit !== 'below' && (
+            <span className="live-action" ref={link}>
+              {action}
+            </span>
+          )}
         </div>
       </div>
 
@@ -600,13 +677,35 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
                   <stop offset="0%" style={{ stopColor: 'var(--live-accent)', stopOpacity: 0.22 }} />
                   <stop offset="100%" style={{ stopColor: 'var(--live-accent)', stopOpacity: 0 }} />
                 </linearGradient>
+                {/* L'anneau autour du point du moment et des repères est une découpe du tracé : on y voit la
+                    carte elle-même, quelle que soit sa matière (pleine, teintée, en verre) */}
+                <mask id={`live-m-${id}`} maskUnits="userSpaceOnUse" x={-16} y={-16} width={width + 32} height={H + 32}>
+                  <rect x={-16} y={-16} width={width + 32} height={H + 32} fill="#fff" />
+                  {m && data && <circle key={drawn} className="live-hole end" cx={nx} cy={ny} r={DOT + RING} />}
+                  {marks.map((mark) => (
+                    <circle key={mark.kind} className="live-hole" cx={hx} cy={mark.y} r={MARK + RING} />
+                  ))}
+                </mask>
               </defs>
-              {!nothing &&
-                ticks.map((t) => {
-                  const y = sy(t)
-                  return y < padT - 1 || y > padT + ph + 1 ? null : <line key={t} className="live-rule" x1={0} x2={padL + pw} y1={y} y2={y} />
-                })}
-              <line className="live-base" x1={0} x2={padL + pw} y1={zero} y2={zero} />
+              <g mask={`url(#live-m-${id})`}>
+                {!nothing &&
+                  ticks.map((t) => {
+                    const y = sy(t)
+                    return y < padT - 1 || y > padT + ph + 1 ? null : <line key={t} className="live-rule" x1={0} x2={padL + pw} y1={y} y2={y} />
+                  })}
+                <line className="live-base" x1={0} x2={padL + pw} y1={zero} y2={zero} />
+                {m && data && (
+                  <g key={drawn} className="live-draw">
+                    {ghost && !nothing && <path className="live-prev" d={ghost} />}
+                    {area && <path className="live-area" d={area} fill={`url(#live-g-${id})`} />}
+                    {line && <path className="live-line" d={line} pathLength={1} />}
+                    <g className="live-end">
+                      <circle className="live-halo" cx={nx} cy={ny} r={5} />
+                    </g>
+                  </g>
+                )}
+                {crossed && <line className="live-cross" x1={hx} x2={hx} y1={padT - 6} y2={padT + ph} />}
+              </g>
               {w.marks
                 .filter((b) => b <= size)
                 .map((b) => (
@@ -616,12 +715,8 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
                 ))}
               {m && data && (
                 <g key={drawn} className="live-draw">
-                  {ghost && !nothing && <path className="live-prev" d={ghost} />}
-                  {area && <path className="live-area" d={area} fill={`url(#live-g-${id})`} />}
-                  {line && <path className="live-line" d={line} pathLength={1} />}
                   <g className="live-end">
-                    <circle className="live-halo" cx={nx} cy={ny} r={5} />
-                    <circle className="live-now" cx={nx} cy={ny} r={4.5} />
+                    <circle className="live-now" cx={nx} cy={ny} r={DOT} />
                   </g>
                 </g>
               )}
@@ -629,18 +724,14 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
                 ticks.map((t, i) => {
                   const y = sy(t)
                   return y < padT - 1 || y > padT + ph + 1 ? null : (
-                    <text key={t} className="live-tick" x={width} y={y} dy=".35em" textAnchor="end">
+                    <text key={t} className="live-tick" data-under={tipOver && y - 6 < tipFoot ? '' : undefined} x={width} y={y} dy=".35em" textAnchor="end">
                       {tickLabels[i]}
                     </text>
                   )
                 })}
-              {m && data && hover !== null && point && (
-                <g>
-                  <line className="live-cross" x1={hx} x2={hx} y1={padT - 6} y2={padT + ph} />
-                  {point.prev !== null && <circle className="live-mark prev" cx={hx} cy={sy(point.prev)} r={4} />}
-                  {point.cur !== null && hover !== 'now' && m.cur[hover] && <circle className="live-mark cur" cx={hx} cy={sy(m.cur[hover].x)} r={4} />}
-                </g>
-              )}
+              {marks.map((mark) => (
+                <circle key={mark.kind} className={`live-mark ${mark.kind}`} cx={hx} cy={mark.y} r={MARK} />
+              ))}
             </svg>
             {data && nothing && <p className="live-note">{empty ?? w.empty}</p>}
             {!data && state === 'off' && (
@@ -675,6 +766,13 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
             </span>
           </div>
         </>
+      )}
+      {hasAction && fit === 'below' && (
+        <div className="live-foot">
+          <span className="live-action" ref={link}>
+            {action}
+          </span>
+        </div>
       )}
     </div>
   )

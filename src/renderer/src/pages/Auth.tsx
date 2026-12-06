@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { run, unwrap } from '../api'
 import { httpSession } from '../bridge'
 import { ForgotPassword } from '../socle/recovery'
@@ -67,10 +67,27 @@ export function LoginScreen({ onLogin, dbMode, serverUrl, brand }: { onLogin: (u
   // Navigateur et mobile : « Mot de passe oublié ? » (code envoyé par la console d'IAM Technology)
   const http = httpSession()
   const [forgot, setForgot] = useState(false)
+  const userField = useRef<HTMLInputElement>(null)
+  const passField = useRef<HTMLInputElement>(null)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    // Le bouton reste franc, jamais grisé à l'arrivée : un navigateur ou un gestionnaire de mots de passe
+    // remplit les champs sans toujours prévenir la page. La valeur est lue dans le champ lui-même, et un
+    // champ resté vide est signalé et reçoit le curseur.
+    const name = userField.current?.value ?? username
+    const pass = passField.current?.value ?? password
+    if (!name.trim()) {
+      notify("Saisissez votre nom d'utilisateur.", 'error')
+      userField.current?.focus()
+      return
+    }
+    if (!pass) {
+      notify('Saisissez votre mot de passe.', 'error')
+      passField.current?.focus()
+      return
+    }
     setBusy(true)
-    const user = await run(() => unwrap<User>(window.erp.login(username, password)))
+    const user = await run(() => unwrap<User>(window.erp.login(name, pass)))
     setBusy(false)
     if (user) onLogin(user)
   }
@@ -81,12 +98,12 @@ export function LoginScreen({ onLogin, dbMode, serverUrl, brand }: { onLogin: (u
       ) : (
       <form onSubmit={submit} className="stack">
         <Field label="Nom d'utilisateur">
-          <input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          <input ref={userField} autoFocus value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
         </Field>
         <Field label="Mot de passe">
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          <input ref={passField} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </Field>
-        <button className="btn btn-primary btn-block" disabled={busy || !username || !password}>
+        <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? 'Connexion…' : 'Se connecter'}
         </button>
         {http && <button type="button" className="link-btn" onClick={() => setForgot(true)}>Mot de passe oublié ?</button>}

@@ -1,5 +1,7 @@
 // Écran de bienvenue : affiché quand une base vient d'être connectée, puis à l'ouverture de
-// session. Nom et logo de la société, quelques secondes, puis il s'efface (un clic le ferme).
+// session. Nom et logo de la société, deux secondes, puis il s'efface (un clic, Entrée ou Échap le
+// ferment tout de suite). Pendant qu'il s'efface, il ne retient plus les clics : l'application
+// dessous répond déjà.
 
 import { useEffect, useState, type CSSProperties } from 'react'
 import { CheckCircle } from '@phosphor-icons/react'
@@ -20,8 +22,8 @@ export function WelcomeSplash({ info, onDone }: { info: WelcomeInfo; onDone: () 
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const out = setTimeout(() => setLeaving(true), reduced ? 1400 : 2700)
-    const done = setTimeout(onDone, reduced ? 1600 : 3200)
+    const out = setTimeout(() => setLeaving(true), reduced ? 1000 : 1700)
+    const done = setTimeout(onDone, reduced ? 1200 : 2020)
     const key = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === 'Enter') && onDone()
     window.addEventListener('keydown', key)
     return () => {

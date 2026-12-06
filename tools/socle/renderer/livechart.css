@@ -6,8 +6,10 @@
    plein. La période précédente est un gris tiré de l'encre et de la surface de l'application, en
    pointillé : deux signes distincts, jamais la couleur seule. Le dosage du gris a été contrôlé sur
    chaque palette des applications (écart visible en vision normale comme en vision des couleurs
-   altérée) : 50 % d'encre sur fond clair, 40 % sur fond sombre. Une application dont la carte n'a pas
-   la couleur de --surface règle --live-surface sur le conteneur. */
+   altérée) : 50 % d'encre sur fond clair, 40 % sur fond sombre. --live-surface est le fond des pièces
+   posées sur la carte (infobulle, période choisie, en-tête du tableau) : une application dont la carte
+   n'a pas la couleur de --surface le règle sur le conteneur. Le point du moment et les repères n'en
+   dépendent pas : leur anneau est une découpe du tracé. */
 
 .live {
   --live-accent: var(--chart-1, var(--c-primary, #1d6fd6));
@@ -49,6 +51,14 @@
 .live[data-state='live'] .live-pill i { background: var(--c-success, #17874f); }
 .live-fresh { font-size: 11.5px; color: var(--live-quiet); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .live-tools { margin-left: auto; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* Le lien de l'application : toujours le dernier, au bord droit, comme sur les autres cartes */
+.live-action { display: inline-flex; min-width: 0; }
+/* Outils sur leur propre ligne (livechart.tsx le décide sur les largeurs réelles) : les réglages du
+   graphique sous le titre, le lien de l'application au bord droit */
+.live-head[data-fit='stack'] .live-tools, .live-head[data-fit='below'] .live-tools { flex: 1 0 100%; margin-left: 0; }
+.live-head[data-fit='stack'] .live-action { margin-left: auto; }
+/* Écran étroit : le lien quitte l'en-tête et se range sous le tracé, à portée du pouce */
+.live-foot { display: flex; justify-content: flex-end; min-width: 0; }
 
 .live-seg { display: inline-flex; padding: 2px; border-radius: 10px; border: 1px solid var(--live-rule); background: var(--surface-2, transparent); }
 .live-seg button, .live-toggle {
@@ -100,21 +110,26 @@
 /* Graduations dans leur colonne, à droite du tracé, au milieu de leur ligne : aucun trait ne passe dessous */
 .live-tick, .live-xl { fill: var(--live-quiet); font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .live-xl { font-size: 11px; }
+/* Tracé étroit : une graduation que l'infobulle recouvrirait à moitié s'efface le temps de la lecture */
+.live-tick { transition: opacity .12s ease; }
+.live-tick[data-under] { opacity: 0; }
 .live-prev { fill: none; stroke: var(--live-ghost); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 5; }
 .live-line { fill: none; stroke: var(--live-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.live-now { fill: var(--live-accent); stroke: var(--live-surface); stroke-width: 2; }
+.live-now { fill: var(--live-accent); }
 .live-halo { fill: var(--live-accent); opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
 .live[data-state='live'] .live-halo { animation: live-pulse 2.2s cubic-bezier(.2, .6, .3, 1) infinite; }
 .live-cross { stroke: var(--live-soft); stroke-width: 1; opacity: .5; shape-rendering: crispEdges; }
-.live-mark { stroke: var(--live-surface); stroke-width: 2; }
 .live-mark.cur { fill: var(--live-accent); }
 .live-mark.prev { fill: var(--live-ghost); }
+/* L'anneau qui détache le point du moment et les repères n'est pas peint : c'est une découpe du tracé
+   (masque), on y voit la carte elle-même. Juste sur toutes les cartes, verre et fonds teintés compris. */
+.live-hole { fill: #000; }
 
 /* Première apparition (et changement de période) : le trait se trace, le reste arrive en fondu */
 .live-draw .live-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: live-draw .9s var(--live-ease) .05s forwards; }
 .live-draw .live-area { opacity: 0; animation: live-fade .7s ease .35s forwards; }
 .live-draw .live-prev { opacity: 0; animation: live-fade .5s ease forwards; }
-.live-draw .live-end { opacity: 0; animation: live-fade .3s ease .8s forwards; }
+.live-draw .live-end, .live-hole.end { opacity: 0; animation: live-fade .3s ease .8s forwards; }
 @keyframes live-draw { to { stroke-dashoffset: 0; } }
 @keyframes live-fade { to { opacity: 1; } }
 @keyframes live-pulse {
@@ -180,7 +195,7 @@
 /* ---------- Préférences du système ---------- */
 @media (prefers-reduced-motion: reduce) {
   .live-draw .live-line { animation: none; stroke-dashoffset: 0; }
-  .live-draw .live-area, .live-draw .live-prev, .live-draw .live-end { animation: none; opacity: 1; }
+  .live-draw .live-area, .live-draw .live-prev, .live-draw .live-end, .live-hole.end { animation: none; opacity: 1; }
   .live[data-state='live'] .live-halo { animation: none; }
   .live-tip-in { transition: opacity .12s ease; transform: none; }
   .live-seg button, .live-toggle, .live-retry, .live-plot svg { transition: none; }
@@ -198,13 +213,13 @@
 @media (forced-colors: active) {
   .live-line { stroke: CanvasText; }
   .live-prev { stroke: GrayText; }
-  .live-now, .live-mark.cur { fill: CanvasText; stroke: Canvas; }
-  .live-mark.prev { fill: GrayText; stroke: Canvas; }
+  .live-now, .live-mark.cur { fill: CanvasText; }
+  .live-mark.prev { fill: GrayText; }
   .live-key { border-top-color: CanvasText; }
   .live-key.ghost { border-top-color: GrayText; }
   .live-pill i { forced-color-adjust: none; }
 }
 @media print {
-  .live-tools, .live-tip { display: none; }
+  .live-tools, .live-foot, .live-tip { display: none; }
   .live[data-state='live'] .live-halo { animation: none; }
 }
