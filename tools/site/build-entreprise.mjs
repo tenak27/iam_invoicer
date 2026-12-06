@@ -242,8 +242,13 @@ const tearBottom = cut('<svg class="tear tear-bottom"', '</svg>') + '</svg>'
 // Illustration de la section contact (paysage, Awa)
 const contactArt = cut('<div class="contact-art rv">', '<div class="contact-card')
 
+// Version de CE dépôt, c'est-à-dire d'IAM INVOICER : elle ne vaut que pour le site d'IAM Technology. Un site de
+// logiciel écrit la sienne en clair (le script des téléchargements la tient ensuite à jour) ; recevoir celle
+// d'INVOICER lui ferait proposer des installateurs qui n'existent pas (tests/site-build.test.ts).
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 let body = readFileSync(`${V.dir}/body.html`, 'utf8')
+if (!ENTREPRISE && body.includes('__VERSION__')) throw new Error(`${V.dir}/body.html : écrivez la version du logiciel en clair à la place de __VERSION__ (celle de ce dépôt est celle d'IAM INVOICER)`)
+body = body
   .replace('{{HERO_ART}}', heroArt)
   .replaceAll('{{TEAR_TOP}}', tearTop)
   .replaceAll('{{TEAR_BOTTOM}}', tearBottom)

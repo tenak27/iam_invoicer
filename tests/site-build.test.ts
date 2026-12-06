@@ -37,3 +37,19 @@ describe('site construit d’un logiciel', () => {
     expect(files.filter((f) => !existsSync(join(out, f)))).toEqual([])
   })
 })
+
+// Le numéro de version de ce dépôt est celui d'IAM INVOICER : un site de logiciel qui le reçoit propose des
+// installateurs qui n'existent pas (c'est arrivé au site d'IAM RESTO : « IAM-RESTO-Setup-0.15.0.exe », en 404).
+describe('liens de téléchargement d’un site de logiciel', () => {
+  const resto = join(process.cwd(), 'out', 'site-resto')
+  beforeAll(() => {
+    execFileSync(process.execPath, ['tools/site/build-entreprise.mjs', 'resto'], { cwd: process.cwd(), stdio: 'pipe' })
+  }, 120_000)
+
+  it('ne portent jamais la version d’IAM INVOICER', () => {
+    const { version } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'))
+    const links = [...readFileSync(join(resto, 'index.html'), 'utf8').matchAll(/href="(\/telechargements\/[^"]+)"/g)].map((m) => m[1])
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.filter((l) => l.includes(version))).toEqual([])
+  })
+})
