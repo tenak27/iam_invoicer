@@ -94,7 +94,7 @@ for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
     for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))
     if (EXTRA[app].keep) {
       refreshTree(join(here, 'server'), join(root, 'src/server/socle'))
-      for (const f of readdirSync(join(here, 'renderer'))) if (/.(tsx?|css)$/.test(f) && existsSync(join(root, 'src/renderer/src/socle', f))) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+      for (const f of readdirSync(join(here, 'renderer'))) if (/\.(tsx?|css)$/.test(f) && existsSync(join(root, 'src/renderer/src/socle', f))) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
       refreshTree(join(here, 'renderer/public/socle'), join(root, 'src/renderer/public/socle'))
     }
   } else {

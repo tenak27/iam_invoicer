@@ -67,6 +67,17 @@ html:root .modal-backdrop[data-fluid]::after {
 }
 :root .toast { touch-action: none; -webkit-user-select: none; user-select: none; }
 
+/* ---------- Lettrage du produit : une étiquette claire aux coins arrondis ----------
+   Les lettres « !am » du lettrage (wordmark.svg) sont foncées : sur un fond sombre ou teinté elles se
+   perdent, et les lettrages à fond blanc y dessinent un rectangle aux angles vifs. Le lettrage est donc
+   posé sur une plaque blanche arrondie, dans les deux thèmes. La plaque déborde de l'image par une ombre
+   pleine : ni la taille de l'image ni la place de ses voisins ne changent. */
+:root img[src$='wordmark.svg'] { background: #fff; border-radius: 6px; box-shadow: 0 0 0 4px #fff; }
+/* Couleurs imposées par le système : la plaque reste blanche sous les lettres foncées */
+@media (forced-colors: active) {
+  :root img[src$='wordmark.svg'] { forced-color-adjust: none; }
+}
+
 /* ---------- Réduire la transparence : des fonds pleins, plus de flou ---------- */
 @media (prefers-reduced-transparency: reduce) {
   html:root.materials :is(.navbar, .tabbar)::before { background: var(--surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
