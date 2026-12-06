@@ -72,10 +72,12 @@ export function LoginScreen({ onLogin, dbMode, serverUrl, brand }: { onLogin: (u
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     // Le bouton reste franc, jamais grisé à l'arrivée : un navigateur ou un gestionnaire de mots de passe
-    // remplit les champs sans toujours prévenir la page. La valeur est lue dans le champ lui-même, et un
-    // champ resté vide est signalé et reçoit le curseur.
+    // remplit les champs sans toujours prévenir la page. La valeur est lue dans le champ lui-même (et gardée,
+    // pour qu'un refus ne l'efface pas), et un champ resté vide est signalé et reçoit le curseur.
     const name = userField.current?.value ?? username
     const pass = passField.current?.value ?? password
+    setUsername(name)
+    setPassword(pass)
     if (!name.trim()) {
       notify("Saisissez votre nom d'utilisateur.", 'error')
       userField.current?.focus()

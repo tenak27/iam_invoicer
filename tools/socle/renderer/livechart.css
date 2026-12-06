@@ -31,6 +31,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .live { --live-ghost: #76778e; }
 }
+/* Carte en verre des applications (components/glass.css), thème sombre : une ardoise translucide posée sur
+   le fond ambiant, qui n'a pas la couleur de --surface. Les pièces posées et le gris de la période
+   précédente prennent la couleur pleine de la carte (celle qu'elle a aussi au toucher, flous coupés).
+   Une application qui a mesuré une autre teinte la règle sur .live, qui l'emporte sur cette valeur héritée. */
+:root[data-theme='dark'] .app .content .card { --live-surface: #2f3349; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .app .content .card { --live-surface: #2f3349; }
+}
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .live { --live-ghost: color-mix(in srgb, var(--live-ink) 50%, var(--live-paper)); }
   :root[data-theme='dark'] .live { --live-ghost: color-mix(in srgb, var(--live-ink) 40%, var(--live-paper)); }

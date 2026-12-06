@@ -83,6 +83,23 @@ export function liveSame(a: LiveSeries, b: LiveSeries): boolean {
 }
 
 /**
+ * La série qui vient d'arriver est-elle une lecture déjà vue, rejouée par l'application ? Une application
+ * qui garde ses lectures pour le hors-ligne rend la dernière série connue quand le réseau tombe : elle porte
+ * l'heure de préparation (`at`, horloge du serveur) d'une lecture passée, pas celle du moment.
+ *
+ * `stamp` : heure de préparation de la série reçue ; `last` : celle de la lecture précédente de la même
+ * période ; `newest` : celle de la dernière lecture neuve, toutes périodes confondues (en millisecondes,
+ * NaN quand il n'y en a pas). Pour une période déjà lue, la même heure deux fois de suite est une redite ;
+ * une heure qui change est une réponse du serveur, même si son horloge a reculé. Pour une période pas
+ * encore lue, une série pas plus récente que la dernière lecture neuve sort de la réserve.
+ */
+export function liveReplay(stamp: number, last: number, newest: number): boolean {
+  if (Number.isNaN(stamp)) return false
+  if (!Number.isNaN(last)) return stamp === last
+  return !Number.isNaN(newest) && stamp <= newest
+}
+
+/**
  * Échelle ronde couvrant les valeurs : pas en 1, 2, 2,5 ou 5 × 10ⁿ, bornes sur des multiples du pas, zéro
  * toujours compris. `integers` : les valeurs sont entières (un nombre d'éléments, des francs CFA) — le pas
  * ne descend alors jamais sous 1, ce qui évite les graduations « 1, 1, 1 » quand il y a peu à compter.

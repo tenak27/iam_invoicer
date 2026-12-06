@@ -13,6 +13,10 @@
 // position par un ressort sans rebond, depuis l'endroit où il se trouve à l'écran : une mise à jour qui
 // arrive pendant le mouvement le dévie sans à-coup. Mouvement réduit demandé au système : aucun.
 //
+// Hors ligne : la lecture échoue, le tracé reste et l'état le dit, avec l'heure de la dernière lecture. Une
+// application qui garde ses lectures pour le hors-ligne peut rendre la dernière série connue : elle est
+// reconnue à son heure de préparation, affichée, et dite « Hors ligne » elle aussi.
+//
 // Lecture : survol ou doigt posé (repère vertical et infobulle des deux périodes), flèches du clavier
 // quand le tracé a le focus, et les mêmes chiffres en tableau.
 //
@@ -21,7 +25,7 @@
 //     periods={['day', 'month']} load={(period) => api('live.stats', { period })} />
 // L'appel doit être une lecture : s'il émettait « iam-data-changed », le graphique se relirait sans fin.
 import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { liveClean, liveDelta, livePath, liveSame, liveScale, liveSettle, liveShort, liveSpaced, liveTicks, type LivePeriod, type LiveSeries } from './livemath'
+import { liveClean, liveDelta, livePath, liveReplay, liveSame, liveScale, liveSettle, liveShort, liveSpaced, liveTicks, type LivePeriod, type LiveSeries } from './livemath'
 import './livechart.css'
 
 export type { LivePeriod, LiveSeries } from './livemath'
@@ -101,6 +105,8 @@ const WORDS: Record<LivePeriod, Words> = {
 const INT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 const DEC = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 const whole = (n: number) => liveSpaced(INT.format(Math.round(n)))
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -108,6 +114,8 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 const PULSE = (2 * Math.PI) / 0.5
 /** Une lecture sans réponse au bout de ce délai compte comme un échec : la suivante peut partir */
 const PATIENCE = 20_000
+/** Écart entre l'heure du serveur et celle de l'appareil au-delà duquel la première lecture est vérifiée */
+const DOUBT = 90_000
 
 /** Valeur animée : position à l'écran, vitesse, cible */
 interface Spring {
@@ -167,6 +175,10 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
   const inFlight = useRef(false)
   const again = useRef(false)
   const alive = useRef(true)
+  // Heures de préparation (horloge du serveur, en millisecondes) : dernière lecture de chaque période, et
+  // dernière lecture neuve toutes périodes confondues
+  const stamps = useRef<Partial<Record<LivePeriod, number>>>({})
+  const newest = useRef(Number.NaN)
   const plot = useRef<HTMLDivElement>(null)
   const drawing = useRef<SVGSVGElement>(null)
   const tip = useRef<HTMLDivElement>(null)
@@ -186,20 +198,37 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
     }
     inFlight.current = true
     const mine = seq.current
+    const asked = periodRef.current
     let timer = 0
     try {
       const raw = await Promise.race([
-        loadRef.current(periodRef.current),
+        loadRef.current(asked),
         new Promise<never>((_, reject) => {
           timer = window.setTimeout(() => reject(new Error('délai dépassé')), PATIENCE)
         })
       ])
       if (alive.current && mine === seq.current) {
         const next = liveClean(raw)
+        // Une application qui garde ses lectures pour le hors-ligne rend la dernière série connue quand le
+        // réseau tombe : elle s'affiche, mais n'est pas dite « En direct » (voir liveReplay).
+        const stamp = Date.parse(next.at)
+        const replay = liveReplay(stamp, stamps.current[asked] ?? Number.NaN, newest.current)
+        const first = Number.isNaN(newest.current)
+        if (!Number.isNaN(stamp)) stamps.current[asked] = stamp
         setData((old) => (old && liveSame(old, next) ? old : next))
-        setState('live')
-        setSeen(new Date())
         setBusy(false)
+        if (replay) {
+          setState('off')
+          setSeen((was) => was ?? new Date(stamp))
+        } else {
+          if (!Number.isNaN(stamp)) newest.current = stamp
+          setState('live')
+          setSeen(new Date())
+          // Toute première lecture, préparée loin de l'heure de l'appareil : série gardée d'une autre fois,
+          // ou horloge de l'appareil déréglée. Une seconde lecture, tout de suite, tranche : la même heure
+          // de préparation est une redite.
+          if (first && !Number.isNaN(stamp) && Math.abs(Date.now() - stamp) > DOUBT) again.current = true
+        }
       }
     } catch {
       // La série déjà affichée reste en place ; l'état le dit et la lecture suivante réessaie
@@ -563,7 +592,8 @@ export function LiveChart({ title, load, periods = ['day'], format = whole, comp
         </span>
         {seen && (
           <span className="live-fresh">
-            {state === 'off' ? 'dernière lecture à ' : 'à '}
+            {state === 'off' ? 'dernière lecture ' : ''}
+            {sameDay(seen, new Date()) ? 'à ' : `le ${DAY.format(seen)} à `}
             <time dateTime={seen.toISOString()}>{CLOCK.format(seen)}</time>
           </span>
         )}

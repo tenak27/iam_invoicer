@@ -2,7 +2,7 @@
 // les calculs qui ne dépendent pas de l'écran. Échelle ronde sans libellé répété, courbe qui ne dépasse
 // jamais ses points, ressort sans rebond, écart avec la période précédente, série remise d'aplomb.
 import { describe, expect, it } from 'vitest'
-import { liveClean, liveDelta, livePath, liveSame, liveScale, liveSettle, liveShort, liveTicks } from '../tools/socle/renderer/livemath'
+import { liveClean, liveDelta, livePath, liveReplay, liveSame, liveScale, liveSettle, liveShort, liveTicks } from '../tools/socle/renderer/livemath'
 
 describe('Graphique en direct : échelle', () => {
   it('pas rond, bornes sur des multiples du pas', () => {
@@ -170,5 +170,39 @@ describe('Graphique en direct : série reçue', () => {
     expect(liveSame(a, { ...a, now: { x: 2.5, value: 4 } })).toBe(false)
     expect(liveSame(a, { ...a, now: { x: 2.6, value: 3 } })).toBe(false)
     expect(liveSame(a, { ...a, reference: 2 })).toBe(false)
+  })
+})
+
+// Une application qui garde ses lectures pour le hors-ligne rend la dernière série connue quand le réseau
+// tombe. Elle porte alors l'heure de préparation d'une lecture déjà vue : le graphique ne doit pas la dire
+// « En direct ».
+describe('Graphique en direct : série rejouée par la réserve hors ligne de l’application', () => {
+  const t = Date.parse('2026-12-06T10:00:00.000Z')
+  const none = Number.NaN
+
+  it('même heure de préparation que la lecture précédente de la période : rejouée', () => {
+    expect(liveReplay(t, t, t)).toBe(true)
+  })
+
+  it('heure de préparation qui avance : lecture neuve', () => {
+    expect(liveReplay(t + 15_000, t, t)).toBe(false)
+  })
+
+  it('première lecture d’une période, pas plus récente que la dernière lecture neuve : rejouée', () => {
+    expect(liveReplay(t - 3_600_000, none, t)).toBe(true)
+    expect(liveReplay(t, none, t)).toBe(true)
+  })
+
+  it('première lecture d’une période, plus récente que la dernière lecture neuve : neuve', () => {
+    expect(liveReplay(t + 400, none, t)).toBe(false)
+  })
+
+  it('toute première lecture, ou série sans heure de préparation : rien ne permet de la dire rejouée', () => {
+    expect(liveReplay(t, none, none)).toBe(false)
+    expect(liveReplay(none, t, t)).toBe(false)
+  })
+
+  it('horloge du serveur reculée : pour la même période, une heure qui change reste une lecture neuve', () => {
+    expect(liveReplay(t - 60_000, t, t)).toBe(false)
   })
 })
