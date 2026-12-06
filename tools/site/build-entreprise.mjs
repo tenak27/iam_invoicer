@@ -197,6 +197,7 @@ if (TRAFFIC) cpSync('site-traffic/captures', `${out}/assets/captures`, { recursi
 if (MEDIA) cpSync('site-media/captures', `${out}/assets/captures`, { recursive: true })
 if (DEPENSE) cpSync('site-depense/captures', `${out}/assets/captures`, { recursive: true })
 if (RESTO) cpSync('site-resto/captures', `${out}/assets/captures`, { recursive: true })
+if (SENTINEL) cpSync('site-sentinel/captures', `${out}/assets/captures`, { recursive: true })
 // Animation des marques (page autonome, intégrée au site d'IAM Technology dans un cadre)
 const ENTREPRISE = !MAILS && !BTP && !ECOM && !REMINDER && !EDU && !CLOUD && !SANTE && !LOCATION && !TRAFFIC && !MEDIA && !DEPENSE && !SENTINEL && !RESTO
 // Le site d'IAM Technology est servi tel quel par nginx : sa politique de contenu est dans la page,

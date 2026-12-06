@@ -85,7 +85,7 @@
         <p>Le chef de chantier saisit depuis son téléphone. Le directeur voit le rapport dès qu'il est envoyé ; le client ne voit que ce que vous lui ouvrez.</p>
       </div>
       <div class="steps">
-        <div class="step rv"><div class="step-top"><span class="step-n">1</span><span class="step-ic"><i data-icon="Camera" data-size="26"></i></span></div><h3>Rapport photo du jour</h3><p>Travaux réalisés, météo, nombre d'ouvriers, incidents, et photos datées et localisées si le téléphone l'autorise.</p></div>
+        <div class="step rv"><div class="step-top"><span class="step-n">1</span><span class="step-ic"><i data-icon="Camera" data-size="26"></i></span></div><h3>Rapport photo du jour</h3><p>Travaux réalisés, météo, nombre d'ouvriers, incidents, et photos datées et localisées si le téléphone l'autorise. À l'envoi, les administrateurs reçoivent une notification ; un incident est annoncé comme tel.</p></div>
         <div class="step rv" style="--d:1"><div class="step-top"><span class="step-n">2</span><span class="step-ic"><i data-icon="ChartBar" data-size="26"></i></span></div><h3>Avancement et budget</h3><p>Étapes des travaux en pourcentage, dépenses par nature, alerte à 90 % du budget puis au dépassement. Planning en barres de tous vos chantiers.</p></div>
         <div class="step rv" style="--d:2"><div class="step-top"><span class="step-n">3</span><span class="step-ic"><i data-icon="UsersThree" data-size="26"></i></span></div><h3>Pointage et paie</h3><p>Présence des ouvriers à la journée ou à la demi-journée, paie à régler calculée, versement marqué en un geste.</p></div>
       </div>
@@ -108,7 +108,7 @@
       <div class="steps">
         <div class="step rv"><div class="step-top"><span class="step-n">1</span><span class="step-ic"><i data-icon="GasPump" data-size="26"></i></span></div><h3>Heures et carburant</h3><p>Compteur et litres chaque jour, litres par heure et coût de revient de chaque machine sur douze mois.</p></div>
         <div class="step rv" style="--d:1"><div class="step-top"><span class="step-n">2</span><span class="step-ic"><i data-icon="Wrench" data-size="26"></i></span></div><h3>Entretien et pannes</h3><p>Vidange rappelée selon les heures ; assurance et visite technique signalées 30 jours avant l'échéance.</p></div>
-        <div class="step rv" style="--d:2"><div class="step-top"><span class="step-n">3</span><span class="step-ic"><i data-icon="Handshake" data-size="26"></i></span></div><h3>Location</h3><p>Louez vos engins, avec ou sans conducteur : tarif à la journée, caution, versements, retour et reste à encaisser. Un retard se voit tout de suite.</p></div>
+        <div class="step rv" style="--d:2"><div class="step-top"><span class="step-n">3</span><span class="step-ic"><i data-icon="Handshake" data-size="26"></i></span></div><h3>Location</h3><p>Louez vos engins, avec ou sans conducteur : tarif à la journée, caution, versements, retour et reste à encaisser. Un retard se voit tout de suite et reste facturé jusqu'au retour ; une machine louée ne peut pas être envoyée sur un chantier.</p></div>
       </div>
     </div>
     {{TEAR_BOTTOM}}
@@ -121,9 +121,13 @@
         <p>Les vrais écrans d'IAM BTP, avec des chantiers d'exemple.</p>
       </div>
       <div class="shots">
-        <figure class="rv"><img src="assets/captures/tableau-de-bord.jpg" alt="Tableau de bord d'IAM BTP : chantiers en cours, budget consommé et alertes" loading="lazy" width="1366" height="860"><figcaption><b>Tableau de bord</b>Chantiers, budget, alertes</figcaption></figure>
-        <figure class="rv" style="--d:1"><img src="assets/captures/chantier.jpg" alt="Fiche d'un chantier dans IAM BTP : avancement par étape, dépenses et client" loading="lazy" width="1366" height="860"><figcaption><b>Chantier</b>Avancement par étape, dépenses, client</figcaption></figure>
-        <figure class="rv" style="--d:2"><img src="assets/captures/machine.jpg" alt="Fiche d'une machine dans IAM BTP : compteur d'heures, carburant et entretien" loading="lazy" width="1366" height="860"><figcaption><b>Machine</b>Compteur, carburant, entretien</figcaption></figure>
+        <figure class="rv"><img src="assets/captures/tableau-de-bord.jpg" alt="Tableau de bord d'IAM BTP : chiffres du jour et graphique en direct des dépenses de chantier" loading="lazy" width="1440" height="900"><figcaption><b>Tableau de bord</b>Dépenses de chantier en direct</figcaption></figure>
+        <figure class="rv" style="--d:1"><img src="assets/captures/planning.jpg" alt="Planning en barres des chantiers en cours dans IAM BTP" loading="lazy" width="1440" height="900"><figcaption><b>Planning</b>Tous les chantiers en barres</figcaption></figure>
+        <figure class="rv" style="--d:2"><img src="assets/captures/chantier.jpg" alt="Fiche d'un chantier dans IAM BTP : avancement par étape, dépenses et client" loading="lazy" width="1440" height="900"><figcaption><b>Chantier</b>Avancement par étape, budget, client</figcaption></figure>
+        <figure class="rv" style="--d:3"><img src="assets/captures/journal.jpg" alt="Journal d'un chantier dans IAM BTP : rapports du jour, météo, ouvriers et incidents" loading="lazy" width="1440" height="900"><figcaption><b>Journal</b>Rapports du jour et incidents</figcaption></figure>
+        <figure class="rv"><img src="assets/captures/ouvriers.jpg" alt="Paie à régler des ouvriers dans IAM BTP" loading="lazy" width="1440" height="900"><figcaption><b>Paie à régler</b>Jours pointés, montant dû</figcaption></figure>
+        <figure class="rv" style="--d:1"><img src="assets/captures/machines.jpg" alt="Parc de machines dans IAM BTP : état, compteur, entretien et échéances" loading="lazy" width="1440" height="900"><figcaption><b>Parc de machines</b>État, entretien, échéances</figcaption></figure>
+        <figure class="rv" style="--d:2"><img src="assets/captures/machine.jpg" alt="Fiche d'une machine dans IAM BTP : heures, carburant et coût sur douze mois" loading="lazy" width="1440" height="900"><figcaption><b>Machine</b>Heures, carburant, coût</figcaption></figure>
       </div>
     </div>
   </section>
@@ -199,7 +203,8 @@
         <details class="rv"><summary>Faut-il un ordinateur sur le chantier ?</summary><p>Non. Le chef de chantier utilise son téléphone : rapport du jour, photos, pointage, dépenses et relevés des machines.</p></details>
         <details class="rv"><summary>Les photos prennent-elles beaucoup de données mobiles ?</summary><p>Non : elles sont réduites sur le téléphone avant l'envoi (environ 300 Ko chacune).</p></details>
         <details class="rv"><summary>Comment savoir qu'un chantier dérape ?</summary><p>Le tableau de bord vous alerte quand un chantier atteint 90 % de son budget, dépasse sa date de fin ou reste plus de trois jours sans rapport, et quand une machine approche de sa vidange ou de l'échéance de son assurance.</p></details>
-        <details class="rv"><summary>Plusieurs personnes peuvent-elles l'utiliser ?</summary><p>Oui : administrateurs, chefs de chantier et clients, chacun avec son identifiant et ses droits.</p></details>
+        <details class="rv"><summary>Plusieurs personnes peuvent-elles l'utiliser ?</summary><p>Oui : administrateurs, chefs de chantier et clients, chacun avec son identifiant et ses droits. Les encaissements des locations de machines restent réservés à l'administrateur.</p></details>
+        <details class="rv"><summary>Mot de passe oublié, téléphone perdu ?</summary><p>Sur l'écran de connexion, « Mot de passe oublié ? » envoie un code à 6 chiffres à l'e-mail ou au numéro WhatsApp de récupération enregistré dans vos paramètres. Si un téléphone est perdu, le bouton « Déconnecter tous les autres appareils » des paramètres ferme ses sessions.</p></details>
         <details class="rv"><summary>Puis-je reprendre mes chiffres dans Excel ?</summary><p>Oui. Les listes de chantiers, d'ouvriers, de paie à régler, de machines et de locations s'exportent en fichier lisible par Excel.</p></details>
         <details class="rv"><summary>Et les devis et factures ?</summary><p>Ils se font avec IAM INVOICER, notre logiciel de facturation, que vous pouvez utiliser avec IAM BTP.</p></details>
       </div>
@@ -211,7 +216,7 @@
     <div class="wrap">
       <div class="head center rv">
         <h2>Téléchargez <span class="script">IAM BTP</span></h2>
-        <p>Un seul compte sur tous vos appareils : ordinateur, téléphone et navigateur. Version 0.3.0.</p>
+        <p>Un seul compte sur tous vos appareils : ordinateur, téléphone et navigateur. Chaque bouton propose la dernière version publiée.</p>
       </div>
       <div class="dl-grid">
         <a class="dl-card rv" href="/telechargements/IAM-BTP-Setup-0.2.1.exe"><i data-icon="WindowsLogo" data-size="40" data-weight="fill"></i><b>Windows</b><small>Windows 10 et 11</small><span class="btn btn-cta sm">Télécharger</span></a>

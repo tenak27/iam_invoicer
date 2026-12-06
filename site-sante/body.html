@@ -154,6 +154,11 @@
         <div class="step rv" style="--d:1"><div class="step-top"><span class="step-n">2</span><span class="step-ic"><i data-icon="ListMagnifyingGlass" data-size="26"></i></span></div><h3>Journal d’audit inaltérable</h3><p>Chaque lecture et chaque modification est enregistrée dans un journal chaîné par empreintes : toute altération est détectée. Le patient peut savoir qui a consulté son dossier.</p></div>
         <div class="step rv" style="--d:2"><div class="step-top"><span class="step-n">3</span><span class="step-ic"><i data-icon="ShieldCheck" data-size="26"></i></span></div><h3>Rôles et confidentialité</h3><p>32 profils, des soignants aux directions centrales, et une matrice des droits par structure ; VIH et santé mentale réservés aux soignants habilités ; double authentification obligatoire pour les profils nationaux ; verrouillage après 10 minutes.</p></div>
       </div>
+      <div class="steps" style="margin-top:22px">
+        <div class="step rv"><div class="step-top"><span class="step-n">4</span><span class="step-ic"><i data-icon="WifiSlash" data-size="26"></i></span></div><h3>Saisies hors ligne scellées</h3><p>Ce qui est saisi sans réseau attend sur l’appareil, chiffré : seul le compte qui l’a saisi peut l’envoyer. Les dossiers consultés ne sont gardés que le temps de la session, puis effacés à la déconnexion.</p></div>
+        <div class="step rv" style="--d:1"><div class="step-top"><span class="step-n">5</span><span class="step-ic"><i data-icon="Devices" data-size="26"></i></span></div><h3>Vos appareils sous contrôle</h3><p>Une connexion dure au plus 7 jours ; un bouton des Paramètres déconnecte tous vos autres appareils. Mot de passe oublié : un code à 6 chiffres arrive par e-mail ou WhatsApp.</p></div>
+        <div class="step rv" style="--d:2"><div class="step-top"><span class="step-n">6</span><span class="step-ic"><i data-icon="PlugsConnected" data-size="26"></i></span></div><h3>API sans données nominatives</h3><p>Vos outils lisent rapports mensuels, statistiques et tableaux nationaux par une API en lecture seule. Les webhooks (cas déclaré, rapport validé, événement) ne transportent aucune identité ; aucun dossier ne sort.</p></div>
+      </div>
     </div>
     {{TEAR_BOTTOM}}
   </section>
@@ -165,14 +170,16 @@
         <p>Les vrais écrans d'IAM SANTÉ, avec une structure d'exemple.</p>
       </div>
       <div class="shots">
-        <figure class="rv"><img src="assets/captures/tableau-de-bord.jpg" alt="Tableau de bord d'un CSPS" loading="lazy" width="1366" height="854"><figcaption><b>Tableau de bord</b>Tendances, agenda, services</figcaption></figure>
-        <figure class="rv" style="--d:1"><img src="assets/captures/surveillance.jpg" alt="Surveillance épidémiologique de la DPSP" loading="lazy" width="1366" height="854"><figcaption><b>Surveillance (DPSP)</b>Seuils d’alerte par district</figcaption></figure>
-        <figure class="rv" style="--d:2"><img src="assets/captures/evenements.jpg" alt="Événements de santé publique du CORUS" loading="lazy" width="1366" height="854"><figcaption><b>Riposte (CORUS)</b>Événements et 7-1-7</figcaption></figure>
-        <figure class="rv" style="--d:3"><img src="assets/captures/file-attente.jpg" alt="File d'attente du jour" loading="lazy" width="1366" height="854"><figcaption><b>File d’attente</b>Priorités, tickets, appel</figcaption></figure>
-        <figure class="rv"><img src="assets/captures/pilotage.jpg" alt="Pilotage national" loading="lazy" width="1366" height="854"><figcaption><b>Pilotage national</b>Régions, alertes, traceurs</figcaption></figure>
-        <figure class="rv" style="--d:1"><img src="assets/captures/paludisme.jpg" alt="Programme de lutte contre le paludisme" loading="lazy" width="1366" height="854"><figcaption><b>Paludisme (PNLP)</b>Cas, tests, positivité</figcaption></figure>
-        <figure class="rv" style="--d:2"><img src="assets/captures/consultation.jpg" alt="Consultation avec constantes et alerte" loading="lazy" width="1366" height="854"><figcaption><b>Consultation</b>Constantes, alertes, CIM-10</figcaption></figure>
-        <figure class="rv" style="--d:3"><img src="assets/captures/laboratoire.jpg" alt="Demande d'examens au laboratoire" loading="lazy" width="1366" height="854"><figcaption><b>Laboratoire</b>Fiches de prélèvement, résultats</figcaption></figure>
+        <figure class="rv"><img src="assets/captures/tableau-de-bord.jpg" alt="Tableau de bord d'un CSPS : chiffres de la semaine et graphique des consultations en direct" loading="lazy" width="1440" height="900"><figcaption><b>Tableau de bord</b>Consultations en direct, semaine</figcaption></figure>
+        <figure class="rv" style="--d:1"><img src="assets/captures/file-attente.jpg" alt="File d'attente du jour" loading="lazy" width="1440" height="900"><figcaption><b>File d’attente</b>Priorités, tickets, appel</figcaption></figure>
+        <figure class="rv" style="--d:2"><img src="assets/captures/dossier.jpg" alt="Dossier d'un patient fictif avec son NNIS" loading="lazy" width="1440" height="900"><figcaption><b>Dossier du patient</b>NNIS, suivi, historique</figcaption></figure>
+        <figure class="rv" style="--d:3"><img src="assets/captures/consultation.jpg" alt="Consultation signée avec constantes et alerte d'hypertension" loading="lazy" width="1440" height="900"><figcaption><b>Consultation</b>Constantes, alertes, CIM-10</figcaption></figure>
+        <figure class="rv"><img src="assets/captures/laboratoire.jpg" alt="Demande d'examen au laboratoire : fiche de prélèvement et réception" loading="lazy" width="1440" height="900"><figcaption><b>Laboratoire</b>Fiches de prélèvement, résultats</figcaption></figure>
+        <figure class="rv" style="--d:1"><img src="assets/captures/pharmacie.jpg" alt="Pharmacie : ordonnances à servir et alertes de stock" loading="lazy" width="1440" height="900"><figcaption><b>Pharmacie</b>Ordonnances, ruptures, péremptions</figcaption></figure>
+        <figure class="rv" style="--d:2"><img src="assets/captures/rapport-mensuel.jpg" alt="Rapport mensuel d'activité calculé depuis les données saisies" loading="lazy" width="1440" height="900"><figcaption><b>Rapport mensuel</b>Calculé sans ressaisie</figcaption></figure>
+        <figure class="rv" style="--d:3"><img src="assets/captures/surveillance.jpg" alt="Surveillance épidémiologique de la DPSP" loading="lazy" width="1366" height="854"><figcaption><b>Surveillance (DPSP)</b>Seuils d’alerte par district</figcaption></figure>
+        <figure class="rv"><img src="assets/captures/evenements.jpg" alt="Événements de santé publique du CORUS" loading="lazy" width="1366" height="854"><figcaption><b>Riposte (CORUS)</b>Événements et 7-1-7</figcaption></figure>
+        <figure class="rv" style="--d:1"><img src="assets/captures/pilotage.jpg" alt="Pilotage national" loading="lazy" width="1366" height="854"><figcaption><b>Pilotage national</b>Régions, alertes, traceurs</figcaption></figure>
       </div>
     </div>
   </section>
@@ -184,7 +191,8 @@
         <h2 class="outline" data-word="QUESTIONS">Questions</h2>
       </div>
       <div class="faq">
-        <details class="rv"><summary>Et quand le réseau coupe ?</summary><p>Les dossiers déjà ouverts restent consultables ; l’enregistrement des nouveaux patients (avec des NNIS réservés à l’avance sur l’appareil) et des passages continue, puis tout est envoyé au retour de la connexion, sans doublon.</p></details>
+        <details class="rv"><summary>Et quand le réseau coupe ?</summary><p>Les écrans déjà ouverts restent lisibles pendant la session ; l’enregistrement des nouveaux patients (avec des NNIS réservés à l’avance sur l’appareil), des passages et des signalements de maladies continue, puis tout est envoyé au retour de la connexion, sans doublon. En attendant, ces saisies sont gardées chiffrées sur l’appareil : seul le compte qui les a faites peut les envoyer.</p></details>
+        <details class="rv"><summary>Peut-on sortir les listes vers Excel ?</summary><p>Oui : factures, bordereau CNAMU, stock et mouvements de la pharmacie s’exportent en un clic, en colonnes françaises, depuis l’ordinateur comme depuis le téléphone. Les profils nationaux exportent aussi la liste pseudonymisée des cas, les médicaments traceurs, l’offre de soins et la complétude des rapports.</p></details>
         <details class="rv"><summary>Un patient soigné dans un autre CSPS est-il retrouvé ?</summary><p>Oui, grâce à son NNIS : la carte suffit, le patient présent confirme son année de naissance et son dossier s’ouvre dans votre structure. Sans la carte, un code envoyé par SMS au patient le permet.</p></details>
         <details class="rv"><summary>Le rapport mensuel est-il compatible avec ENDOS ?</summary><p>Le rapport est calculé depuis les consultations, examens et factures saisis, validé par le responsable, puis exporté au format DHIS2 (dataValueSets). La correspondance des éléments de données se paramètre avec votre district.</p></details>
         <details class="rv"><summary>Comment sont gérées la gratuité et la CNAMU ?</summary><p>La prise en charge est proposée automatiquement (enfants de moins de 5 ans, femmes enceintes, assurés CNAMU aux droits valides) ; la facture répartit la part gratuité, la part CNAMU (taux de la structure) et la part patient, et le bordereau CNAMU s’exporte chaque mois.</p></details>
@@ -199,7 +207,7 @@
     <div class="wrap">
       <div class="head center rv">
         <h2>Téléchargez <span class="script">IAM SANTÉ</span></h2>
-        <p>Un seul compte sur tous vos appareils : ordinateur de la structure, tablette ou téléphone, navigateur. Version 0.2.0.</p>
+        <p>Un seul compte sur tous vos appareils : ordinateur de la structure, tablette ou téléphone, navigateur. Chaque bouton propose la dernière version publiée.</p>
       </div>
       <div class="dl-grid">
         <!--DL-->
