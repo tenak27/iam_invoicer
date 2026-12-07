@@ -2,7 +2,10 @@
 // appliqués à la construction : appelé par build.mjs (site d'IAM INVOICER) et build-entreprise.mjs
 // (IAM Technology et les sites des logiciels). Le greffon est celui des applications (tools/socle/build).
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { WhatsappLogo } from '@phosphor-icons/react'
 import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import config from '../socle/build/postcss.config.mjs'
@@ -24,6 +27,66 @@ const beacon = `<script>
   } catch (e) {}
 })()
 </script>`
+
+// Coordonnées de vente publiques d'IAM Technology (les mêmes que la console sert sur /api/socle/vendor) :
+// éditeur des données structurées et numéro WhatsApp par défaut des sites.
+export const EDITEUR = {
+  name: 'IAM Technology',
+  url: 'https://iamtechnology.store',
+  email: 'info@iamtechnology.store',
+  telephone: '+226 05 14 23 23',
+  whatsapp: 'https://wa.me/22605142323',
+  city: 'Ouagadougou',
+  country: 'BF',
+}
+const editeurLd = () => ({
+  '@type': 'Organization',
+  name: EDITEUR.name,
+  url: EDITEUR.url,
+  email: EDITEUR.email,
+  telephone: EDITEUR.telephone,
+  address: { '@type': 'PostalAddress', addressLocality: EDITEUR.city, addressCountry: EDITEUR.country },
+})
+
+/** Référencement : robots.txt (l'application et son API restent hors index) et sitemap.txt (une adresse
+ *  par ligne, format accepté par Google et Bing ; les serveurs des logiciels servent déjà le .txt). */
+export function writeSeoFiles(outDir, host, pages = ['']) {
+  writeFileSync(`${outDir}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /api/\n\nSitemap: https://${host}/sitemap.txt\n`)
+  writeFileSync(`${outDir}/sitemap.txt`, pages.map((p) => `https://${host}/${p}`).join('\n') + '\n')
+}
+
+/** Données structurées (schema.org, JSON-LD) d'un logiciel : nom, description, adresse, image, éditeur
+ *  et, quand la page affiche des prix en FCFA, la fourchette de prix. Sans nom : le portail (l'organisation). */
+export function jsonLd({ host, name, description, image, prices = [] }) {
+  const data = name
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name,
+        description,
+        url: `https://${host}/`,
+        image,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'fr',
+        publisher: editeurLd(),
+        ...(prices.length
+          ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'XOF', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length } }
+          : {}),
+      }
+    : { '@context': 'https://schema.org', ...editeurLd(), description, image, areaServed: 'BF' }
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+}
+
+/** Prix en FCFA affichés par les cartes de tarifs d'une page (« 15 000 FCFA »), pour les données structurées. */
+export const pagePrices = (html) => [...html.matchAll(/class="prix-montant">(?:<small>[^<]*<\/small> )?([\d\s\u00a0\u202f]+) <span>FCFA<\/span>/g)]
+  .map((m) => Number(m[1].replace(/\D/g, '')))
+  .filter((n) => n > 0)
+
+const waIcon = renderToStaticMarkup(createElement(WhatsappLogo, { size: 28, weight: 'fill', 'aria-hidden': true }))
+/** Bouton WhatsApp flottant (premium.js complète le message) ; produit vide : le portail. */
+const waButton = (produit) =>
+  `<a class="wa-cta" id="wa-cta" href="${EDITEUR.whatsapp}" target="_blank" rel="noopener" data-wa="" data-produit="${produit}" aria-label="${produit ? `Commander ${produit} sur WhatsApp` : 'Écrire à IAM Technology sur WhatsApp'}">${waIcon}<span>${produit ? 'Commander' : 'Nous écrire'}</span></a>`
 
 // Nouveautés communes à la gamme, posées dans la section des fonctions de chaque logiciel à la place de
 // {{NOUVEAUTES}} (les deux cartes) ou de {{NOUVEAUTES_GESTES}} (les gestes seuls, sans le menu : pour un
@@ -97,7 +160,9 @@ export async function finishSite(html, key) {
   html = `${html.slice(0, last)}\n${premium}${html.slice(last)}`
   const end = html.lastIndexOf('</body>')
   if (end < 0) throw new Error('Pas de </body> dans le site')
-  html = `${html.slice(0, end)}<script>\n${behaviours}</script>\n${beacon}\n${html.slice(end)}`
+  // Nom du logiciel tiré du titre de partage (« IAM BTP — … ») ; le portail n'en a pas
+  const produit = key === 'technology' ? '' : (/<meta property="og:title" content="([^"—]+?)\s*—/.exec(html)?.[1] ?? '').trim()
+  html = `${html.slice(0, end)}${waButton(produit)}\n<script>\n${behaviours}</script>\n${beacon}\n${html.slice(end)}`
   html = frenchSpacing(html)
   let out = ''
   let at = 0

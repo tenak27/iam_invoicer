@@ -628,3 +628,41 @@
     setTimeout(function () { note.hidden = true }, 300)
   })
 })()
+
+// Contact WhatsApp (bouton flottant posé par premium.mjs, « Commander » des cartes de tarifs) : message
+// prérempli au nom du logiciel et de la formule. Sur un site servi par son application, le numéro suit les
+// coordonnées de vente réglées dans la console (/api/socle/vendor) ; sinon le numéro inscrit à la construction.
+;(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-wa]'))
+  if (!links.length) return
+  var btn = document.getElementById('wa-cta')
+  var produit = btn ? btn.getAttribute('data-produit') : ''
+  var apply = function (base) {
+    links.forEach(function (a) {
+      var plan = a.getAttribute('data-wa')
+      var text = !produit
+        ? 'Bonjour, je souhaite des renseignements sur vos solutions.'
+        : plan
+          ? 'Bonjour, je souhaite commander ' + produit + ', formule ' + plan + '. Pouvez-vous me renseigner ?'
+          : 'Bonjour, je suis intéressé(e) par ' + produit + '. Pouvez-vous me renseigner ?'
+      a.href = base + '?text=' + encodeURIComponent(text)
+    })
+  }
+  apply(links[0].getAttribute('href').split('?')[0])
+  if (produit && window.fetch) {
+    fetch('/api/socle/vendor').then(function (r) { return r.ok ? r.json() : null }).then(function (j) {
+      var l = j && j.data && j.data.vendor && j.data.vendor.whatsapp_link
+      if (l && /^https:\/\/wa\.me\/\d{8,15}$/.test(l)) apply(l)
+    }).catch(function () {})
+  }
+  // Le bouton flottant arrive après le premier écran (l'accueil a déjà ses propres boutons)
+  if (btn) {
+    var shown = false
+    var check = function () {
+      var on = scrollY > innerHeight * 0.5
+      if (on !== shown) { shown = on; btn.classList.toggle('on', on) }
+    }
+    addEventListener('scroll', check, { passive: true })
+    check()
+  }
+})()

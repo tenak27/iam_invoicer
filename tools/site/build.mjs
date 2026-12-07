@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
 import { build } from 'esbuild'
-import { finishSite, injectNouveautes, stampAssets } from './premium.mjs'
+import { finishSite, injectNouveautes, jsonLd, pagePrices, stampAssets, writeSeoFiles } from './premium.mjs'
 import { writeGammeIcons } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -51,6 +51,15 @@ html = html.replace(/<i data-icon="([A-Za-z]+)"(?: data-size="(\d+)")?(?: data-w
 if (missing.size) throw new Error('Icônes inconnues : ' + [...missing].join(', '))
 // Finition commune des sites et survol réservé à la souris (tools/site/premium.mjs)
 html = await finishSite(html, 'invoicer')
+// Référencement : données structurées (logiciel et éditeur), robots.txt et sitemap.txt
+html = html.replace('</head>', `${jsonLd({
+  host: 'invoice.iamtechnology.store',
+  name: 'IAM INVOICER',
+  description: /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '',
+  image: 'https://invoice.iamtechnology.store/assets/iam-invoicer-icone.png',
+  prices: pagePrices(html),
+})}\n</head>`)
+writeSeoFiles(out, 'invoice.iamtechnology.store')
 // Icônes de la gamme (liste des logiciels de la barre du haut et du pied de page)
 await writeGammeIcons(out)
 // Pages légales communes (confidentialité, conditions, mentions légales, cookies) dans /legal/

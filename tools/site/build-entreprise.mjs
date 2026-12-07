@@ -7,7 +7,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
-import { finishSite, injectNouveautes, stampAssets } from './premium.mjs'
+import { EDITEUR, finishSite, injectNouveautes, jsonLd, pagePrices, stampAssets, writeSeoFiles } from './premium.mjs'
 import { writeGammeIcons, GAMME } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -173,7 +173,7 @@ const V = RESTO
       out: 'out/site-entreprise',
       assets: ['iam-technology.svg', 'iam-technology-mark.svg', 'iam-invoicer.svg', 'iam-mails.svg', 'iam-btp.svg', 'iam-ecommerce.svg', 'iam-reminder.svg', 'iam-education.svg', 'iam-cloud.svg', 'iam-sante.svg', 'iam-location.svg', 'iam-traffic.svg', 'iam-media.svg', 'iam-depense.svg', 'iam-sentinel.svg', 'iam-resto.svg', 'faso-artisans.png'],
       title: 'IAM Technology — Solutions informatiques, domotique, sécurité et logiciels | Ouagadougou',
-      description: "IAM Technology équipe les entreprises du Burkina Faso : solutions informatiques, domotique, sécurité et surveillance, logiciels IAM INVOICER, IAM MAILS, IAM BTP, IAM E-COMMERCE, IAM REMINDER, IAM EDUCATION, IAM CLOUD, IAM SANTÉ, IAM LOCATION et FASO ARTISANS. Ouagadougou, depuis 2021.",
+      description: "IAM Technology équipe les entreprises du Burkina Faso : solutions informatiques, domotique, sécurité et surveillance, logiciels de gestion (facturation et comptabilité, restaurant, école, santé, location, BTP, dépenses, boutique en ligne, messagerie, cloud, réseau et sécurité) et FASO ARTISANS. Ouagadougou, depuis 2021.",
       ogTitle: 'IAM Technology — Informatique, sécurité et logiciels à Ouagadougou depuis 2021',
       icon: 'iam-technology-mark.svg'
     }
@@ -294,7 +294,9 @@ body = body.replace(/(<section id="tarifs"[\s\S]*?)<ol class="feat-list">([\s\S]
       : price.charAt(0).toUpperCase() + price.slice(1)
     const contact = /devis|demande/i.test(price)
     const cta = contact ? `<a class="btn btn-ghost sm" href="#contact">Nous contacter</a>` : `<a class="btn btn-cta sm" href="${essai}">Essai gratuit</a>`
-    return `<article class="prix-card rv${i === 1 ? ' mis-en-avant' : ''}" role="listitem" style="--d:${i}"><h3>${name}</h3><p class="prix-montant">${amount}</p><p class="prix-desc">${desc.charAt(0).toUpperCase() + desc.slice(1)}</p>${cta}</article>`
+    // Commande directe par WhatsApp, message prérempli au nom du logiciel et de la formule (premium.js)
+    const wa = /gratuit/i.test(price) ? '' : `<a class="prix-wa" href="${EDITEUR.whatsapp}" target="_blank" rel="noopener" data-wa="${name}">${contact ? 'Demander un devis sur WhatsApp' : 'Commander sur WhatsApp'}</a>`
+    return `<article class="prix-card rv${i === 1 ? ' mis-en-avant' : ''}" role="listitem" style="--d:${i}"><h3>${name}</h3><p class="prix-montant">${amount}</p><p class="prix-desc">${desc.charAt(0).toUpperCase() + desc.slice(1)}</p>${cta}${wa}</article>`
   })
   return `${before}<div class="prix" role="list">\n        ${cards.join('\n        ')}\n      </div>`
 })
@@ -492,6 +494,15 @@ if (missing.size) throw new Error('Icônes inconnues : ' + [...missing].join(', 
 // Finition commune des sites et survol réservé à la souris (tools/site/premium.mjs)
 html = await finishSite(html.replace(/\r\n?/g, '\n'), ENTREPRISE ? 'technology' : V.dir.replace('site-', ''))
 await writeGammeIcons(out)
+// Référencement : données structurées (logiciel, éditeur, fourchette des prix affichés), robots.txt et sitemap.txt
+html = html.replace('</head>', `${jsonLd({
+  host,
+  name: ENTREPRISE ? '' : V.ogTitle.split(' — ')[0].trim(),
+  description: V.description,
+  image: `https://${host}/assets/${slug}-icone.png`,
+  prices: pagePrices(html),
+})}\n</head>`)
+writeSeoFiles(out, host, ENTREPRISE ? ['', 'boutique.html'] : [''])
 // Pages légales communes (confidentialité, conditions, mentions légales, cookies) dans /legal/
 const legalKey = ENTREPRISE ? 'technology' : V.dir.replace('site-', '')
 const legalApp = ENTREPRISE ? 'IAM Technology' : (GAMME.find((g) => g.key === legalKey)?.name ?? V.title.split(' — ')[0])

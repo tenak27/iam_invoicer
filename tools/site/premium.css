@@ -493,3 +493,21 @@ img.mascotte.sc-danse { animation: mascotte-danse 1.12s cubic-bezier(.45, 0, .55
 .cookie-ok { flex: 0 0 auto; padding: 9px 18px; border: 0; border-radius: 12px; background: var(--accent, #1b6ef3); color: #fff; font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; transition: filter .2s; }
 .cookie-ok:hover { filter: brightness(1.06); }
 @media (prefers-reduced-motion: reduce) { .cookie-note, .cookie-note.on { translate: -50% 0; transition: opacity .2s ease !important; } }
+
+/* Contact WhatsApp : à portée de main sur toute la page, message prérempli au nom du logiciel (premium.js).
+   Vert foncé pour un texte blanc lisible (contraste ≥ 4,5:1) ; pastille sur ordinateur, rond sur téléphone,
+   au-dessus de la barre d'actions du bas ; s'efface tant que le bandeau cookies est affiché. */
+.wa-cta { position: fixed; left: 18px; bottom: 22px; z-index: 44; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 14px; border-radius: 999px; background: #0f7a3f; color: #fff; font-weight: 700; font-size: .95rem; text-decoration: none; box-shadow: 0 18px 40px -16px rgba(9, 70, 36, .75); opacity: 0; visibility: hidden; translate: 0 12px; transition: opacity .3s var(--ease, ease), translate .3s var(--ease, ease), visibility 0s linear .3s, background-color .16s ease, scale .1s ease; }
+.wa-cta.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .3s var(--ease, ease), translate .3s var(--ease, ease), visibility 0s, background-color .16s ease, scale .1s ease; }
+.wa-cta svg { width: 28px; height: 28px; flex: none; }
+.wa-cta:hover { background: #0b6332; }
+.wa-cta:active { scale: .97; }
+.wa-cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #0f7a3f; }
+body:has(#cookie-note:not([hidden])) .wa-cta { opacity: 0; visibility: hidden; }
+@media (max-width: 760px) {
+  .wa-cta { left: 14px; bottom: 84px; width: 52px; padding: 0; justify-content: center; }
+  .wa-cta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .wa-cta { translate: none; } }
+.prix-wa { display: inline-flex; align-self: flex-start; align-items: center; justify-content: flex-start; gap: 6px; margin-top: 6px; min-height: 44px; font-weight: 700; color: #0f7a3f; text-decoration: underline; text-underline-offset: 3px; }
+.prix-wa:hover { color: #0b6332; }
