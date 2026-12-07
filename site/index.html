@@ -175,47 +175,9 @@
   @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; }
   @property --o { syntax: '<number>'; inherits: false; initial-value: 1; }
   .mock { --rx: 24deg; --ry: 0deg; --sc: .93; display: grid; grid-template-columns: 15em 1fr; font-size: clamp(6.4px, 1.02vw, 13px); border-radius: 2em; background: rgba(255, 255, 255, .86); border: 1px solid #fff; box-shadow: 0 60px 120px -40px rgba(var(--shadow-rgb), .6), 0 0 0 .6em rgba(255, 255, 255, .4); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--sc)); transform-origin: 50% 0; overflow: hidden; }
-  .mk-side { padding: 1.6em 1.1em; background: var(--mk-side, #fff); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: .5em; transition: background .6s; }
-  .mk-logo { display: flex; align-items: center; gap: .7em; font-weight: 800; font-size: 1.15em; color: var(--mk-side-ink, var(--ink)); margin-bottom: 1.2em; }
-  .mk-logo img { width: 2.3em; height: 2.3em; border-radius: .7em; background: #fff; padding: .25em; box-shadow: 0 .4em 1em -.5em rgba(var(--shadow-rgb), .6); }
-  .mk-nav { display: flex; align-items: center; gap: .8em; padding: .75em .9em; border-radius: .9em; color: var(--mk-side-text, var(--muted)); font-weight: 600; }
-  .mk-nav svg { width: 1.5em; height: 1.5em; }
-  .mk-nav.on { background: var(--mk-on, rgba(var(--p-rgb), .12)); color: var(--p-dark); }
-  .mk-main { padding: 1.5em; display: grid; gap: 1.2em; min-width: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); }
-  .mk-top { display: flex; align-items: center; gap: 1em; padding: .6em .8em .6em 1.2em; border-radius: 1.3em; background: #fff; box-shadow: 0 .8em 2em -1.4em rgba(var(--shadow-rgb), .45); }
-  .mk-top b { font-size: 1.05em; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: .7em; }
-  .mk-top b svg { width: 1.4em; height: 1.4em; }
-  .mk-av { margin-left: auto; width: 2.6em; height: 2.6em; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 800; display: grid; place-items: center; }
-  .mk-banner { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: .3em; padding: 1.6em 1.9em; min-height: 12.5em; border-radius: 1.5em; background: linear-gradient(180deg, var(--sky-1), var(--sky-2)); transition: background .6s; }
-  .mk-banner > b { position: relative; font-size: 2em; font-weight: 800; letter-spacing: -.03em; color: var(--ink); }
-  .mk-banner > span { position: relative; color: var(--text); font-weight: 600; }
-  .mk-banner > em { position: relative; margin-top: .3em; font-style: normal; font-size: 1.8em; font-weight: 800; letter-spacing: -.02em; color: var(--p); }
-  .mk-banner > i { position: relative; margin-top: .5em; padding: .6em 1.3em; border-radius: 999px; background: var(--p); color: #fff; font-style: normal; font-weight: 700; box-shadow: 0 .8em 1.6em -.8em rgba(var(--p-rgb), .9); }
-  .mk-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 60%); mask-image: linear-gradient(90deg, transparent 22%, #000 60%); }
-  .mk-awa { position: absolute; right: 7%; bottom: -.4em; width: 12.5em; height: 12.5em; overflow: visible; }
-  .mk-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1em; }
-  .mk-kpi, .mk-card { background: #fff; border-radius: 1.3em; padding: 1.1em 1.2em; box-shadow: 0 .8em 2em -1.2em rgba(var(--shadow-rgb), .45); border: 1px solid var(--line); min-width: 0; }
-  .mk-kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9em; align-items: center; border-left: var(--mk-kpi-edge, 1px solid var(--line)); }
-  .mk-kpi .ic { grid-row: span 2; width: 3.4em; height: 3.4em; border-radius: 1.1em; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 14%, #fff); color: var(--k); }
-  .mk-kpi .ic svg { width: 1.7em; height: 1.7em; }
-  .mk-kpi span { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mk-kpi b { font-size: 1.55em; color: var(--ink); font-weight: 800; white-space: nowrap; }
-  .mk-kpi small { grid-column: 1 / -1; margin-top: .6em; font-size: 1em; color: var(--mint); font-weight: 700; }
-  .mk-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1em; }
-  .mk-card h4 { font-size: 1.1em; color: var(--ink); margin-bottom: .8em; }
-  .mk-card svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .mk-line { fill: none; stroke: url(#lg); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.2s 1s var(--ease) forwards; }
-  .mk-area { fill: url(#ag); opacity: 0; animation: fade 1.2s 2s forwards; }
-  .mk-dot { fill: #fff; stroke: var(--p); stroke-width: 3; opacity: 0; animation: fade .5s 2.9s forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  @keyframes fade { to { opacity: 1; } }
-  .mk-donut { display: flex; align-items: center; gap: 1.2em; }
-  .mk-donut svg { width: 9em; flex: none; transform: rotate(-90deg); }
-  .mk-donut circle { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; animation: sweep 1.6s 1.3s var(--ease) forwards; }
+  .mock-shot { display: block; background: #fff; }
+  .mock-shot img { display: block; width: 100%; height: auto; }
   @keyframes sweep { to { stroke-dasharray: var(--v) 100; } }
-  .mk-donut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; font-weight: 600; color: var(--muted); }
-  .mk-donut li { display: flex; align-items: center; gap: .6em; white-space: nowrap; }
-  .mk-donut li i { width: .9em; height: .9em; border-radius: 50%; background: var(--k); }
 
   /* Awa, le personnage d'accueil de l'application : elle salue, cligne des yeux, ses pièces flottent */
   .awa-all { animation: awa-bob 4.6s ease-in-out infinite; }
@@ -254,15 +216,13 @@
   .mini-bars span { width: 7px; border-radius: 3px; background: var(--coral); height: var(--h); }
   .stage-note { margin-top: 18px; text-align: center; font-size: .82rem; color: var(--muted); }
   @media (max-width: 900px) {
-    .mock { grid-template-columns: 1fr; font-size: clamp(6.4px, 1.9vw, 12px); }
-    .mk-side { display: none; }
     .fl-3, .fl-4 { display: none; }
     .fl { font-size: .76rem; padding: 10px 12px; border-radius: 16px; }
     .stage { margin-top: 84px; } .hero .spark:nth-of-type(4), .hero .spark:nth-of-type(6) { display: none; } .fl-1 { left: -2%; top: -52px; } .fl-2 { right: -2%; top: auto; bottom: -8%; width: 215px; }
     .fl .ic { width: 32px; height: 32px; }
     .scene { top: 520px; height: 300px; }
   }
-  @media (max-width: 560px) { .mk-kpis { grid-template-columns: repeat(2, 1fr); } .mk-grid { grid-template-columns: 1fr; } .mk-grid .mk-card:nth-child(n+2) { display: none; } .stage { margin-bottom: 40px; } .mk-awa { right: 0; width: 11em; height: 11em; } }
+  @media (max-width: 560px) { .stage { margin-bottom: 40px; } }
 
   /* ── Thèmes de l'application : le choix recolore toute la page ── */
   .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -805,6 +765,8 @@
   .feat-art .mock { font-size: clamp(5.6px, .62vw, 9.4px); }
   .feat-art .stage-note { color: var(--muted); }
   .feat-art .fl-1 { left: -8%; top: 6%; } .feat-art .fl-2 { right: -4%; top: -6%; width: 240px; } .feat-art .fl-3 { left: -6%; bottom: 8%; } .feat-art .fl-4 { right: -2%; bottom: 12%; }
+  /* Sur téléphone, la capture réelle reste lisible : les cartes flottantes la couvriraient */
+  @media (max-width: 700px) { .feat-art .fl { display: none; } }
 
   /* ── Offres sur le paysage ── */
   .sky { position: relative; overflow: hidden; isolation: isolate; padding-bottom: clamp(120px, 14vw, 190px); background: linear-gradient(180deg, #fff 0%, var(--sky-bg) 30%, #d7eaf9 100%); }
@@ -1513,92 +1475,13 @@
       <div class="feat-art">
       <div class="stage rv" id="stage" aria-hidden="true">
         <span class="orbe"></span>
-        <div class="mock" id="mock">
-          <div class="mk-side">
-            <div class="mk-logo"><img src="assets/iam-invoicer-mark.svg" width="64" height="64" alt="" loading="lazy" decoding="async">IAM INVOICER</div>
-            <div class="mk-nav on"><i data-icon="House" data-size="18" data-weight="fill"></i>Tableau de bord</div>
-            <div class="mk-nav"><i data-icon="Receipt" data-size="18" data-weight="bold"></i>Factures</div>
-            <div class="mk-nav"><i data-icon="CashRegister" data-size="18" data-weight="bold"></i>Caisse</div>
-            <div class="mk-nav"><i data-icon="Package" data-size="18" data-weight="bold"></i>Stock</div>
-            <div class="mk-nav"><i data-icon="Wallet" data-size="18" data-weight="bold"></i>Dépenses</div>
-            <div class="mk-nav"><i data-icon="Calculator" data-size="18" data-weight="bold"></i>Comptabilité</div>
-            <div class="mk-nav"><i data-icon="UsersThree" data-size="18" data-weight="bold"></i>Paie</div>
-          </div>
-          <div class="mk-main">
-            <div class="mk-top"><b><i data-icon="MagnifyingGlass" data-size="18" data-weight="bold"></i>Rechercher</b><span class="mk-av">A</span></div>
-            <div class="mk-banner">
-              <svg class="mk-hills" viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice">
-                <circle class="sc-sun-halo" cx="372" cy="52" r="46"/><circle class="sc-sun" cx="372" cy="52" r="23"/>
-                <g class="sc-cloud sc-cloud-2"><ellipse cx="270" cy="44" rx="34" ry="9"/><circle cx="258" cy="37" r="11"/><circle cx="276" cy="32" r="14"/><circle cx="291" cy="39" r="9"/></g>
-                <g class="sc-cloud sc-cloud-3"><ellipse cx="548" cy="70" rx="34" ry="9"/><circle cx="536" cy="63" r="11"/><circle cx="554" cy="58" r="14"/><circle cx="569" cy="65" r="9"/></g>
-                <path class="sc-hill-far" d="M0 150 C90 120 170 132 260 142 C350 152 400 112 480 122 C540 128 580 142 600 136 L600 200 L0 200Z"/>
-                <g class="sc-tree" transform="translate(318 100) scale(.62)"><path d="M-9 60 C-7 34 -8 20 -4 6 L4 6 C8 20 7 34 9 60Z"/><path d="M-3 10 L-22 -8 M0 8 L-4 -16 M3 10 L20 -10" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="-24" cy="-12" r="11"/><circle cx="-4" cy="-22" r="13"/><circle cx="22" cy="-14" r="11"/></g>
-                <path class="sc-hill-near" d="M0 176 C110 152 200 168 300 172 C410 178 480 150 600 162 L600 200 L0 200Z"/>
-              </svg>
-              <b>Bravo Awa !</b>
-              <span>Vos ventes progressent ce mois-ci.</span>
-              <em>12 400 000 FCFA</em>
-              <i>Voir les ventes</i>
-              <svg class="mk-awa" viewBox="0 0 200 200">
-                <defs>
-                  <pattern id="awa-fani" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="16" height="10" fill="#1c2f52"/><rect x="0" width="4" height="10" fill="#e2a81f"/><rect x="6" width="2" height="10" fill="#f4f6fa"/><rect x="10" width="3" height="10" fill="#1fa463"/></pattern>
-                  <pattern id="awa-wrap" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="#e2a81f"/><rect width="4" height="12" fill="#1fa463"/><rect x="7" width="2" height="12" fill="#0b4f8a"/></pattern>
-                </defs>
-                <ellipse class="awa-shadow" cx="100" cy="191" rx="52" ry="7"/>
-                <g class="awa-coin"><circle cx="166" cy="52" r="11" fill="#e2a81f" stroke="#b07d0e" stroke-width="2"/><text x="166" y="56.2" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7a5600" font-family="Arial, sans-serif">F</text></g>
-                <g class="awa-coin"><circle cx="186" cy="96" r="8" fill="#e2a81f" stroke="#b07d0e" stroke-width="2"/><text x="186" y="99" text-anchor="middle" font-size="8.4" font-weight="800" fill="#7a5600" font-family="Arial, sans-serif">F</text></g>
-                <g class="awa-coin"><circle cx="150" cy="22" r="7" fill="#e2a81f" stroke="#b07d0e" stroke-width="2"/><text x="150" y="24.7" text-anchor="middle" font-size="7.4" font-weight="800" fill="#7a5600" font-family="Arial, sans-serif">F</text></g>
-                <path d="M36 36 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#e2a81f"/>
-                <g class="awa-all">
-                  <g class="awa-arm"><path d="M62 150 C50 136 42 120 38 104" stroke="#1c2f52" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="36" cy="96" r="9.5" fill="#8d5a3a"/><path d="M29 89 l-3 -6 M35 86 l-1 -7 M41 88 l2 -6" stroke="#8d5a3a" stroke-width="4" stroke-linecap="round"/></g>
-                  <path d="M50 192 C50 150 70 128 100 128 C130 128 150 150 150 192 Z" fill="url(#awa-fani)"/>
-                  <path d="M86 128 L100 146 L114 128 Z" fill="#7a4a2d"/><rect x="91" y="110" width="18" height="22" rx="7" fill="#7a4a2d"/>
-                  <circle cx="69" cy="95" r="6.5" fill="#7a4a2d"/><circle cx="131" cy="95" r="6.5" fill="#7a4a2d"/><circle cx="69" cy="104" r="3" fill="#e2a81f"/><circle cx="131" cy="104" r="3" fill="#e2a81f"/>
-                  <circle cx="100" cy="92" r="31" fill="#8d5a3a"/><circle cx="81" cy="104" r="5.5" fill="#e07a5f"/><circle cx="119" cy="104" r="5.5" fill="#e07a5f"/>
-                  <g class="awa-eye"><ellipse cx="88" cy="93" rx="6.4" ry="7.2" fill="#fff"/><circle cx="88" cy="93.5" r="3.6" fill="#1c1c28"/><circle cx="89.3" cy="92" r="1.2" fill="#fff"/></g>
-                  <g class="awa-eye"><ellipse cx="112" cy="93" rx="6.4" ry="7.2" fill="#fff"/><circle cx="112" cy="93.5" r="3.6" fill="#1c1c28"/><circle cx="113.3" cy="92" r="1.2" fill="#fff"/></g>
-                  <path d="M81 83 Q88 79 95 83 M105 83 Q112 79 119 83" stroke="#3b1f12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-                  <path d="M88 104 Q100 121 112 104 Z" fill="#5a2416"/><path d="M92 105.5 Q100 110 108 105.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-                  <path d="M66 90 C63 57 84 47 100 47 C118 47 139 57 134 90 C127 77 114 71 100 71 C86 71 73 77 66 90 Z" fill="url(#awa-wrap)"/>
-                  <ellipse cx="132" cy="59" rx="9" ry="8" fill="url(#awa-wrap)"/><path d="M137 61 C147 57 151 65 145 71 C142 67 140 65 137 65 Z" fill="#1fa463"/>
-                  <path d="M140 150 C140 162 134 170 128 174" stroke="#1c2f52" stroke-width="14" fill="none" stroke-linecap="round"/>
-                  <g transform="rotate(-8 128 160)"><rect x="102" y="139" width="52" height="40" rx="7" fill="#fff" stroke="#0b4f8a" stroke-width="3"/><rect x="109" y="146" width="22" height="4" rx="2" fill="#c9d8e8"/><rect x="109" y="154" width="16" height="4" rx="2" fill="#c9d8e8"/><circle cx="140" cy="164" r="8" fill="#1fa463"/><path d="M136 164 l3 3 5 -6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
-                  <circle cx="127" cy="176" r="7.5" fill="#8d5a3a"/>
-                </g>
-              </svg>
-            </div>
-            <div class="mk-kpis">
-              <div class="mk-kpi" style="--k:var(--p)"><span class="ic"><i data-icon="ChartLineUp" data-size="18" data-weight="duotone"></i></span><span>Ventes du mois</span><b>12,4 M</b><small>+ 18 %</small></div>
-              <div class="mk-kpi" style="--k:#0f9d6a"><span class="ic"><i data-icon="Wallet" data-size="18" data-weight="duotone"></i></span><span>Encaissé</span><b>9,8 M</b><small>+ 11 %</small></div>
-              <div class="mk-kpi" style="--k:#d9730b"><span class="ic"><i data-icon="ArrowDownLeft" data-size="18" data-weight="duotone"></i></span><span>Créances clients</span><b>2,6 M</b><small>14 factures</small></div>
-              <div class="mk-kpi" style="--k:#7c4dea"><span class="ic"><i data-icon="Receipt" data-size="18" data-weight="duotone"></i></span><span>Factures du mois</span><b>184</b><small>62 clients</small></div>
-            </div>
-            <div class="mk-grid">
-              <div class="mk-card">
-                <h4>Chiffre d'affaires</h4>
-                <svg viewBox="0 0 400 110" preserveAspectRatio="none">
-                  <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pink)"/></linearGradient><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p2);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--p2);stop-opacity:0"/></linearGradient></defs>
-                  <path class="mk-area" d="M0 86 C40 78 60 58 100 64 S160 34 200 42 260 72 300 36 370 10 400 16 V110 H0 Z"/>
-                  <path class="mk-line" pathLength="1" d="M0 86 C40 78 60 58 100 64 S160 34 200 42 260 72 300 36 370 10 400 16"/>
-                  <circle class="mk-dot" cx="300" cy="36" r="6"/>
-                </svg>
-              </div>
-              <div class="mk-card">
-                <h4>Encaissements</h4>
-                <div class="mk-donut">
-                  <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" style="stroke:var(--bg-2);--v:100"/><circle cx="18" cy="18" r="15.9" style="stroke:var(--p);--v:78"/><circle cx="18" cy="18" r="15.9" style="stroke:#d9730b;--v:46"/><circle cx="18" cy="18" r="15.9" style="stroke:#0f9d6a;--v:18"/></svg>
-                  <ul><li style="--k:#0f9d6a"><i></i>Espèces</li><li style="--k:#d9730b"><i></i>Orange Money</li><li style="--k:var(--p)"><i></i>Virement</li></ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div class="mock mock-shot" id="mock"><img src="assets/galerie/tableau-de-bord.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async"></div>
         <div class="fl fl-1" data-depth="26"><div class="fl-row"><span class="ic" style="--k:#12a678"><i data-icon="CheckCircle" data-size="22" data-weight="fill"></i></span><span><b>Paiement reçu</b><small>FAC-2026-0042 · mobile money</small></span></div><div class="fl-amount">+ 354 000 FCFA</div></div>
         <div class="fl fl-2" data-depth="-34"><div class="awa"><i>A</i><span><b>Awa</b><small>Votre assistante</small></span></div><div class="bubble">3 factures arrivent à échéance cette semaine.</div><span class="dots"><span></span><span></span><span></span></span></div>
         <div class="fl fl-3" data-depth="-20"><div class="fl-row"><span class="mini-bars"><span style="--h:40%"></span><span style="--h:70%"></span><span style="--h:55%"></span><span style="--h:100%"></span><span style="--h:30%"></span></span><span><b>Stock suivi</b><small>4 articles à commander</small></span></div></div>
         <div class="fl fl-4" data-depth="30"><div class="fl-row"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" style="stroke:var(--bg-2)"/><circle cx="18" cy="18" r="15" style="stroke:var(--p)" stroke-dasharray="72 100" pathLength="100"/></svg><span><b>TVA du mois</b><small>Déclaration préparée</small></span></div></div>
       </div>
-      <p class="stage-note">Écran illustratif, données d'exemple.</p>
+      <p class="stage-note">Capture réelle de l'application, données de démonstration.</p>
       </div>
       {{NOUVEAUTES}}
     </div>
