@@ -279,7 +279,10 @@ body = body.replace(/<div class="shots">([\s\S]*?)\n\s*<\/div>/, (whole, inner) 
 })
 
 // Tarifs : la liste « Formule : prix » devient des cartes (prix en grand, bouton d'essai ou de contact)
-const essai = /<a class="btn btn-cta[^"]*" href="([^"]+)"/.exec(body)?.[1] ?? '#contact'
+// Bouton des cartes : le premier bouton d'action du site, avec son propre libellé (« Essai gratuit » ou « Créer un compte »)
+const essaiM = /<a class="btn btn-cta[^"]*" href="([^"]+)"[^>]*>([^<]*)</.exec(body)
+const essai = essaiM?.[1] ?? '#contact'
+const essaiLabel = essaiM?.[2].trim() || 'Essai gratuit'
 body = body.replace(/(<section id="tarifs"[\s\S]*?)<ol class="feat-list">([\s\S]*?)<\/ol>/, (whole, before, inner) => {
   const items = [...inner.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)]
   if (items.length < 2) return whole
@@ -293,7 +296,7 @@ body = body.replace(/(<section id="tarifs"[\s\S]*?)<ol class="feat-list">([\s\S]
       ? `${m[1] ? `<small>${m[1].trim()}</small> ` : ''}${m[2].trim()}${m[3] ? ` <span>${m[3]}</span>` : ''}${m[4] ? ` <em>${m[4].replace(/\s+/g, ' ')}</em>` : ''}`
       : price.charAt(0).toUpperCase() + price.slice(1)
     const contact = /devis|demande/i.test(price)
-    const cta = contact ? `<a class="btn btn-ghost sm" href="#contact">Nous contacter</a>` : `<a class="btn btn-cta sm" href="${essai}">Essai gratuit</a>`
+    const cta = contact ? `<a class="btn btn-ghost sm" href="#contact">Nous contacter</a>` : `<a class="btn btn-cta sm" href="${essai}">${essaiLabel}</a>`
     // Commande directe par WhatsApp, message prérempli au nom du logiciel et de la formule (premium.js)
     const wa = /gratuit/i.test(price) ? '' : `<a class="prix-wa" href="${EDITEUR.whatsapp}" target="_blank" rel="noopener" data-wa="${name}">${contact ? 'Demander un devis sur WhatsApp' : 'Commander sur WhatsApp'}</a>`
     return `<article class="prix-card rv${i === 1 ? ' mis-en-avant' : ''}" role="listitem" style="--d:${i}"><h3>${name}</h3><p class="prix-montant">${amount}</p><p class="prix-desc">${desc.charAt(0).toUpperCase() + desc.slice(1)}</p>${cta}${wa}</article>`
