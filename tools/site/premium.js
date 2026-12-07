@@ -649,7 +649,7 @@
     })
   }
   apply(links[0].getAttribute('href').split('?')[0])
-  if (produit && window.fetch) {
+  if (btn && btn.hasAttribute('data-coord') && window.fetch) {
     fetch('/api/socle/vendor').then(function (r) { return r.ok ? r.json() : null }).then(function (j) {
       var l = j && j.data && j.data.vendor && j.data.vendor.whatsapp_link
       if (l && /^https:\/\/wa\.me\/\d{8,15}$/.test(l)) apply(l)
