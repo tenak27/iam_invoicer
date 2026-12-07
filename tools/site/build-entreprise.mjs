@@ -7,7 +7,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
-import { EDITEUR, finishSite, injectNouveautes, jsonLd, pagePrices, stampAssets, writeSeoFiles } from './premium.mjs'
+import { EDITEUR, finishSite, injectNouveautes, jsonLd, pagePrices, shareImage, stampAssets, writeSeoFiles } from './premium.mjs'
 import { writeGammeIcons, GAMME } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -231,7 +231,7 @@ const head = src
   .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${V.ogTitle}">`)
   .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${V.description}">`)
   .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="https://${host}/">`)
-  .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="https://${host}/assets/${slug}-icone.png">`)
+  .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="https://${host}/${shareImage(out, ENTREPRISE ? 'technology' : V.dir.replace('site-', ''), slug)}">`)
   .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://${host}/">`)
   .replace(/<link rel="icon"[^>]*>(\s*<link rel="apple-touch-icon"[^>]*>)?/, `<link rel="icon" href="assets/${V.icon.replace(/-mark\.svg$/, '')}-favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/${V.icon.replace(/-mark\.svg$/, '')}-apple-touch.png">`)

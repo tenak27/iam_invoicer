@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
 import { build } from 'esbuild'
-import { finishSite, injectNouveautes, jsonLd, pagePrices, stampAssets, writeSeoFiles } from './premium.mjs'
+import { finishSite, injectNouveautes, jsonLd, pagePrices, shareImage, stampAssets, writeSeoFiles } from './premium.mjs'
 import { writeGammeIcons } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
 
@@ -51,6 +51,8 @@ html = html.replace(/<i data-icon="([A-Za-z]+)"(?: data-size="(\d+)")?(?: data-w
 if (missing.size) throw new Error('Icônes inconnues : ' + [...missing].join(', '))
 // Finition commune des sites et survol réservé à la souris (tools/site/premium.mjs)
 html = await finishSite(html, 'invoicer')
+// Image d'aperçu des liens partagés (1200 × 630, tools/site/partage.mjs)
+html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="https://invoice.iamtechnology.store/${shareImage(out, 'invoicer', 'iam-invoicer')}">`)
 // Référencement : données structurées (logiciel et éditeur), robots.txt et sitemap.txt
 html = html.replace('</head>', `${jsonLd({
   host: 'invoice.iamtechnology.store',

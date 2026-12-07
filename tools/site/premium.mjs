@@ -2,7 +2,7 @@
 // appliqués à la construction : appelé par build.mjs (site d'IAM INVOICER) et build-entreprise.mjs
 // (IAM Technology et les sites des logiciels). Le greffon est celui des applications (tools/socle/build).
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { WhatsappLogo } from '@phosphor-icons/react'
@@ -76,6 +76,14 @@ export function jsonLd({ host, name, description, image, prices = [] }) {
       }
     : { '@context': 'https://schema.org', ...editeurLd(), description, image, areaServed: 'BF' }
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+}
+
+/** Image d'aperçu des liens partagés (assets/partage/<clé>.jpg, tools/site/partage.mjs) copiée dans le site ;
+ *  renvoie son chemin avec l'empreinte du contenu (les images sont gardées un an par les navigateurs). */
+export function shareImage(outDir, key, slug) {
+  const file = `assets/${slug}-partage.jpg`
+  cpSync(fileURLToPath(new URL(`../../assets/partage/${key}.jpg`, import.meta.url)), `${outDir}/${file}`)
+  return `${file}?v=${digest(readFileSync(`${outDir}/${file}`))}`
 }
 
 /** Prix en FCFA affichés par les cartes de tarifs d'une page (« 15 000 FCFA »), pour les données structurées. */
