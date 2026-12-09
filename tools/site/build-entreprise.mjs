@@ -37,7 +37,24 @@ const DEPENSE = process.argv[2] === 'depense'
 const SENTINEL = process.argv[2] === 'sentinel'
 // « node tools/site/build-entreprise.mjs resto » : site d'IAM RESTO (site-resto/ → out/site-resto)
 const RESTO = process.argv[2] === 'resto'
-const V = RESTO
+// « node tools/site/build-entreprise.mjs replica » : site d'IAM REPLICA (site-replica/ → out/site-replica).
+// Logiciel installé chez le client (NAS, serveur) : pas d'application hébergée derrière le site, qui est donc
+// une page statique avec sa politique de contenu intégrée, comme celle d'IAM Technology.
+const REPLICA = process.argv[2] === 'replica'
+const V = REPLICA
+  ? {
+      dir: 'site-replica',
+      out: 'out/site-replica',
+      host: 'replica.iamtechnology.store',
+      // Barre de la fenêtre de l'aperçu : la console tourne sur le NAS du client, pas sous /app
+      bar: '192.168.1.10:8787',
+      assets: ['iam-replica.svg', 'iam-replica-mark.svg'],
+      title: 'IAM REPLICA — Sauvegarde, surveillance et reprise de vos serveurs, chez vous | IAM Technology',
+      description: "IAM REPLICA : installé sur votre NAS ou votre serveur avec Docker, il sauvegarde chaque nuit vos serveurs (fichiers, conteneurs, bases PostgreSQL, MySQL, MariaDB, MongoDB), surveille serveurs, sites et disques, analyse leur sécurité, suit les serveurs physiques et Proxmox par un agent, alerte par e-mail, Telegram ou WhatsApp et relance les applications en cas de panne. Licence annuelle en FCFA, payée par carte.",
+      ogTitle: 'IAM REPLICA — Vos serveurs, sauvegardés chez vous',
+      icon: 'iam-replica-mark.svg'
+    }
+  : RESTO
   ? {
       dir: 'site-resto',
       out: 'out/site-resto',
@@ -171,9 +188,9 @@ const V = RESTO
   : {
       dir: 'site-entreprise',
       out: 'out/site-entreprise',
-      assets: ['iam-technology.svg', 'iam-technology-mark.svg', 'iam-invoicer.svg', 'iam-mails.svg', 'iam-btp.svg', 'iam-ecommerce.svg', 'iam-reminder.svg', 'iam-education.svg', 'iam-cloud.svg', 'iam-sante.svg', 'iam-location.svg', 'iam-traffic.svg', 'iam-media.svg', 'iam-depense.svg', 'iam-sentinel.svg', 'iam-resto.svg', 'faso-artisans.png'],
+      assets: ['iam-technology.svg', 'iam-technology-mark.svg', 'iam-invoicer.svg', 'iam-mails.svg', 'iam-btp.svg', 'iam-ecommerce.svg', 'iam-reminder.svg', 'iam-education.svg', 'iam-cloud.svg', 'iam-sante.svg', 'iam-location.svg', 'iam-traffic.svg', 'iam-media.svg', 'iam-depense.svg', 'iam-sentinel.svg', 'iam-resto.svg', 'iam-replica.svg', 'faso-artisans.png'],
       title: 'IAM Technology — Solutions informatiques, domotique, sécurité et logiciels | Ouagadougou',
-      description: "IAM Technology équipe les entreprises du Burkina Faso : solutions informatiques, domotique, sécurité et surveillance, logiciels de gestion (facturation et comptabilité, restaurant, école, santé, location, BTP, dépenses, boutique en ligne, messagerie, cloud, réseau et sécurité) et FASO ARTISANS. Ouagadougou, depuis 2021.",
+      description: "IAM Technology équipe les entreprises du Burkina Faso : solutions informatiques, domotique, sécurité et surveillance, logiciels de gestion (facturation et comptabilité, restaurant, école, santé, location, BTP, dépenses, boutique en ligne, messagerie, cloud, réseau et sécurité, sauvegarde des serveurs) et FASO ARTISANS. Ouagadougou, depuis 2021.",
       ogTitle: 'IAM Technology — Informatique, sécurité et logiciels à Ouagadougou depuis 2021',
       icon: 'iam-technology-mark.svg'
     }
@@ -198,10 +215,13 @@ if (MEDIA) cpSync('site-media/captures', `${out}/assets/captures`, { recursive: 
 if (DEPENSE) cpSync('site-depense/captures', `${out}/assets/captures`, { recursive: true })
 if (RESTO) cpSync('site-resto/captures', `${out}/assets/captures`, { recursive: true })
 if (SENTINEL) cpSync('site-sentinel/captures', `${out}/assets/captures`, { recursive: true })
+if (REPLICA) cpSync('site-replica/captures', `${out}/assets/captures`, { recursive: true })
 // Animation des marques (page autonome, intégrée au site d'IAM Technology dans un cadre)
-const ENTREPRISE = !MAILS && !BTP && !ECOM && !REMINDER && !EDU && !CLOUD && !SANTE && !LOCATION && !TRAFFIC && !MEDIA && !DEPENSE && !SENTINEL && !RESTO
+const ENTREPRISE = !MAILS && !BTP && !ECOM && !REMINDER && !EDU && !CLOUD && !SANTE && !LOCATION && !TRAFFIC && !MEDIA && !DEPENSE && !SENTINEL && !RESTO && !REPLICA
 // Le site d'IAM Technology est servi tel quel par nginx : sa politique de contenu est dans la page,
-// avec l'empreinte de chaque script intégré (les sites des logiciels la reçoivent de leur serveur)
+// avec l'empreinte de chaque script intégré (les sites des logiciels la reçoivent de leur serveur ;
+// celui d'IAM REPLICA, sans serveur, l'intègre aussi)
+const STATIC = ENTREPRISE || REPLICA
 // Boutique : le catalogue et les photos viennent de la base d'IAM Technology dans IAM INVOICER
 const SHOP = 'https://invoice.iamtechnology.store'
 function withCsp(page) {
@@ -270,7 +290,7 @@ body = body.replace(/<div class="shots">([\s\S]*?)\n\s*<\/div>/, (whole, inner) 
           ${tabs.join('\n          ')}
         </div>
         <div class="vit-window">
-          <div class="vit-bar" aria-hidden="true"><span></span><span></span><span></span><em>${host}/app</em></div>
+          <div class="vit-bar" aria-hidden="true"><span></span><span></span><span></span><em>${V.bar ?? `${host}/app`}</em></div>
           <div class="vit-screens">
             ${shots.join('\n            ')}
           </div>
@@ -515,7 +535,7 @@ writeLegalPages(out, { app: legalApp, host, icon: `/assets/${slug}-favicon.png` 
 if (!ENTREPRISE) cpSync('tools/socle/site/socle-telechargements.js', `${out}/socle-telechargements.js`)
 // Empreinte dans l'adresse des images et des scripts, servis avec un cache d'un an
 html = stampAssets(html, out)
-writeFileSync(`${out}/index.html`, ENTREPRISE ? withCsp(html) : html)
+writeFileSync(`${out}/index.html`, STATIC ? withCsp(html) : html)
 // Vraie page 404, habillée comme le site (même en-tête, pied et gamme) : contenu principal remplacé,
 // non indexée. Servie avec le statut 404 par le serveur (src/server/app.ts).
 {
@@ -529,7 +549,7 @@ writeFileSync(`${out}/index.html`, ENTREPRISE ? withCsp(html) : html)
       .replace(/<title>[^<]*<\/title>/, `<title>Page introuvable — ${legalApp}</title>`)
       .replace(/<meta name="robots"[^>]*>\s*/g, '')
       .replace('</title>', '</title>\n<meta name="robots" content="noindex">')
-    writeFileSync(`${out}/404.html`, ENTREPRISE ? withCsp(page404) : page404)
+    writeFileSync(`${out}/404.html`, STATIC ? withCsp(page404) : page404)
   }
 }
 // Page de la boutique : même en-tête, même pied et mêmes scripts que l'accueil ; seul le contenu change,

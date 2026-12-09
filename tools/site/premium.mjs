@@ -94,7 +94,7 @@ export const pagePrices = (html) => [...html.matchAll(/class="prix-montant">(?:<
 const waIcon = renderToStaticMarkup(createElement(WhatsappLogo, { size: 28, weight: 'fill', 'aria-hidden': true }))
 /** Bouton WhatsApp flottant (premium.js complète le message) ; produit vide : le portail. */
 // coord : le serveur du site sert les coordonnées de vente de la console (/api/socle/vendor) ; ni INVOICER
-// (pas de base commune) ni REMINDER (API réservée aux comptes) ne les servent
+// (pas de base commune), ni REMINDER (API réservée aux comptes), ni REPLICA (site statique) ne les servent
 const waButton = (produit, coord) =>
   `<a class="wa-cta" id="wa-cta" href="${EDITEUR.whatsapp}" target="_blank" rel="noopener" data-wa="" data-produit="${produit}"${coord ? ' data-coord="1"' : ''} aria-label="${produit ? `Commander ${produit} sur WhatsApp` : 'Écrire à IAM Technology sur WhatsApp'}">${waIcon}<span>${produit ? 'Commander' : 'Nous écrire'}</span></a>`
 
@@ -172,7 +172,7 @@ export async function finishSite(html, key) {
   if (end < 0) throw new Error('Pas de </body> dans le site')
   // Nom du logiciel tiré du titre de partage (« IAM BTP — … ») ; le portail n'en a pas
   const produit = key === 'technology' ? '' : (/<meta property="og:title" content="([^"—]+?)\s*—/.exec(html)?.[1] ?? '').trim()
-  html = `${html.slice(0, end)}${waButton(produit, !['technology', 'invoicer', 'reminder'].includes(key))}\n<script>\n${behaviours}</script>\n${beacon}\n${html.slice(end)}`
+  html = `${html.slice(0, end)}${waButton(produit, !['technology', 'invoicer', 'reminder', 'replica'].includes(key))}\n<script>\n${behaviours}</script>\n${beacon}\n${html.slice(end)}`
   html = frenchSpacing(html)
   let out = ''
   let at = 0
