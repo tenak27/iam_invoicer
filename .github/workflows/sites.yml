@@ -1,0 +1,46 @@
+name: Sites (déploiement)
+
+# Construit le site de l'entreprise (iamtechnology.store) et celui d'IAM REPLICA, puis les range dans les branches
+# deploiement-site-entreprise et deploiement-site-replica. Le serveur de production vérifie la première toutes les
+# 5 minutes et met le site en ligne tout seul ; la console IAM Replica embarque la seconde à sa construction.
+on:
+  push:
+    branches: [main]
+    paths: ["site-entreprise/**", "site-replica/**", "tools/site/**", "assets/**", "package-lock.json", ".github/workflows/sites.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sites
+  cancel-in-progress: true
+
+jobs:
+  sites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Construction des deux sites
+        run: node tools/site/build-entreprise.mjs entreprise && node tools/site/build-entreprise.mjs replica
+      - name: Contrôles (fichiers locaux, scripts couverts par la politique de sécurité)
+        run: npx vitest run tests/site-build.test.ts
+      - name: Branches de déploiement
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for s in entreprise replica; do
+            d=$(mktemp -d)
+            cp -R "out/site-$s/." "$d/"
+            printf 'Site %s construit par GitHub Actions depuis main (%s).\nBranche de déploiement : ne pas modifier à la main.\n' "$s" "${GITHUB_SHA::7}" > "$d/LISEZMOI-DEPLOIEMENT.txt"
+            git -C "$d" init -q -b deploiement
+            git -C "$d" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" add -A
+            git -C "$d" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Site $s construit depuis ${GITHUB_SHA::7}"
+            git -C "$d" push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "deploiement:refs/heads/deploiement-site-$s"
+            echo "deploiement-site-$s à jour"
+          done
