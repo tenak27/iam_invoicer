@@ -90,6 +90,11 @@ describe('site d’IAM REPLICA', () => {
     expect(scripts.filter((h) => !csp.includes(h))).toEqual([])
   })
 
+  it('ne promet pas d’essai gratuit : la licence se paie depuis la console', () => {
+    expect(html).not.toMatch(/\bessai/i)
+    expect(html).toContain('payée par carte bancaire')
+  })
+
   it('figure dans la gamme sans lien vers une application hébergée', () => {
     expect(html).toContain('<b>IAM REPLICA</b>')
     expect(html).not.toMatch(/aria-label="Ouvrir l’application IAM REPLICA"/)

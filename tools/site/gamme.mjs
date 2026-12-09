@@ -34,7 +34,7 @@ export const GAMME = [
   { key: 'sentinel', name: 'IAM SENTINEL', url: 'https://sentinel.iamtechnology.store/', say: 'Parc réseau découvert et sécurisé' },
   { key: 'resto', name: 'IAM RESTO', url: 'https://restaurant.iamtechnology.store/', say: 'Commande par QR, caisse et cuisine' },
   // Installé chez le client (NAS, serveur) : pas d'application hébergée à ouvrir. En attendant la mise en ligne
-  // de son site (site-replica), le lien mène au formulaire d'essai de Pilotage.
+  // de son site (site-replica), le lien mène au formulaire de commande de Pilotage.
   { key: 'replica', name: 'IAM REPLICA', url: 'https://pilotage.iamtechnology.store/replica/inscription', say: 'Sauvegarde et surveillance de vos serveurs', app: false },
   { key: 'artisans', name: 'FASO ARTISANS', url: 'https://artisans-bf.com/', say: 'Artisans vérifiés près de chez vous' }
 ]

@@ -50,7 +50,7 @@ const V = REPLICA
       bar: '192.168.1.10:8787',
       assets: ['iam-replica.svg', 'iam-replica-mark.svg'],
       title: 'IAM REPLICA — Sauvegarde, surveillance et reprise de vos serveurs, chez vous | IAM Technology',
-      description: "IAM REPLICA : installé sur votre NAS ou votre serveur avec Docker, il sauvegarde chaque nuit vos serveurs (fichiers, conteneurs, bases PostgreSQL, MySQL, MariaDB, MongoDB), surveille serveurs, sites et disques, analyse leur sécurité, suit les serveurs physiques et Proxmox par un agent, alerte par e-mail, Telegram ou WhatsApp et relance les applications en cas de panne. Licence annuelle en FCFA, essai gratuit de 24 heures.",
+      description: "IAM REPLICA : installé sur votre NAS ou votre serveur avec Docker, il sauvegarde chaque nuit vos serveurs (fichiers, conteneurs, bases PostgreSQL, MySQL, MariaDB, MongoDB), surveille serveurs, sites et disques, analyse leur sécurité, suit les serveurs physiques et Proxmox par un agent, alerte par e-mail, Telegram ou WhatsApp et relance les applications en cas de panne. Licence annuelle en FCFA, payée par carte.",
       ogTitle: 'IAM REPLICA — Vos serveurs, sauvegardés chez vous',
       icon: 'iam-replica-mark.svg'
     }
