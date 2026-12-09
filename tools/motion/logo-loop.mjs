@@ -19,6 +19,7 @@ const PRODUCTS = [
   { key: 'depense', name: 'IAM DÉPENSE', color: '#a21caf' },
   { key: 'sentinel', name: 'IAM SENTINEL', color: '#4f46e5' },
   { key: 'resto', name: 'IAM RESTO', color: '#3b4fa4' },
+  { key: 'replica', name: 'IAM REPLICA', color: '#3c54a5' },
   { key: 'artisans', name: 'FASO ARTISANS', color: '#1f9d55' }
 ]
 
@@ -39,7 +40,7 @@ function logoImage(key) {
   const p = `assets/marques/iam-${key}.svg`
   if (!existsSync(p)) return null
   const svg = readFileSync(p, 'utf8')
-  const vb = svg.match(/viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"/)
+  const vb = svg.match(/viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/) // origine négative : marges autour du dessin
   if (!vb) return null
   const minX = parseFloat(vb[1]), minY = parseFloat(vb[2]), w = parseFloat(vb[3]), h = parseFloat(vb[4])
   const href = svg.match(/href="(data:image\/[^"]+)"/)

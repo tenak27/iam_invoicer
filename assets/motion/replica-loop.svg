@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#eef1f8"/></radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fff" stop-opacity=".55"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="card"><rect width="600" height="600" rx="72"/></clipPath>
+    
+    <style>
+      .float { animation: fl 4.8s ease-in-out infinite; transform-origin: 300px 300px; }
+      @keyframes fl { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-11px) scale(1.03); } }
+      .ring { animation: spin 4.8s linear infinite; transform-origin: 300px 300px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .ring2 { animation: spin2 4.8s linear infinite; transform-origin: 300px 300px; opacity: .5; }
+      @keyframes spin2 { to { transform: rotate(-360deg); } }
+      .shine { animation: sw 4.8s ease-in-out infinite; }
+      @keyframes sw { 0%,8% { transform: translateX(-320px) skewX(-16deg); opacity: 0; } 34% { opacity: .85; } 56%,100% { transform: translateX(760px) skewX(-16deg); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .float,.ring,.ring2,.shine { animation: none; } .shine { opacity: 0; } }
+    </style>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="600" height="600" fill="url(#bg)"/>
+    <circle class="ring" cx="300" cy="300" r="256" fill="none" stroke="#3c54a5" stroke-width="9" stroke-linecap="round" stroke-dasharray="940 670"/>
+    <circle class="ring2" cx="300" cy="300" r="238" fill="none" stroke="#3c54a5" stroke-width="4" stroke-linecap="round" stroke-dasharray="130 1365"/>
+    <g class="float"><g transform="translate(80.0 204.7) scale(0.20064) translate(206.0 150.0)">
+<path d="M142,55 L174,55 L152,340 C147,385 132,405 112,420 L142,330 Z" fill="#8694CA"/>
+<path d="M138,23 L138,330 C130,410 85,440 20,445 L20,135 C20,75 75,40 138,23 Z" fill="#3C54A5"/>
+<circle cx="79" cy="558" r="60" fill="#0A0A0A"/>
+<path d="M406.7 24.6Q472 24.6 505.3 58.2Q538.7 91.8 538.7 162.8V432H486.9L472.7 375.3H470.3Q455.7 397 440.2 411.1Q424.7 425.3 404.4 432.3Q384.2 439.2 355 439.2Q324.1 439.2 299.9 426Q275.7 412.8 261.8 385.8Q247.9 358.8 247.9 317.3Q247.9 255.5 287.5 224.3Q327.1 193.2 407.1 190.1L466.5 187.6V166.6Q466.5 125.1 449.9 107.3Q433.3 89.6 403.4 89.6Q377.5 89.6 353.3 98.3Q329.1 107 306.1 119.5L282.5 59.5Q307.8 44.1 339.9 34.4Q371.9 24.6 406.7 24.6ZM466.2 240.9 422 242.8Q367.2 245 345.3 264.5Q323.3 284 323.3 318Q323.3 347.6 338.5 361.1Q353.7 374.5 378.6 374.5Q416.4 374.5 441.3 349.4Q466.2 324.3 466.2 275.7ZM1029 24.6Q1086.5 24.6 1115.9 59.3Q1145.4 94 1145.4 170.6V432H1072.4V185.8Q1072.4 140 1057.1 117Q1041.9 94 1011 94Q967.5 94 948.5 126.2Q929.4 158.5 929.4 219.9V432H856.4V185.8Q856.4 155.2 849.7 134.8Q843 114.4 829.4 104.2Q815.8 94 794.9 94Q764.8 94 747 109.8Q729.2 125.6 721.5 156.5Q713.7 187.4 713.7 232.2V432H640.6V32H697.6L707.8 85.8H711.8Q722.2 65.1 738 51.5Q753.7 38 773 31.3Q792.2 24.6 813 24.6Q851.5 24.6 877.9 40.2Q904.2 55.9 917.3 88.2H922.9Q939 55.5 967.8 40Q996.6 24.6 1029 24.6Z" fill="#0A0A0A"/>
+<path d="M1694,93 L1732,93 C1740,330 1690,460 1590,482 L1330,445 Z" fill="#8694CA"/>
+<path d="M1395,37 L1690,37 C1702,200 1702,400 1590,445 L1276,445 C1278,250 1300,80 1395,37 Z" fill="#3C54A5"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"><rect x="1346" y="150" width="200" height="60"/><rect x="1346" y="228" width="200" height="60"/><rect x="1346" y="306" width="200" height="60"/></g><g fill="#FFFFFF"><rect x="1368" y="171" width="18" height="18"/><rect x="1368" y="249" width="18" height="18"/><rect x="1368" y="327" width="18" height="18"/><rect x="1404" y="176" width="70" height="8"/><rect x="1404" y="254" width="70" height="8"/><rect x="1404" y="332" width="70" height="8"/><rect x="1576" y="118" width="24" height="24"/><rect x="1612" y="92" width="50" height="50"/><rect x="1580" y="170" width="22" height="22"/><rect x="1626" y="164" width="30" height="30"/><rect x="1582" y="222" width="18" height="18"/><rect x="1618" y="214" width="26" height="26"/><rect x="1586" y="268" width="14" height="14"/></g>
+<path d="M990.4 518.1Q1003 518.1 1011.2 521.2Q1019.5 524.3 1023.5 530.6Q1027.6 536.9 1027.6 546.7Q1027.6 554.3 1024.8 559.6Q1022 564.8 1017.4 568.2Q1012.9 571.5 1007.7 573.4L1035.6 618H1019.6L995.2 577.1H976.8V618H962.8V518.1ZM989.5 529.9H976.8V565.4H990.4Q1002.2 565.4 1007.7 560.8Q1013.2 556.2 1013.2 547.2Q1013.2 537.8 1007.4 533.9Q1001.6 529.9 989.5 529.9ZM1136.9 618H1080.7V518.1H1136.9V530.1H1094.7V559.8H1134.3V571.8H1094.7V605.9H1136.9ZM1216.2 518.1Q1235.6 518.1 1244.5 525.8Q1253.4 533.5 1253.4 547.7Q1253.4 554.2 1251.3 559.9Q1249.3 565.7 1244.7 570.1Q1240.1 574.5 1232.5 577.1Q1225 579.6 1214.1 579.6H1202.7V618H1188.7V518.1ZM1215.1 529.8H1202.7V567.8H1212.6Q1221.2 567.8 1227.1 565.9Q1233 563.9 1236 559.6Q1239 555.3 1239 548.3Q1239 539 1233.2 534.4Q1227.4 529.8 1215.1 529.8ZM1303.8 618V518.1H1317.9V605.8H1361.3V618ZM1408.4 618V518.1H1422.4V618ZM1522 528.7Q1514.3 528.7 1508.2 531.4Q1502.1 534.2 1497.8 539.3Q1493.5 544.4 1491.3 551.7Q1489 559 1489 568Q1489 580.1 1492.6 588.9Q1496.2 597.8 1503.5 602.5Q1510.8 607.3 1521.8 607.3Q1528.3 607.3 1534.3 606.1Q1540.2 604.9 1546.2 603V615.1Q1540.5 617.3 1534.4 618.3Q1528.2 619.4 1520 619.4Q1504.7 619.4 1494.6 613Q1484.4 606.7 1479.4 595.1Q1474.4 583.6 1474.4 568Q1474.4 556.6 1477.6 547.2Q1480.7 537.8 1486.8 530.9Q1492.9 524.1 1501.7 520.4Q1510.6 516.6 1522.1 516.6Q1529.7 516.6 1536.8 518.2Q1544 519.8 1549.9 522.7L1544.8 534.4Q1539.8 532.1 1534.1 530.4Q1528.4 528.7 1522 528.7ZM1660.1 618 1649.1 588.3H1609.9L1599 618H1584.4L1622.6 517.6H1636.9L1674.9 618ZM1645.2 576.1 1634.6 546.6Q1634.2 545.1 1633.2 542.1Q1632.2 539.1 1631.2 535.9Q1630.2 532.7 1629.6 530.6Q1628.9 533.4 1628 536.5Q1627.1 539.6 1626.3 542.3Q1625.4 545 1624.9 546.6L1614.2 576.1Z" fill="#3C54A5"/>
+</g></g>
+    <rect class="shine" x="-160" y="-120" width="150" height="840" fill="url(#shine)"/>
+  </g>
+</svg>

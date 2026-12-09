@@ -1,7 +1,7 @@
 // La gamme d'IAM Technology sur chaque site (appelé par premium.mjs pour INVOICER, IAM Technology et les
 // sites des logiciels) :
 //   - un bouton « Nos logiciels » dans la barre du haut, qui ouvre la liste de tous les logiciels (site et
-//     accès direct à l'application) ;
+//     accès direct à l'application, sauf pour un logiciel sans application hébergée : app: false) ;
 //   - « Télécharger » dans le menu des sections, avec son icône ;
 //   - dans le menu replié (téléphone, tablette) : Télécharger, Se connecter, Version démo en vrais boutons ;
 //   - sur téléphone, un bouton de connexion toujours visible dans la barre du haut ;
@@ -33,6 +33,9 @@ export const GAMME = [
   { key: 'depense', name: 'IAM DÉPENSE', url: 'https://depense.iamtechnology.store/', say: 'Dépenses, budgets et projets' },
   { key: 'sentinel', name: 'IAM SENTINEL', url: 'https://sentinel.iamtechnology.store/', say: 'Parc réseau découvert et sécurisé' },
   { key: 'resto', name: 'IAM RESTO', url: 'https://restaurant.iamtechnology.store/', say: 'Commande par QR, caisse et cuisine' },
+  // Installé chez le client (NAS, serveur) : pas d'application hébergée à ouvrir. En attendant la mise en ligne
+  // de son site (site-replica), le lien mène au formulaire d'essai de Pilotage.
+  { key: 'replica', name: 'IAM REPLICA', url: 'https://pilotage.iamtechnology.store/replica/inscription', say: 'Sauvegarde et surveillance de vos serveurs', app: false },
   { key: 'artisans', name: 'FASO ARTISANS', url: 'https://artisans-bf.com/', say: 'Artisans vérifiés près de chez vous' }
 ]
 const source = (key) => MARQUES + (key === 'artisans' ? 'faso-artisans.png' : `iam-${key}-apple-touch.png`)
@@ -66,7 +69,7 @@ export function injectGamme(html, current) {
   const here = (g) => g.key === current
   const hasDownloads = /<section[^>]*id="telecharger"/.test(html)
   // ── Liste des logiciels (barre du haut) : le site, et l'accès direct à l'application ──
-  const apps = GAMME.map((g) => `<li${here(g) ? ' class="here"' : ''}><a class="gamme-app" href="${here(g) ? '#top' : g.url}"${here(g) ? ' aria-current="page"' : ''}><img src="assets/gamme/${g.key}.png" alt="" width="40" height="40" loading="lazy"><span><b>${g.name}</b><small>${here(g) ? 'Vous êtes ici' : g.say}</small></span></a><a class="gamme-open" href="${g.url}app/" aria-label="Ouvrir l’application ${g.name}" title="Ouvrir l’application">${ICON.open}</a></li>`).join('')
+  const apps = GAMME.map((g) => `<li${here(g) ? ' class="here"' : ''}><a class="gamme-app" href="${here(g) ? '#top' : g.url}"${here(g) ? ' aria-current="page"' : ''}><img src="assets/gamme/${g.key}.png" alt="" width="40" height="40" loading="lazy"><span><b>${g.name}</b><small>${here(g) ? 'Vous êtes ici' : g.say}</small></span></a>${g.app === false ? '' : `<a class="gamme-open" href="${g.url}app/" aria-label="Ouvrir l’application ${g.name}" title="Ouvrir l’application">${ICON.open}</a>`}</li>`).join('')
   const panel = `<div class="gamme-scrim" hidden></div><div class="gamme" id="gamme" role="dialog" aria-label="Les logiciels d’IAM Technology" hidden><p class="gamme-t">Les logiciels d’IAM Technology</p><ul class="gamme-grid">${apps}</ul><a class="gamme-all" href="https://iamtechnology.store/">IAM Technology, l’entreprise ${ICON.arrow}</a></div>`
   // ── Menu des sections : « Télécharger » avec son icône, puis les vrais boutons du menu replié ──
   const act = /<div class="nav-act">([\s\S]*?)<button type="button" class="menu-toggle"/.exec(html)?.[1] ?? ''

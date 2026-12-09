@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -61,5 +62,36 @@ describe('liens de téléchargement d’un site de logiciel', () => {
     const links = [...readFileSync(join(resto, 'index.html'), 'utf8').matchAll(/href="(\/telechargements\/[^"]+)"/g)].map((m) => m[1])
     expect(links.length).toBeGreaterThan(0)
     expect(links.filter((l) => l.includes(version))).toEqual([])
+  })
+})
+
+// IAM REPLICA s'installe chez le client (NAS, serveur) : son site n'a pas de serveur de logiciel derrière lui.
+// C'est une page statique, qui doit porter sa propre politique de contenu (avec l'empreinte de chacun de ses
+// scripts intégrés, sinon le navigateur les bloque) et ne jamais proposer d'« ouvrir l'application » hébergée.
+describe('site d’IAM REPLICA', () => {
+  const replica = join(process.cwd(), 'out', 'site-replica')
+  let html = ''
+  beforeAll(() => {
+    execFileSync(process.execPath, ['tools/site/build-entreprise.mjs', 'replica'], { cwd: process.cwd(), stdio: 'pipe' })
+    html = readFileSync(join(replica, 'index.html'), 'utf8')
+  }, 120_000)
+
+  it('contient chaque fichier local que sa page d’accueil demande', () => {
+    const files = localFiles(html)
+    expect(files.length).toBeGreaterThan(10)
+    expect(files.filter((f) => !existsSync(join(replica, f)))).toEqual([])
+  })
+
+  it('autorise chacun de ses scripts intégrés dans sa politique de contenu', () => {
+    const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? ''
+    expect(csp).toContain("default-src 'self'")
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+    expect(scripts.length).toBeGreaterThan(0)
+    expect(scripts.filter((h) => !csp.includes(h))).toEqual([])
+  })
+
+  it('figure dans la gamme sans lien vers une application hébergée', () => {
+    expect(html).toContain('<b>IAM REPLICA</b>')
+    expect(html).not.toMatch(/aria-label="Ouvrir l’application IAM REPLICA"/)
   })
 })

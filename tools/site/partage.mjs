@@ -20,7 +20,8 @@ const SITES = [
   ['depense', 'iam-depense.svg', 'Gardez la main sur vos dépenses', 'site-depense/captures/tableau-de-bord.jpg', 'depense.iamtechnology.store'],
   ['sentinel', 'iam-sentinel.svg', 'Tout votre parc, sous les yeux', 'site-sentinel/captures/posture-direct.jpg', 'sentinel.iamtechnology.store'],
   ['resto', 'iam-resto.svg', 'Votre restaurant, de la table à la caisse', 'site-resto/captures/tableau-de-bord.jpg', 'restaurant.iamtechnology.store'],
-  ['technology', 'iam-technology.svg', '14 logiciels de gestion, faits à Ouagadougou', 'docs/formation/captures/tableau-de-bord.jpg', 'iamtechnology.store'],
+  ['replica', 'iam-replica.svg', 'Vos serveurs, sauvegardés chez vous', 'site-replica/captures/tableau-de-bord.jpg', 'replica.iamtechnology.store'],
+  ['technology', 'iam-technology.svg', '16 logiciels, faits à Ouagadougou', 'docs/formation/captures/tableau-de-bord.jpg', 'iamtechnology.store'],
 ]
 
 const data = (file, type) => `data:${type};base64,${readFileSync(file).toString('base64')}`
