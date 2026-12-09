@@ -91,8 +91,10 @@ describe('site d’IAM REPLICA', () => {
   })
 
   it('ne promet pas d’essai gratuit : la licence se paie depuis la console', () => {
-    expect(html).not.toMatch(/\bessai/i)
-    expect(html).toContain('payée par carte bancaire')
+    // texte lu par le visiteur : sans les styles et les scripts communs (leurs commentaires ne s'affichent pas)
+    const text = html.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, '')
+    expect(text).not.toMatch(/\bessai/i)
+    expect(text).toContain('payée par carte bancaire')
   })
 
   it('figure dans la gamme sans lien vers une application hébergée', () => {
