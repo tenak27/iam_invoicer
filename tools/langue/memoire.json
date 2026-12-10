@@ -1,0 +1,4254 @@
+{
+ ", 120 appels par minute au plus. Une clé en lecture seule ne fait que consulter. Aucune clé ne gère les comptes, la sécurité, les réglages ni les intégrations ; elle agit au nom de l’administrateur qui l’a créée et cesse de fonctionner si ce compte est désactivé.": [
+  ", 120 calls per minute at most. A read-only key can only view. No key manages accounts, security, settings or integrations; it acts on behalf of the administrator who created it and stops working if that account is disabled.",
+  ", 120 llamadas por minuto como máximo. Una clave de solo lectura solo consulta. Ninguna clave gestiona las cuentas, la seguridad, los ajustes ni las integraciones; actúa en nombre del administrador que la creó y deja de funcionar si esa cuenta se desactiva."
+ ],
+ ", et refusez l’envoi si elle diffère ou si": [
+  ", and reject the delivery if it differs or if",
+  ", y rechace el envío si difiere o si"
+ ],
+ ", l’e-mail de votre compte.": [
+  ", your account email.",
+  ", el correo electrónico de su cuenta."
+ ],
+ ", le téléphone de votre compte.": [
+  ", your account phone number.",
+  ", el teléfono de su cuenta."
+ ],
+ ", ou demandez à l’administrateur de votre espace de réinitialiser votre mot de passe.": [
+  ", or ask your workspace administrator to reset your password.",
+  ", o pida al administrador de su espacio que restablezca su contraseña."
+ ],
+ ", signé avec le secret du webhook. Vérifiez-le à la réception : recalculez la signature sur le corps reçu tel quel, comparez-la en temps constant à l’en-tête": [
+  ", signed with the webhook secret. Verify it on receipt: recompute the signature over the body exactly as received and compare it in constant time with the header",
+  ", firmado con el secreto del webhook. Verifíquelo al recibirlo: vuelva a calcular la firma sobre el cuerpo recibido tal cual y compárela en tiempo constante con el encabezado"
+ ],
+ "; le verrou se remet ensuite de lui-même.": [
+  "; the lock then resets itself.",
+  "; el bloqueo se restablece solo después."
+ ],
+ ": la modification reste possible 15 minutes et les autres administrateurs sont prévenus.": [
+  ": changes remain possible for 15 minutes and the other administrators are notified.",
+  ": los cambios siguen siendo posibles durante 15 minutos y se avisa a los demás administradores."
+ ],
+ ": votre licence est activée dès réception.": [
+  ": your licence is activated as soon as it is received.",
+  ": su licencia se activa en cuanto se recibe."
+ ],
+ ". Demandez à l’administrateur de votre espace de vous attribuer un nouveau mot de passe.": [
+  ". Ask your workspace administrator to assign you a new password.",
+  ". Pida al administrador de su espacio que le asigne una nueva contraseña."
+ ],
+ ". Donnez-lui cette adresse et une clé d’API dans l’en-tête": [
+  ". Give it this address and an API key in the header",
+  ". Indíquele esta dirección y una clave de API en el encabezado"
+ ],
+ ". Pour modifier une clé ou un webhook, confirmez votre mot de passe": [
+  ". To change a key or a webhook, confirm your password",
+  ". Para modificar una clave o un webhook, confirme su contraseña"
+ ],
+ ". Pour travailler avec vos vraies données, créez votre compte.": [
+  ". To work with your real data, create your account.",
+  ". Para trabajar con sus datos reales, cree su cuenta."
+ ],
+ "· avec conducteur": [
+  "· with driver",
+  "· con conductor"
+ ],
+ "· cet appareil": [
+  "· this device",
+  "· este dispositivo"
+ ],
+ "· en retard de {0} j": [
+  "· {0} d overdue",
+  "· {0} d de retraso"
+ ],
+ "· IAM Technology, Ouagadougou · +226 05 14 23 23": [
+  "· IAM Technology, Ouagadougou · +226 05 14 23 23",
+  "· IAM Technology, Ouagadougou · +226 05 14 23 23"
+ ],
+ "· illimité": [
+  "· unlimited",
+  "· ilimitado"
+ ],
+ "· modifier": [
+  "· edit",
+  "· modificar"
+ ],
+ "· payé": [
+  "· paid",
+  "· pagado"
+ ],
+ "· reste dû {0} FCFA": [
+  "· {0} FCFA outstanding",
+  "· saldo pendiente {0} FCFA"
+ ],
+ "· serveur": [
+  "· server",
+  "· servidor"
+ ],
+ "« Sur l’écran d’accueil »": [
+  "“Add to Home Screen”",
+  "«Añadir a pantalla de inicio»"
+ ],
+ "», un code à 6 chiffres vient d’être envoyé": [
+  "”, a 6-digit code has just been sent",
+  "», se acaba de enviar un código de 6 dígitos"
+ ],
+ "(en pause)": [
+  "(paused)",
+  "(en pausa)"
+ ],
+ "(HMAC-SHA256 du corps seul) reste envoyé pour les intégrations existantes ; il ne protège pas du rejeu.": [
+  "(HMAC-SHA256 of the body only) is still sent for existing integrations; it does not protect against replay.",
+  "(HMAC-SHA256 solo del cuerpo) se sigue enviando para las integraciones existentes; no protege contra la reproducción."
+ ],
+ "(le carré avec une flèche), puis": [
+  "(the square with an arrow), then",
+  "(el cuadrado con una flecha) y luego"
+ ],
+ "(ou": [
+  "(or",
+  "(o"
+ ],
+ "(secondes Unix) s’écarte de plus de 300 secondes de votre horloge : un envoi intercepté ne peut pas être rejoué.": [
+  "(Unix seconds) differs from your clock by more than 300 seconds: an intercepted delivery cannot be replayed.",
+  "(segundos Unix) difiere más de 300 segundos de su reloj: un envío interceptado no puede reproducirse."
+ ],
+ "(vous)": [
+  "(you)",
+  "(usted)"
+ ],
+ "), même quand l’application est fermée.": [
+  "), even when the app is closed.",
+  "), incluso cuando la aplicación está cerrada."
+ ],
+ "{0} — non inclus dans votre licence": [
+  "{0} — not included in your licence",
+  "{0} — no incluido en su licencia"
+ ],
+ "{0} : {1}": [
+  "{0}: {1}",
+  "{0}: {1}"
+ ],
+ "{0} : {1} {2}": [
+  "{0}: {1} {2}",
+  "{0}: {1} {2}"
+ ],
+ "{0} : {1} {2} ({3} %)": [
+  "{0}: {1} {2} ({3}%)",
+  "{0}: {1} {2} ({3} %)"
+ ],
+ "{0} : {1} % du budget consommé": [
+  "{0}: {1}% of budget used",
+  "{0}: {1} % del presupuesto consumido"
+ ],
+ "{0} : {1} % réalisé": [
+  "{0}: {1}% complete",
+  "{0}: {1} % realizado"
+ ],
+ "{0} : aucun rapport depuis {1}": [
+  "{0}: no report since {1}",
+  "{0}: ningún informe desde {1}"
+ ],
+ "{0} : budget dépassé ({1} %)": [
+  "{0}: over budget ({1}%)",
+  "{0}: presupuesto superado ({1} %)"
+ ],
+ "{0} : date de fin dépassée ({1} % réalisé)": [
+  "{0}: past end date ({1}% complete)",
+  "{0}: fecha de fin superada ({1} % realizado)"
+ ],
+ "{0} : du {1} au {2} · {3} %": [
+  "{0}: from {1} to {2} · {3}%",
+  "{0}: del {1} al {2} · {3} %"
+ ],
+ "{0} : du {1} au {2} · {3} %{4}": [
+  "{0}: from {1} to {2} · {3}%{4}",
+  "{0}: del {1} al {2} · {3} %{4}"
+ ],
+ "{0} : tableau": [
+  "{0}: table",
+  "{0}: tabla"
+ ],
+ "{0} · le point sur vos chantiers et vos machines.": [
+  "{0} · an overview of your sites and machines.",
+  "{0} · resumen de sus obras y máquinas."
+ ],
+ "{0} {1} %": [
+  "{0} {1}%",
+  "{0} {1} %"
+ ],
+ "{0} %": [
+  "{0}%",
+  "{0} %"
+ ],
+ "{0} % du budget dépensé": [
+  "{0}% of budget spent",
+  "{0} % del presupuesto gastado"
+ ],
+ "{0} est limitée à {1} {2} ({3} déjà). Choisissez une formule dans Paramètres → Licence pour continuer.": [
+  "{0} is limited to {1} {2} ({3} already). Choose a plan in Settings → Licence to continue.",
+  "{0} está limitada a {1} {2} ({3} ya). Elija un plan en Ajustes → Licencia para continuar."
+ ],
+ "{0} expire le {1}": [
+  "{0} expires on {1}",
+  "{0} vence el {1}"
+ ],
+ "{0} expirée": [
+  "{0} expired",
+  "{0}: vencimiento superado"
+ ],
+ "{0} jour(s) · {1} FCFA{2}": [
+  "{0} day(s) · {1} FCFA{2}",
+  "{0} día(s) · {1} FCFA{2}"
+ ],
+ "{0} peut modifier les clés d’API et les webhooks pendant {1} minutes.": [
+  "{0} can change API keys and webhooks for {1} minutes.",
+  "{0} puede modificar las claves de API y los webhooks durante {1} minutos."
+ ],
+ "{0}. {1} : {2}. {3} : {4}.": [
+  "{0}. {1}: {2}. {3}: {4}.",
+  "{0}. {1}: {2}. {3}: {4}."
+ ],
+ "{0}. {1} : {2}. {3} au même moment : {4}.": [
+  "{0}. {1}: {2}. {3} at the same time: {4}.",
+  "{0}. {1}: {2}. {3} al mismo tiempo: {4}."
+ ],
+ "/ jour": [
+  "/ day",
+  "/ día"
+ ],
+ "% du budget": [
+  "% of budget",
+  "% del presupuesto"
+ ],
+ "+ main-d'œuvre pointée": [
+  "+ recorded labour",
+  "+ mano de obra registrada"
+ ],
+ "10 caractères au moins.": [
+  "At least 10 characters.",
+  "Al menos 10 caracteres."
+ ],
+ "30 j :": [
+  "30 d:",
+  "30 d:"
+ ],
+ "50 sacs de ciment CPA 45": [
+  "50 bags of CPA 45 cement",
+  "50 sacos de cemento CPA 45"
+ ],
+ "8 caractères au moins.": [
+  "At least 8 characters.",
+  "Al menos 8 caracteres."
+ ],
+ "à": [
+  "at",
+  "a las"
+ ],
+ "À {0} h": [
+  "At {0}:00",
+  "A las {0} h"
+ ],
+ "À payer": [
+  "To pay",
+  "A pagar"
+ ],
+ "À payer (FCFA)": [
+  "To pay (FCFA)",
+  "A pagar (FCFA)"
+ ],
+ "À propos": [
+  "About",
+  "Acerca de"
+ ],
+ "à ses coordonnées de récupération. Il est valable 15 minutes.": [
+  "to their recovery contact details. It is valid for 15 minutes.",
+  "a sus datos de recuperación. Es válido durante 15 minutos."
+ ],
+ "à un autre logiciel (comptabilité, site internet, paiement en ligne) : une": [
+  "to other software (accounting, website, online payment): an",
+  "a otro software (contabilidad, sitio web, pago en línea): una"
+ ],
+ "à venir": [
+  "upcoming",
+  "próximamente"
+ ],
+ "Abandonner": [
+  "Discard",
+  "Descartar"
+ ],
+ "Abandonner ce rapport ?": [
+  "Discard this report?",
+  "¿Descartar este informe?"
+ ],
+ "Abonnement invalide.": [
+  "Invalid subscription.",
+  "Suscripción no válida."
+ ],
+ "Absent": [
+  "Absent",
+  "Ausente"
+ ],
+ "Accès": [
+  "Access",
+  "Acceso"
+ ],
+ "Accès créé : {0} ({1})": [
+  "Access created: {0} ({1})",
+  "Acceso creado: {0} ({1})"
+ ],
+ "Accès créé : communiquez l’identifiant et le mot de passe à la personne.": [
+  "Access created: give the username and password to the person.",
+  "Acceso creado: comunique el usuario y la contraseña a la persona."
+ ],
+ "Accès modifié.": [
+  "Access updated.",
+  "Acceso modificado."
+ ],
+ "Accès refusé.": [
+  "Access denied.",
+  "Acceso denegado."
+ ],
+ "Accueil": [
+  "Home",
+  "Inicio"
+ ],
+ "Actif": [
+  "Active",
+  "Activo"
+ ],
+ "active votre licence au": [
+  "activates your licence at",
+  "activa su licencia en el"
+ ],
+ "active votre licence dès réception du paiement.": [
+  "activates your licence as soon as payment is received.",
+  "activa su licencia en cuanto se recibe el pago."
+ ],
+ "Activer": [
+  "Activate",
+  "Activar"
+ ],
+ "Administrateur": [
+  "Administrator",
+  "Administrador"
+ ],
+ "Adresse": [
+  "Address",
+  "Dirección"
+ ],
+ "Adresse de réception (https://…)": [
+  "Receiving URL (https://…)",
+  "Dirección de recepción (https://…)"
+ ],
+ "Adresse du serveur IAM BTP": [
+  "IAM BTP server address",
+  "Dirección del servidor IAM BTP"
+ ],
+ "Adresse e-mail invalide.": [
+  "Invalid email address.",
+  "Dirección de correo no válida."
+ ],
+ "Adresse e-mail ou numéro de téléphone, par exemple.": [
+  "Email address or phone number, for example.",
+  "Correo electrónico o número de teléfono, por ejemplo."
+ ],
+ "adresse interne refusée": [
+  "internal address refused",
+  "dirección interna rechazada"
+ ],
+ "adresse introuvable": [
+  "address not found",
+  "dirección no encontrada"
+ ],
+ "Adresse invalide (https://…).": [
+  "Invalid address (https://…).",
+  "Dirección no válida (https://…)."
+ ],
+ "Adresse invalide.": [
+  "Invalid address.",
+  "Dirección no válida."
+ ],
+ "Adresse ou lieu": [
+  "Address or location",
+  "Dirección o lugar"
+ ],
+ "affectée au chantier n° {0}": [
+  "assigned to site no. {0}",
+  "asignada a la obra n.º {0}"
+ ],
+ "Affecter": [
+  "Assign",
+  "Asignar"
+ ],
+ "Affecter : {0}": [
+  "Assign: {0}",
+  "Asignar: {0}"
+ ],
+ "Affichage": [
+  "Display",
+  "Visualización"
+ ],
+ "Afficher aussi les anciens ouvriers": [
+  "Also show former workers",
+  "Mostrar también los antiguos obreros"
+ ],
+ "Afficher la section « {0} »": [
+  "Show the “{0}” section",
+  "Mostrar la sección «{0}»"
+ ],
+ "Agrandir": [
+  "Expand",
+  "Ampliar"
+ ],
+ "Ajouté aux dépenses du chantier.": [
+  "Added to the site's expenses.",
+  "Añadido a los gastos de la obra."
+ ],
+ "Ajouter un matériau au catalogue": [
+  "Add a material to the catalogue",
+  "Añadir un material al catálogo"
+ ],
+ "Ajoutez les grandes étapes pour suivre l’avancement.": [
+  "Add the main stages to track progress.",
+  "Añada las etapas principales para seguir el avance."
+ ],
+ "Ajoutez vos engins : pelles, camions, bétonnières, groupes électrogènes…": [
+  "Add your equipment: excavators, trucks, concrete mixers, generators…",
+  "Añada su maquinaria: excavadoras, camiones, hormigoneras, grupos electrógenos…"
+ ],
+ "Ajoutez vos ouvriers": [
+  "Add your workers",
+  "Añada sus obreros"
+ ],
+ "Ajoutez vos ouvriers avec leur tarif journalier : le pointage se fait ensuite dans chaque chantier.": [
+  "Add your workers with their daily rate: attendance is then recorded on each site.",
+  "Añada sus obreros con su tarifa diaria: la asistencia se registra luego en cada obra."
+ ],
+ "Alertes": [
+  "Alerts",
+  "Alertas"
+ ],
+ "Améthyste": [
+  "Amethyst",
+  "Amatista"
+ ],
+ "Android": [
+  "Android",
+  "Android"
+ ],
+ "Année": [
+  "Year",
+  "Año"
+ ],
+ "Année :": [
+  "Year:",
+  "Año:"
+ ],
+ "Annuler": [
+  "Cancel",
+  "Cancelar"
+ ],
+ "Aperçu": [
+  "Preview",
+  "Vista previa"
+ ],
+ "API et webhooks": [
+  "API and webhooks",
+  "API y webhooks"
+ ],
+ "Appareil": [
+  "Device",
+  "Dispositivo"
+ ],
+ "Appareils connectés": [
+  "Connected devices",
+  "Dispositivos conectados"
+ ],
+ "Apparence": [
+  "Appearance",
+  "Apariencia"
+ ],
+ "Apparence : thème et mode d'affichage": [
+  "Appearance: theme and display mode",
+  "Apariencia: tema y modo de visualización"
+ ],
+ "Appel inconnu : {0}": [
+  "Unknown call: {0}",
+  "Llamada desconocida: {0}"
+ ],
+ "Appel inconnu.": [
+  "Unknown call.",
+  "Llamada desconocida."
+ ],
+ "Après paiement, envoyez-nous la référence de la transaction": [
+  "After payment, send us the transaction reference",
+  "Tras el pago, envíenos la referencia de la transacción"
+ ],
+ "Assurance": [
+  "Insurance",
+  "Seguro"
+ ],
+ "Assurance :": [
+  "Insurance:",
+  "Seguro:"
+ ],
+ "Assurance valable jusqu'au": [
+  "Insurance valid until",
+  "Seguro válido hasta el"
+ ],
+ "Au début du mois": [
+  "At the start of the month",
+  "A principios de mes"
+ ],
+ "Au travail, je m’occupe du reste.": [
+  "Get to work, I'll take care of the rest.",
+  "A trabajar, yo me encargo del resto."
+ ],
+ "Aucun (au dépôt)": [
+  "None (at the depot)",
+  "Ninguna (en el depósito)"
+ ],
+ "Aucun chantier dans cette liste.": [
+  "No sites in this list.",
+  "Ninguna obra en esta lista."
+ ],
+ "Aucun chantier daté dans cette liste. Indiquez les dates de début et de fin d’un chantier (ou de ses étapes) pour le voir sur le planning.": [
+  "No dated sites in this list. Enter a site's start and end dates (or its stages') to see it on the schedule.",
+  "Ninguna obra con fechas en esta lista. Indique las fechas de inicio y fin de una obra (o de sus etapas) para verla en la planificación."
+ ],
+ "Aucun chantier en cours.": [
+  "No sites in progress.",
+  "Ninguna obra en curso."
+ ],
+ "Aucun chantier ne correspond.": [
+  "No matching sites.",
+  "Ninguna obra coincide."
+ ],
+ "Aucun chantier ne vous est encore ouvert. Demandez l'accès à votre entreprise.": [
+  "No site has been opened to you yet. Ask your company for access.",
+  "Todavía no tiene acceso a ninguna obra. Solicite acceso a su empresa."
+ ],
+ "Aucun espace client pour ce compte.": [
+  "No client space for this account.",
+  "Ningún espacio de cliente para esta cuenta."
+ ],
+ "Aucun matériau suivi sur ce chantier. Enregistrez une livraison (ciment, fer, sable, gravier, agglos…).": [
+  "No materials tracked on this site. Record a delivery (cement, rebar, sand, gravel, blocks…).",
+  "Ningún material registrado en esta obra. Registre una entrega (cemento, hierro, arena, grava, bloques…)."
+ ],
+ "Aucun ouvrier enregistré : l’administrateur les ajoute avec leur tarif, puis le pointage se fait ici.": [
+  "No workers registered: the administrator adds them with their rate, then attendance is recorded here.",
+  "Ningún obrero registrado: el administrador los añade con su tarifa y luego la asistencia se registra aquí."
+ ],
+ "Aucun ouvrier enregistré.": [
+  "No workers registered.",
+  "Ningún obrero registrado."
+ ],
+ "Aucun paiement enregistré.": [
+  "No payments recorded.",
+  "Ningún pago registrado."
+ ],
+ "Aucun rapport pour le moment.": [
+  "No reports yet.",
+  "Ningún informe por ahora."
+ ],
+ "Aucun relevé. Chaque jour, notez les heures (ou le compteur) et le carburant.": [
+  "No readings. Each day, note the hours (or the meter) and the fuel.",
+  "Ninguna lectura. Cada día, anote las horas (o el horómetro) y el combustible."
+ ],
+ "Aucun webhook.": [
+  "No webhooks.",
+  "Ningún webhook."
+ ],
+ "Aucune activité aujourd’hui ni hier.": [
+  "No activity today or yesterday.",
+  "Ninguna actividad hoy ni ayer."
+ ],
+ "Aucune activité ce mois-ci ni le mois dernier.": [
+  "No activity this month or last month.",
+  "Ninguna actividad este mes ni el mes pasado."
+ ],
+ "Aucune clé d’API.": [
+  "No API keys.",
+  "Ninguna clave de API."
+ ],
+ "Aucune dépense ce mois-ci ni le mois dernier.": [
+  "No expenses this month or last month.",
+  "Ningún gasto este mes ni el mes pasado."
+ ],
+ "Aucune dépense ce mois-ci.": [
+  "No expenses this month.",
+  "Ningún gasto este mes."
+ ],
+ "Aucune dépense de cette nature.": [
+  "No expenses of this type.",
+  "Ningún gasto de este tipo."
+ ],
+ "Aucune dépense enregistrée.": [
+  "No expenses recorded.",
+  "Ningún gasto registrado."
+ ],
+ "Aucune dépense. Notez chaque achat pour suivre le budget du chantier.": [
+  "No expenses. Record each purchase to track the site budget.",
+  "Ningún gasto. Anote cada compra para seguir el presupuesto de la obra."
+ ],
+ "Aucune étape.": [
+  "No stages.",
+  "Ninguna etapa."
+ ],
+ "Aucune formule n’est en vente pour le moment.": [
+  "No plans are on sale at the moment.",
+  "Ningún plan está a la venta por ahora."
+ ],
+ "Aucune intervention enregistrée.": [
+  "No maintenance recorded.",
+  "Ninguna intervención registrada."
+ ],
+ "Aucune location. Louez vos machines disponibles quand elles ne servent pas sur vos chantiers.": [
+  "No rentals. Rent out your available machines when they are not in use on your sites.",
+  "Ningún alquiler. Alquile sus máquinas disponibles cuando no se usen en sus obras."
+ ],
+ "Aucune machine dans cette liste.": [
+  "No machines in this list.",
+  "Ninguna máquina en esta lista."
+ ],
+ "Aucune machine disponible en ce moment.": [
+  "No machines available right now.",
+  "Ninguna máquina disponible en este momento."
+ ],
+ "Aucune paie en attente : toutes les journées pointées sont payées.": [
+  "No pay pending: all recorded days are paid.",
+  "Ningún pago pendiente: todas las jornadas registradas están pagadas."
+ ],
+ "Aucune photo. Les photos des rapports de chantier apparaissent ici.": [
+  "No photos. Photos from site reports appear here.",
+  "Ninguna foto. Las fotos de los informes de obra aparecen aquí."
+ ],
+ "Aujourd’hui": [
+  "Today",
+  "Hoy"
+ ],
+ "aussi pointé sur": [
+  "also recorded on",
+  "también registrado en"
+ ],
+ "Authorization: Bearer <clé>": [
+  "Authorization: Bearer <key>",
+  "Authorization: Bearer <clave>"
+ ],
+ "Auto": [
+  "Auto",
+  "Automático"
+ ],
+ "Autre": [
+  "Other",
+  "Otro"
+ ],
+ "Avance reçue (FCFA)": [
+  "Advance received (FCFA)",
+  "Anticipo recibido (FCFA)"
+ ],
+ "Avancement": [
+  "Progress",
+  "Avance"
+ ],
+ "Avancement : {0}": [
+  "Progress: {0}",
+  "Avance: {0}"
+ ],
+ "Avancement (%)": [
+  "Progress (%)",
+  "Avance (%)"
+ ],
+ "Avancement d’une étape": [
+  "Stage progress",
+  "Avance de una etapa"
+ ],
+ "Avancement des chantiers": [
+  "Site progress",
+  "Avance de las obras"
+ ],
+ "Avancement, dépenses et rapports de chaque chantier.": [
+  "Progress, expenses and reports for each site.",
+  "Avance, gastos e informes de cada obra."
+ ],
+ "Avec conducteur": [
+  "With driver",
+  "Con conductor"
+ ],
+ "Avec une clé en lecture seule, l’assistant ne fait que consulter : commencez par là. Une clé en lecture et écriture lui permet d’enregistrer et de supprimer, au nom de l’administrateur qui l’a créée ; révoquez la clé pour couper l’accès.": [
+  "With a read-only key, the assistant can only view: start there. A read and write key lets it record and delete on behalf of the administrator who created it; revoke the key to cut off access.",
+  "Con una clave de solo lectura, el asistente solo consulta: empiece por ahí. Una clave de lectura y escritura le permite registrar y eliminar en nombre del administrador que la creó; revoque la clave para cortar el acceso."
+ ],
+ "Bâtiment": [
+  "Building",
+  "Edificación"
+ ],
+ "Bétonnière": [
+  "Concrete mixer",
+  "Hormigonera"
+ ],
+ "Bien démarrer avec": [
+  "Getting started with",
+  "Primeros pasos con"
+ ],
+ "Bienvenue dans IAM BTP": [
+  "Welcome to IAM BTP",
+  "Bienvenido a IAM BTP"
+ ],
+ "Bleu lumineux, menu clair": [
+  "Bright blue, light menu",
+  "Azul luminoso, menú claro"
+ ],
+ "Bon après-midi": [
+  "Good afternoon",
+  "Buenas tardes"
+ ],
+ "Bonjour": [
+  "Good morning",
+  "Buenos días"
+ ],
+ "Bonjour, je viens d'envoyer la demande n° {0} ({1}, {2}, {3} mois{4}). Référence du paiement :": [
+  "Hello, I have just sent request no. {0} ({1}, {2}, {3} month(s){4}). Payment reference:",
+  "Hola, acabo de enviar la solicitud n.º {0} ({1}, {2}, {3} mes(es){4}). Referencia del pago:"
+ ],
+ "Bonsoir": [
+  "Good evening",
+  "Buenas noches"
+ ],
+ "Budget": [
+  "Budget",
+  "Presupuesto"
+ ],
+ "Budget (FCFA)": [
+  "Budget (FCFA)",
+  "Presupuesto (FCFA)"
+ ],
+ "Budget consommé": [
+  "Budget used",
+  "Presupuesto consumido"
+ ],
+ "Budget consommé (%)": [
+  "Budget used (%)",
+  "Presupuesto consumido (%)"
+ ],
+ "Budget de l'étape (FCFA)": [
+  "Stage budget (FCFA)",
+  "Presupuesto de la etapa (FCFA)"
+ ],
+ "Budget des chantiers en cours": [
+  "Budget of sites in progress",
+  "Presupuesto de las obras en curso"
+ ],
+ "Budget prévu": [
+  "Planned budget",
+  "Presupuesto previsto"
+ ],
+ "Budget prévu (FCFA)": [
+  "Planned budget (FCFA)",
+  "Presupuesto previsto (FCFA)"
+ ],
+ "Budgets, dépenses et étapes se suivent ici.": [
+  "Budgets, expenses and stages are tracked here.",
+  "Presupuestos, gastos y etapas se siguen aquí."
+ ],
+ "Bulldozer": [
+  "Bulldozer",
+  "Buldócer"
+ ],
+ "Burkina Faso": [
+  "Burkina Faso",
+  "Burkina Faso"
+ ],
+ "C’est parti": [
+  "Let's go",
+  "¡Vamos!"
+ ],
+ "Camion": [
+  "Truck",
+  "Camión"
+ ],
+ "Camion benne": [
+  "Dump truck",
+  "Camión volquete"
+ ],
+ "caractères au moins.": [
+  "characters minimum.",
+  "caracteres como mínimo."
+ ],
+ "Carburant": [
+  "Fuel",
+  "Combustible"
+ ],
+ "Carburant (litres)": [
+  "Fuel (litres)",
+  "Combustible (litros)"
+ ],
+ "Carburant {0} L": [
+  "Fuel {0} L",
+  "Combustible {0} L"
+ ],
+ "Carreleur": [
+  "Tiler",
+  "Alicatador"
+ ],
+ "Cartes": [
+  "Cards",
+  "Tarjetas"
+ ],
+ "Caution (FCFA)": [
+  "Deposit (FCFA)",
+  "Fianza (FCFA)"
+ ],
+ "Ce compte est désactivé.": [
+  "This account is disabled.",
+  "Esta cuenta está desactivada."
+ ],
+ "Ce fichier n’est plus disponible : relancez l’export depuis l’application.": [
+  "This file is no longer available: run the export again from the app.",
+  "Este archivo ya no está disponible: vuelva a lanzar la exportación desde la aplicación."
+ ],
+ "Ce mois-ci": [
+  "This month",
+  "Este mes"
+ ],
+ "Ce mot de passe est trop courant : choisissez-en un autre.": [
+  "This password is too common: choose another one.",
+  "Esta contraseña es demasiado común: elija otra."
+ ],
+ "Ce que le client paie : sert au suivi des encaissements.": [
+  "What the client pays: used to track receipts.",
+  "Lo que paga el cliente: sirve para seguir los cobros."
+ ],
+ "Cet appel n’est pas ouvert aux clés d’API (comptes, sécurité, réglages).": [
+  "This call is not available to API keys (accounts, security, settings).",
+  "Esta llamada no está abierta a las claves de API (cuentas, seguridad, ajustes)."
+ ],
+ "Cet identifiant est déjà pris : choisissez-en un autre.": [
+  "This username is already taken: choose another one.",
+  "Este usuario ya está en uso: elija otro."
+ ],
+ "Cette location a des paiements encaissés : seul l’administrateur peut la supprimer.": [
+  "This rental has payments received: only the administrator can delete it.",
+  "Este alquiler tiene pagos cobrados: solo el administrador puede eliminarlo."
+ ],
+ "Cette location est déjà clôturée.": [
+  "This rental is already closed.",
+  "Este alquiler ya está cerrado."
+ ],
+ "Cette machine est louée : enregistrez d'abord son retour dans Locations.": [
+  "This machine is rented out: first record its return in Rentals.",
+  "Esta máquina está alquilada: registre primero su devolución en Alquileres."
+ ],
+ "Cette machine n'est pas disponible (affectée, louée ou en panne).": [
+  "This machine is not available (assigned, rented out or broken down).",
+  "Esta máquina no está disponible (asignada, alquilada o averiada)."
+ ],
+ "Changer le mot de passe": [
+  "Change password",
+  "Cambiar la contraseña"
+ ],
+ "chantier": [
+  "site",
+  "obra"
+ ],
+ "Chantier": [
+  "Site",
+  "Obra"
+ ],
+ "Chantier :": [
+  "Site:",
+  "Obra:"
+ ],
+ "Chantier créé": [
+  "Site created",
+  "Obra creada"
+ ],
+ "Chantier créé : {0}": [
+  "Site created: {0}",
+  "Obra creada: {0}"
+ ],
+ "Chantier créé.": [
+  "Site created.",
+  "Obra creada."
+ ],
+ "Chantier enregistré.": [
+  "Site saved.",
+  "Obra guardada."
+ ],
+ "Chantier introuvable.": [
+  "Site not found.",
+  "Obra no encontrada."
+ ],
+ "Chantier supprimé (n° {0})": [
+  "Site deleted (no. {0})",
+  "Obra eliminada (n.º {0})"
+ ],
+ "Chantiers": [
+  "Sites",
+  "Obras"
+ ],
+ "Chantiers → Nouveau : client, budget et dates ; les étapes de construction se créent toutes seules.": [
+  "Sites → New: client, budget and dates; the construction stages are created automatically.",
+  "Obras → Nueva: cliente, presupuesto y fechas; las etapas de construcción se crean solas."
+ ],
+ "chantiers en cours": [
+  "sites in progress",
+  "obras en curso"
+ ],
+ "Chantiers en cours": [
+  "Sites in progress",
+  "Obras en curso"
+ ],
+ "Chantiers et parc de machines": [
+  "Sites and machine fleet",
+  "Obras y parque de máquinas"
+ ],
+ "Chantiers visibles par ce client": [
+  "Sites visible to this client",
+  "Obras visibles para este cliente"
+ ],
+ "Chaque envoi porte les en-têtes X-IAM-Timestamp et X-IAM-Signature-V2 : sha256=HMAC-SHA256(secret, horodatage + \".\" + corps). Vérifiez-les avant de faire confiance au message (voir « Comment utiliser l’API »).": [
+  "Each delivery carries the X-IAM-Timestamp and X-IAM-Signature-V2 headers: sha256=HMAC-SHA256(secret, timestamp + \".\" + body). Check them before trusting the message (see “How to use the API”).",
+  "Cada envío lleva los encabezados X-IAM-Timestamp y X-IAM-Signature-V2: sha256=HMAC-SHA256(secreto, marca de tiempo + \".\" + cuerpo). Verifíquelos antes de confiar en el mensaje (vea «Cómo usar la API»)."
+ ],
+ "Chaque fonction de": [
+  "Each feature of",
+  "Cada función de"
+ ],
+ "Chaque jour, notez ce qui a été fait et ajoutez quelques photos.": [
+  "Each day, note what was done and add a few photos.",
+  "Cada día, anote lo que se hizo y añada algunas fotos."
+ ],
+ "Chargement de l’application": [
+  "Loading the app",
+  "Cargando la aplicación"
+ ],
+ "Chargement du jour…": [
+  "Loading the day…",
+  "Cargando el día…"
+ ],
+ "Chargement…": [
+  "Loading…",
+  "Cargando…"
+ ],
+ "Chargeuse": [
+  "Loader",
+  "Cargadora"
+ ],
+ "Chef de chantier": [
+  "Site manager",
+  "Jefe de obra"
+ ],
+ "Chef de chantier inconnu.": [
+  "Unknown site manager.",
+  "Jefe de obra desconocido."
+ ],
+ "Chèque": [
+  "Cheque",
+  "Cheque"
+ ],
+ "Choisir": [
+  "Choose",
+  "Elegir"
+ ],
+ "Choisir…": [
+  "Choose…",
+  "Elegir…"
+ ],
+ "Choisissez au moins un événement.": [
+  "Choose at least one event.",
+  "Elija al menos un evento."
+ ],
+ "Choisissez le chantier.": [
+  "Choose the site.",
+  "Elija la obra."
+ ],
+ "Ciel": [
+  "Sky",
+  "Cielo"
+ ],
+ "Ciment CPA 45": [
+  "CPA 45 cement",
+  "Cemento CPA 45"
+ ],
+ "Clair": [
+  "Light",
+  "Claro"
+ ],
+ "clé d’API": [
+  "API key",
+  "clave de API"
+ ],
+ "Clé d’API absente, invalide ou révoquée.": [
+  "API key missing, invalid or revoked.",
+  "Clave de API ausente, no válida o revocada."
+ ],
+ "Clé d'API créée : {0} ({1})": [
+  "API key created: {0} ({1})",
+  "Clave de API creada: {0} ({1})"
+ ],
+ "Clé d'API révoquée : {0}": [
+  "API key revoked: {0}",
+  "Clave de API revocada: {0}"
+ ],
+ "Clé en lecture seule : cet appel modifie des données.": [
+  "Read-only key: this call modifies data.",
+  "Clave de solo lectura: esta llamada modifica datos."
+ ],
+ "Clé introuvable.": [
+  "Key not found.",
+  "Clave no encontrada."
+ ],
+ "Clé révoquée : le logiciel qui l’utilisait n’a plus accès.": [
+  "Key revoked: the software that used it no longer has access.",
+  "Clave revocada: el software que la usaba ya no tiene acceso."
+ ],
+ "Clés d’API": [
+  "API keys",
+  "Claves de API"
+ ],
+ "Client": [
+  "Client",
+  "Cliente"
+ ],
+ "Client :": [
+  "Client:",
+  "Cliente:"
+ ],
+ "Client (maître d'ouvrage)": [
+  "Client (project owner)",
+  "Cliente (promotor)"
+ ],
+ "Code": [
+  "Code",
+  "Código"
+ ],
+ "Code à 6 chiffres": [
+  "6-digit code",
+  "Código de 6 dígitos"
+ ],
+ "Code d'installation": [
+  "Setup code",
+  "Código de instalación"
+ ],
+ "Code d'installation incorrect.": [
+  "Incorrect setup code.",
+  "Código de instalación incorrecto."
+ ],
+ "Code de l’application d’authentification": [
+  "Authenticator app code",
+  "Código de la aplicación de autenticación"
+ ],
+ "Code incorrect ou expiré : vérifiez-le, ou demandez-en un nouveau (5 essais par code).": [
+  "Incorrect or expired code: check it, or request a new one (5 attempts per code).",
+  "Código incorrecto o vencido: verifíquelo o solicite uno nuevo (5 intentos por código)."
+ ],
+ "Code interne": [
+  "Internal code",
+  "Código interno"
+ ],
+ "Code reçu": [
+  "Code received",
+  "Código recibido"
+ ],
+ "Coffreur": [
+  "Formworker",
+  "Encofrador"
+ ],
+ "Comment utiliser l’API": [
+  "How to use the API",
+  "Cómo usar la API"
+ ],
+ "Compacteur": [
+  "Compactor",
+  "Compactadora"
+ ],
+ "Compte de {0}": [
+  "{0}'s account",
+  "Cuenta de {0}"
+ ],
+ "Compteur": [
+  "Hour meter",
+  "Horómetro"
+ ],
+ "Compteur (h)": [
+  "Hour meter (h)",
+  "Horómetro (h)"
+ ],
+ "Compteur (heures)": [
+  "Hour meter (hours)",
+  "Horómetro (horas)"
+ ],
+ "Compteur actuel (heures)": [
+  "Current hour meter (hours)",
+  "Horómetro actual (horas)"
+ ],
+ "Compteur au retour invraisemblable (compteur actuel : {0} h).": [
+  "Implausible return meter reading (current meter: {0} h).",
+  "Horómetro de devolución inverosímil (horómetro actual: {0} h)."
+ ],
+ "Compteur de l'intervention invraisemblable (compteur actuel : {0} h).": [
+  "Implausible maintenance meter reading (current meter: {0} h).",
+  "Horómetro de la intervención inverosímil (horómetro actual: {0} h)."
+ ],
+ "Compteur invraisemblable : plus de {0} h depuis le dernier relevé ({1} h).": [
+  "Implausible meter reading: more than {0} h since the last reading ({1} h).",
+  "Horómetro inverosímil: más de {0} h desde la última lectura ({1} h)."
+ ],
+ "Conducteur": [
+  "Driver",
+  "Conductor"
+ ],
+ "Conducteur d'engin": [
+  "Machine operator",
+  "Operador de maquinaria"
+ ],
+ "Confirmation": [
+  "Confirmation",
+  "Confirmación"
+ ],
+ "Confirmer": [
+  "Confirm",
+  "Confirmar"
+ ],
+ "Confirmer la révocation": [
+  "Confirm revocation",
+  "Confirmar la revocación"
+ ],
+ "Confirmer la suppression": [
+  "Confirm deletion",
+  "Confirmar la eliminación"
+ ],
+ "Confirmez le mot de passe": [
+  "Confirm the password",
+  "Confirme la contraseña"
+ ],
+ "Connecté le": [
+  "Signed in on",
+  "Conectado el"
+ ],
+ "Connexion": [
+  "Sign in",
+  "Iniciar sesión"
+ ],
+ "Connexion à IAM BTP…": [
+  "Connecting to IAM BTP…",
+  "Conectando con IAM BTP…"
+ ],
+ "connexion impossible": [
+  "connection failed",
+  "conexión imposible"
+ ],
+ "Connexion impossible : vérifiez votre réseau, puis réessayez.": [
+  "Unable to connect: check your network, then try again.",
+  "No se puede conectar: compruebe su red y vuelva a intentarlo."
+ ],
+ "Connexion lente : l’application arrive.": [
+  "Slow connection: the app is on its way.",
+  "Conexión lenta: la aplicación está llegando."
+ ],
+ "Connexion…": [
+  "Signing in…",
+  "Iniciando sesión…"
+ ],
+ "Consommation": [
+  "Consumption",
+  "Consumo"
+ ],
+ "Consommation enregistrée.": [
+  "Consumption recorded.",
+  "Consumo registrado."
+ ],
+ "consultent des données agrégées, elles n’enregistrent rien.": [
+  "view aggregated data, they record nothing.",
+  "consultan datos agregados, no registran nada."
+ ],
+ "Contrôle": [
+  "Check",
+  "Control"
+ ],
+ "Coordonnées de récupération du mot de passe modifiées": [
+  "Password recovery details changed",
+  "Datos de recuperación de la contraseña modificados"
+ ],
+ "Coordonnées de récupération enregistrées.": [
+  "Recovery details saved.",
+  "Datos de recuperación guardados."
+ ],
+ "Copié": [
+  "Copied",
+  "Copiado"
+ ],
+ "Copier": [
+  "Copy",
+  "Copiar"
+ ],
+ "Copiez-la maintenant : elle ne sera plus jamais affichée. Gardez-la secrète, comme un mot de passe.": [
+  "Copy it now: it will never be shown again. Keep it secret, like a password.",
+  "Cópiela ahora: no volverá a mostrarse. Manténgala en secreto, como una contraseña."
+ ],
+ "Coulage de la dalle du 1er étage, pose des agglos côté est…": [
+  "Casting the 1st-floor slab, laying blocks on the east side…",
+  "Hormigonado de la losa del 1.er piso, colocación de bloques en el lado este…"
+ ],
+ "Coût (FCFA)": [
+  "Cost (FCFA)",
+  "Coste (FCFA)"
+ ],
+ "Coût du carburant (FCFA)": [
+  "Fuel cost (FCFA)",
+  "Coste del combustible (FCFA)"
+ ],
+ "Coût horaire (FCFA)": [
+  "Hourly cost (FCFA)",
+  "Coste por hora (FCFA)"
+ ],
+ "Coût prévu des travaux : sert aux alertes de dépassement.": [
+  "Planned cost of the works: used for overrun alerts.",
+  "Coste previsto de las obras: sirve para las alertas de sobrecoste."
+ ],
+ "Coûts sur 12 mois": [
+  "Costs over 12 months",
+  "Costes en 12 meses"
+ ],
+ "Créée le": [
+  "Created on",
+  "Creada el"
+ ],
+ "Créer la clé": [
+  "Create the key",
+  "Crear la clave"
+ ],
+ "Créer le chantier": [
+  "Create the site",
+  "Crear la obra"
+ ],
+ "Créer mon espace": [
+  "Create my workspace",
+  "Crear mi espacio"
+ ],
+ "Créer mon vrai compte": [
+  "Create my real account",
+  "Crear mi cuenta real"
+ ],
+ "Créer un chantier": [
+  "Create a site",
+  "Crear una obra"
+ ],
+ "Créer un compte": [
+  "Create an account",
+  "Crear una cuenta"
+ ],
+ "Créer un compte gratuit": [
+  "Create a free account",
+  "Crear una cuenta gratuita"
+ ],
+ "Créez d'abord le chantier.": [
+  "Create the site first.",
+  "Cree primero la obra."
+ ],
+ "Créez vos chantiers": [
+  "Create your sites",
+  "Cree sus obras"
+ ],
+ "Créez votre premier chantier : les étapes de travaux sont proposées automatiquement. Ensuite, chaque jour, le chef de chantier envoie son rapport avec des photos depuis son téléphone, et vous suivez l'avancement, les dépenses et vos machines.": [
+  "Create your first site: the work stages are suggested automatically. Then, each day, the site manager sends a report with photos from their phone, and you track progress, expenses and your machines.",
+  "Cree su primera obra: las etapas de trabajo se proponen automáticamente. Después, cada día, el jefe de obra envía su informe con fotos desde su teléfono, y usted sigue el avance, los gastos y sus máquinas."
+ ],
+ "Ctrl K": [
+  "Ctrl K",
+  "Ctrl K"
+ ],
+ "Dalle et toiture": [
+  "Slab and roofing",
+  "Losa y cubierta"
+ ],
+ "dans {0} h": [
+  "in {0} h",
+  "en {0} h"
+ ],
+ "Dans Claude Code, par exemple :": [
+  "In Claude Code, for example:",
+  "En Claude Code, por ejemplo:"
+ ],
+ "dans moins d’une heure": [
+  "in less than an hour",
+  "en menos de una hora"
+ ],
+ "Date": [
+  "Date",
+  "Fecha"
+ ],
+ "Début": [
+  "Start",
+  "Inicio"
+ ],
+ "Déconnecter": [
+  "Sign out",
+  "Desconectar"
+ ],
+ "Déconnecter tous les autres appareils": [
+  "Sign out all other devices",
+  "Desconectar todos los demás dispositivos"
+ ],
+ "Déconnexion": [
+  "Sign out",
+  "Cerrar sesión"
+ ],
+ "Déjà payé": [
+  "Already paid",
+  "Ya pagado"
+ ],
+ "Déjà un compte ?": [
+  "Already have an account?",
+  "¿Ya tiene una cuenta?"
+ ],
+ "délai dépassé": [
+  "timed out",
+  "tiempo agotado"
+ ],
+ "Demande de licence": [
+  "Licence request",
+  "Solicitud de licencia"
+ ],
+ "Demande n°": [
+  "Request no.",
+  "Solicitud n.º"
+ ],
+ "Démo": [
+  "Demo",
+  "Demo"
+ ],
+ "Démonstration": [
+  "Demonstration",
+  "Demostración"
+ ],
+ "Démonstration (navigateur)": [
+  "Demonstration (browser)",
+  "Demostración (navegador)"
+ ],
+ "Démonstration indisponible": [
+  "Demonstration unavailable",
+  "Demostración no disponible"
+ ],
+ "Démonstration indisponible pour le moment.": [
+  "Demonstration unavailable at the moment.",
+  "Demostración no disponible por el momento."
+ ],
+ "dépassé": [
+  "overdue",
+  "superado"
+ ],
+ "dépassé de {0} h": [
+  "overdue by {0} h",
+  "superado en {0} h"
+ ],
+ "Dépense": [
+  "Expense",
+  "Gasto"
+ ],
+ "Dépensé": [
+  "Spent",
+  "Gastado"
+ ],
+ "Dépensé (FCFA)": [
+  "Spent (FCFA)",
+  "Gastado (FCFA)"
+ ],
+ "Dépense enregistrée": [
+  "Expense recorded",
+  "Gasto registrado"
+ ],
+ "Dépense introuvable.": [
+  "Expense not found.",
+  "Gasto no encontrado."
+ ],
+ "Dépenses": [
+  "Expenses",
+  "Gastos"
+ ],
+ "Dépenses de chantier": [
+  "Site expenses",
+  "Gastos de obra"
+ ],
+ "Dépenses du mois": [
+  "Expenses this month",
+  "Gastos del mes"
+ ],
+ "Dépenses par mois": [
+  "Expenses by month",
+  "Gastos por mes"
+ ],
+ "Dépenses par nature": [
+  "Expenses by type",
+  "Gastos por tipo"
+ ],
+ "Déplier le menu": [
+  "Expand the menu",
+  "Desplegar el menú"
+ ],
+ "Depuis le": [
+  "Since",
+  "Desde el"
+ ],
+ "Depuis le chantier, le chef envoie photos, météo, effectif et incidents : vous êtes prévenu aussitôt.": [
+  "From the site, the manager sends photos, weather, headcount and incidents: you are notified straight away.",
+  "Desde la obra, el jefe envía fotos, tiempo, personal e incidentes: usted recibe el aviso al instante."
+ ],
+ "Dernier : {0} h": [
+  "Last: {0} h",
+  "Última: {0} h"
+ ],
+ "Dernier jour": [
+  "Last day",
+  "Último día"
+ ],
+ "Dernier jour travaillé": [
+  "Last day worked",
+  "Último día trabajado"
+ ],
+ "Dernier rapport": [
+  "Latest report",
+  "Último informe"
+ ],
+ "Dernier rapport le": [
+  "Latest report on",
+  "Último informe el"
+ ],
+ "dernière lecture": [
+  "last read",
+  "última lectura"
+ ],
+ "Derniers envois": [
+  "Recent deliveries",
+  "Últimos envíos"
+ ],
+ "Des journées d’ouvriers restent à payer sur ce chantier : réglez la paie, ou passez le chantier en « terminé » au lieu de le supprimer.": [
+  "Workers' days are still unpaid on this site: settle the pay, or mark the site as “completed” instead of deleting it.",
+  "Quedan jornadas de obreros por pagar en esta obra: liquide el pago o pase la obra a «terminada» en lugar de eliminarla."
+ ],
+ "des travaux": [
+  "of the works",
+  "de las obras"
+ ],
+ "Désactivé": [
+  "Disabled",
+  "Desactivado"
+ ],
+ "Désactiver": [
+  "Disable",
+  "Desactivar"
+ ],
+ "Désactivez pour une note interne (problème avec un fournisseur, par exemple).": [
+  "Turn off for an internal note (a problem with a supplier, for example).",
+  "Desactive para una nota interna (un problema con un proveedor, por ejemplo)."
+ ],
+ "Description": [
+  "Description",
+  "Descripción"
+ ],
+ "Déverrouillage des intégrations refusé ({0})": [
+  "Integration unlock refused ({0})",
+  "Desbloqueo de las integraciones denegado ({0})"
+ ],
+ "Déverrouillées jusqu’à": [
+  "Unlocked until",
+  "Desbloqueadas hasta"
+ ],
+ "Déverrouiller": [
+  "Unlock",
+  "Desbloquear"
+ ],
+ "Disponible": [
+  "Available",
+  "Disponible"
+ ],
+ "Disponibles": [
+  "Available",
+  "Disponibles"
+ ],
+ "Données fictives, rien que pour vous : tout est effacé automatiquement": [
+  "Sample data, just for you: everything is deleted automatically",
+  "Datos ficticios, solo para usted: todo se borra automáticamente"
+ ],
+ "Données indisponibles pour le moment.": [
+  "Data unavailable at the moment.",
+  "Datos no disponibles por el momento."
+ ],
+ "Donnez les accès": [
+  "Grant access",
+  "Dé acceso"
+ ],
+ "Donnez un accès à vos chefs de chantier, et à vos clients pour qu'ils suivent leurs travaux (photos, avancement, paiements).": [
+  "Give access to your site managers, and to your clients so they can follow their works (photos, progress, payments).",
+  "Dé acceso a sus jefes de obra, y a sus clientes para que sigan sus obras (fotos, avance, pagos)."
+ ],
+ "Donnez un nom au chantier.": [
+  "Give the site a name.",
+  "Dé un nombre a la obra."
+ ],
+ "dont entretien": [
+  "including maintenance",
+  "incluido mantenimiento"
+ ],
+ "Droits": [
+  "Permissions",
+  "Permisos"
+ ],
+ "du budget consommé": [
+  "of budget used",
+  "del presupuesto consumido"
+ ],
+ "du marché encaissé": [
+  "of contract received",
+  "del contrato cobrado"
+ ],
+ "Durée": [
+  "Duration",
+  "Duración"
+ ],
+ "E-mail": [
+  "Email",
+  "Correo electrónico"
+ ],
+ "E-mail de récupération": [
+  "Recovery email",
+  "Correo de recuperación"
+ ],
+ "Échap": [
+  "Esc",
+  "Esc"
+ ],
+ "Échec de l’essai : {0}": [
+  "Test failed: {0}",
+  "Prueba fallida: {0}"
+ ],
+ "Électricien": [
+  "Electrician",
+  "Electricista"
+ ],
+ "Élévation des murs": [
+  "Wall construction",
+  "Levantamiento de muros"
+ ],
+ "En cas d’oubli, un code à 6 chiffres vous est envoyé à ces coordonnées pour choisir un nouveau mot de passe, depuis « Mot de passe oublié ? » sur l’écran de connexion.": [
+  "If you forget it, a 6-digit code is sent to these details so you can choose a new password, from “Forgot your password?” on the sign-in screen.",
+  "En caso de olvido, se le envía un código de 6 dígitos a estos datos para elegir una nueva contraseña, desde «¿Olvidó su contraseña?» en la pantalla de inicio de sesión."
+ ],
+ "en cours": [
+  "in progress",
+  "en curso"
+ ],
+ "En cours": [
+  "In progress",
+  "En curso"
+ ],
+ "En direct": [
+  "Live",
+  "En directo"
+ ],
+ "En entretien": [
+  "Under maintenance",
+  "En mantenimiento"
+ ],
+ "En étude": [
+  "In planning",
+  "En estudio"
+ ],
+ "En location": [
+  "Rented out",
+  "Alquilada"
+ ],
+ "En panne": [
+  "Broken down",
+  "Averiada"
+ ],
+ "En panne ou entretien": [
+  "Broken down or under maintenance",
+  "Averiada o en mantenimiento"
+ ],
+ "En pause": [
+  "Paused",
+  "En pausa"
+ ],
+ "En retard": [
+  "Late",
+  "Con retraso"
+ ],
+ "Encaissé": [
+  "Received",
+  "Cobrado"
+ ],
+ "Encaissé du client": [
+  "Received from client",
+  "Cobrado al cliente"
+ ],
+ "Encaissement": [
+  "Payment received",
+  "Cobro"
+ ],
+ "Encaissement du client": [
+  "Client payment",
+  "Cobro del cliente"
+ ],
+ "Encaissement introuvable.": [
+  "Payment not found.",
+  "Cobro no encontrado."
+ ],
+ "Encaisser": [
+  "Record payment",
+  "Cobrar"
+ ],
+ "Encaisser : {0}": [
+  "Record payment: {0}",
+  "Cobrar: {0}"
+ ],
+ "Enduits et carrelage": [
+  "Plastering and tiling",
+  "Enlucidos y alicatado"
+ ],
+ "Engins": [
+  "Equipment",
+  "Maquinaria"
+ ],
+ "English": [
+  "English",
+  "English"
+ ],
+ "Enregistrement…": [
+  "Saving…",
+  "Guardando…"
+ ],
+ "Enregistrer": [
+  "Save",
+  "Guardar"
+ ],
+ "Enregistrer aussi la dépense": [
+  "Also record the expense",
+  "Registrar también el gasto"
+ ],
+ "Enregistrer le pointage": [
+  "Save attendance",
+  "Guardar la asistencia"
+ ],
+ "Enregistrer le rapport": [
+  "Save the report",
+  "Guardar el informe"
+ ],
+ "Enregistrer le retour": [
+  "Record the return",
+  "Registrar la devolución"
+ ],
+ "Ensoleillé": [
+  "Sunny",
+  "Soleado"
+ ],
+ "Entreprise": [
+  "Company",
+  "Empresa"
+ ],
+ "Entreprise « {0} » créée": [
+  "Company “{0}” created",
+  "Empresa «{0}» creada"
+ ],
+ "Entretien": [
+  "Maintenance",
+  "Mantenimiento"
+ ],
+ "Entretien dans {0} h": [
+  "Maintenance in {0} h",
+  "Mantenimiento en {0} h"
+ ],
+ "Entretien de machine enregistré": [
+  "Machine maintenance recorded",
+  "Mantenimiento de máquina registrado"
+ ],
+ "Entretien dépassé de {0} h": [
+  "Maintenance overdue by {0} h",
+  "Mantenimiento superado en {0} h"
+ ],
+ "Entretien et pannes": [
+  "Maintenance and breakdowns",
+  "Mantenimiento y averías"
+ ],
+ "Entretien ou panne": [
+  "Maintenance or breakdown",
+  "Mantenimiento o avería"
+ ],
+ "Entretien ou panne : {0}": [
+  "Maintenance or breakdown: {0}",
+  "Mantenimiento o avería: {0}"
+ ],
+ "Entretien périodique": [
+  "Scheduled maintenance",
+  "Mantenimiento periódico"
+ ],
+ "Entretien toutes les (h)": [
+  "Maintenance every (h)",
+  "Mantenimiento cada (h)"
+ ],
+ "Entretien toutes les (heures)": [
+  "Maintenance every (hours)",
+  "Mantenimiento cada (horas)"
+ ],
+ "Envoi…": [
+  "Sending…",
+  "Enviando…"
+ ],
+ "envoyée": [
+  "sent",
+  "enviada"
+ ],
+ "Envoyer la référence sur WhatsApp": [
+  "Send the reference on WhatsApp",
+  "Enviar la referencia por WhatsApp"
+ ],
+ "Envoyer ma demande": [
+  "Send my request",
+  "Enviar mi solicitud"
+ ],
+ "Équipe": [
+  "Team",
+  "Equipo"
+ ],
+ "Équipe et clients": [
+  "Team and clients",
+  "Equipo y clientes"
+ ],
+ "Équipe et clients : un accès par chef de chantier ; vos clients suivent leurs travaux en lecture seule.": [
+  "Team and clients: one access per site manager; your clients follow their works read-only.",
+  "Equipo y clientes: un acceso por jefe de obra; sus clientes siguen sus obras en solo lectura."
+ ],
+ "Erreur HTTP {0}": [
+  "HTTP error {0}",
+  "Error HTTP {0}"
+ ],
+ "Erreur interne du serveur.": [
+  "Internal server error.",
+  "Error interno del servidor."
+ ],
+ "Español": [
+  "Español",
+  "Español"
+ ],
+ "Espèces": [
+  "Cash",
+  "Efectivo"
+ ],
+ "Essai depuis {0}": [
+  "Trial since {0}",
+  "Prueba desde {0}"
+ ],
+ "Essai gratuit": [
+  "Free trial",
+  "Prueba gratuita"
+ ],
+ "Essai gratuit, en une minute. Entreprise du BTP ou particulier qui fait construire : vous créez ensuite vos chantiers, vos machines et les accès de votre équipe.": [
+  "Free trial, in one minute. Construction company or individual having a house built: you then create your sites, your machines and your team's access.",
+  "Prueba gratuita, en un minuto. Empresa de construcción o particular que hace construir: después crea sus obras, sus máquinas y los accesos de su equipo."
+ ],
+ "Essai reçu par votre adresse (HTTP {0}).": [
+  "Test received by your address (HTTP {0}).",
+  "Prueba recibida por su dirección (HTTP {0})."
+ ],
+ "est un appel nommé. Envoyez la clé dans l’en-tête": [
+  "is a named call. Send the key in the header",
+  "es una llamada con nombre. Envíe la clave en el encabezado"
+ ],
+ "et le code de votre application d’authentification": [
+  "and the code from your authenticator app",
+  "y el código de su aplicación de autenticación"
+ ],
+ "Étape": [
+  "Stage",
+  "Etapa"
+ ],
+ "Étape inconnue.": [
+  "Unknown stage.",
+  "Etapa desconocida."
+ ],
+ "Étape introuvable.": [
+  "Stage not found.",
+  "Etapa no encontrada."
+ ],
+ "Étapes des travaux": [
+  "Work stages",
+  "Etapas de las obras"
+ ],
+ "État": [
+  "Condition",
+  "Estado"
+ ],
+ "État au dépôt": [
+  "Condition at the depot",
+  "Estado en el depósito"
+ ],
+ "Événements": [
+  "Events",
+  "Eventos"
+ ],
+ "Expéditeur, objet, mot du message… ou une page": [
+  "Sender, subject, word in the message… or a page",
+  "Remitente, asunto, palabra del mensaje… o una página"
+ ],
+ "Export impossible ({0}).": [
+  "Export failed ({0}).",
+  "Exportación imposible ({0})."
+ ],
+ "Export impossible.": [
+  "Export failed.",
+  "Exportación imposible."
+ ],
+ "Export…": [
+  "Exporting…",
+  "Exportando…"
+ ],
+ "Exporter": [
+  "Export",
+  "Exportar"
+ ],
+ "Exporter la liste vers Excel (fichier CSV)": [
+  "Export the list to Excel (CSV file)",
+  "Exportar la lista a Excel (archivo CSV)"
+ ],
+ "Fait": [
+  "Done",
+  "Hecho"
+ ],
+ "Fermer": [
+  "Close",
+  "Cerrar"
+ ],
+ "Ferrailleur": [
+  "Steel fixer",
+  "Ferrallista"
+ ],
+ "Fichier trop volumineux : affinez la liste avant de l’exporter.": [
+  "File too large: narrow down the list before exporting it.",
+  "Archivo demasiado grande: acote la lista antes de exportarla."
+ ],
+ "Fin": [
+  "End",
+  "Fin"
+ ],
+ "Fin prévue": [
+  "Planned end",
+  "Fin previsto"
+ ],
+ "Finitions et réception": [
+  "Finishing and handover",
+  "Acabados y recepción"
+ ],
+ "Fondations": [
+  "Foundations",
+  "Cimentación"
+ ],
+ "Forage / hydraulique": [
+  "Drilling / water works",
+  "Perforación / hidráulica"
+ ],
+ "Forte chaleur": [
+  "Extreme heat",
+  "Calor intenso"
+ ],
+ "Fourni avec le serveur IAM BTP.": [
+  "Provided with the IAM BTP server.",
+  "Incluido con el servidor IAM BTP."
+ ],
+ "Fournisseur": [
+  "Supplier",
+  "Proveedor"
+ ],
+ "Français": [
+  "Français",
+  "Français"
+ ],
+ "Gardien": [
+  "Watchman",
+  "Vigilante"
+ ],
+ "Génie civil": [
+  "Civil engineering",
+  "Ingeniería civil"
+ ],
+ "Gérer les locations": [
+  "Manage rentals",
+  "Gestionar los alquileres"
+ ],
+ "graphique": [
+  "chart",
+  "gráfico"
+ ],
+ "Graphique": [
+  "Chart",
+  "Gráfico"
+ ],
+ "Groupe électrogène": [
+  "Generator",
+  "Grupo electrógeno"
+ ],
+ "Grue": [
+  "Crane",
+  "Grúa"
+ ],
+ "Habituel : {0} FCFA": [
+  "Usual: {0} FCFA",
+  "Habitual: {0} FCFA"
+ ],
+ "Heure": [
+  "Time",
+  "Hora"
+ ],
+ "Heures": [
+  "Hours",
+  "Horas"
+ ],
+ "Heures et carburant": [
+  "Hours and fuel",
+  "Horas y combustible"
+ ],
+ "Heures sur 12 mois": [
+  "Hours over 12 months",
+  "Horas en 12 meses"
+ ],
+ "Heures travaillées": [
+  "Hours worked",
+  "Horas trabajadas"
+ ],
+ "Hier": [
+  "Yesterday",
+  "Ayer"
+ ],
+ "Hors ligne": [
+  "Offline",
+  "Sin conexión"
+ ],
+ "Hors service": [
+  "Out of service",
+  "Fuera de servicio"
+ ],
+ "https requis": [
+  "https required",
+  "https obligatorio"
+ ],
+ "iak_": [
+  "iak_",
+  "iak_"
+ ],
+ "IAM BTP": [
+  "IAM BTP",
+  "IAM BTP"
+ ],
+ "IAM BTP est déjà configuré : connectez-vous.": [
+  "IAM BTP is already set up: sign in.",
+  "IAM BTP ya está configurado: inicie sesión."
+ ],
+ "IAM Technology": [
+  "IAM Technology",
+  "IAM Technology"
+ ],
+ "IAM Technology · Ouagadougou": [
+  "IAM Technology · Ouagadougou",
+  "IAM Technology · Ouagadougou"
+ ],
+ "IAM Technology n’a pas encore activé l’envoi des codes : vos coordonnées serviront dès que ce sera fait.": [
+  "IAM Technology has not yet enabled sending codes: your details will be used as soon as it does.",
+  "IAM Technology todavía no ha activado el envío de códigos: sus datos servirán en cuanto lo haga."
+ ],
+ "Identifiant": [
+  "Username",
+  "Usuario"
+ ],
+ "Identifiant : 3 à 80 caractères (lettres, chiffres, point, tiret, @), sans espace.": [
+  "Username: 3 to 80 characters (letters, digits, dot, hyphen, @), no spaces.",
+  "Usuario: de 3 a 80 caracteres (letras, cifras, punto, guion, @), sin espacios."
+ ],
+ "Identifiant (votre adresse e-mail par exemple)": [
+  "Username (your email address, for example)",
+  "Usuario (su correo electrónico, por ejemplo)"
+ ],
+ "Identifiant ou mot de passe incorrect.": [
+  "Incorrect username or password.",
+  "Usuario o contraseña incorrectos."
+ ],
+ "Identifiant, e-mail ou téléphone": [
+  "Username, email or phone",
+  "Usuario, correo o teléfono"
+ ],
+ "illimité": [
+  "unlimited",
+  "ilimitado"
+ ],
+ "Image illisible : {0}": [
+  "Unreadable image: {0}",
+  "Imagen ilegible: {0}"
+ ],
+ "Image invalide (JPEG, PNG ou WebP).": [
+  "Invalid image (JPEG, PNG or WebP).",
+  "Imagen no válida (JPEG, PNG o WebP)."
+ ],
+ "Image trop lourde.": [
+  "Image too large.",
+  "Imagen demasiado pesada."
+ ],
+ "Immatriculation": [
+  "Registration",
+  "Matrícula"
+ ],
+ "Immatriculation / n° de série": [
+  "Registration / serial no.",
+  "Matrícula / n.º de serie"
+ ],
+ "Implantation et terrassement": [
+  "Setting out and earthworks",
+  "Replanteo y movimiento de tierras"
+ ],
+ "Incident : {0}": [
+  "Incident: {0}",
+  "Incidente: {0}"
+ ],
+ "Incident ou problème (facultatif)": [
+  "Incident or problem (optional)",
+  "Incidente o problema (opcional)"
+ ],
+ "Incident signalé sur un chantier": [
+  "Incident reported on a site",
+  "Incidente señalado en una obra"
+ ],
+ "Indiquez des heures, un compteur ou du carburant.": [
+  "Enter hours, a meter reading or fuel.",
+  "Indique horas, un horómetro o combustible."
+ ],
+ "Indiquez le nom de votre entreprise (ou votre nom si vous suivez votre propre chantier).": [
+  "Enter your company name (or your own name if you are following your own building project).",
+  "Indique el nombre de su empresa (o su nombre si sigue su propia obra)."
+ ],
+ "Indiquez un numéro de téléphone pour que nous puissions vous répondre.": [
+  "Enter a phone number so we can reply to you.",
+  "Indique un número de teléfono para que podamos responderle."
+ ],
+ "Informations": [
+  "Information",
+  "Información"
+ ],
+ "injoignable. Vérifiez votre connexion Internet.": [
+  "unreachable. Check your Internet connection.",
+  "inaccesible. Compruebe su conexión a Internet."
+ ],
+ "Installer": [
+  "Install",
+  "Instalar"
+ ],
+ "Installer l’application": [
+  "Install the app",
+  "Instalar la aplicación"
+ ],
+ "Intégrations (API et webhooks) verrouillées": [
+  "Integrations (API and webhooks) locked",
+  "Integraciones (API y webhooks) bloqueadas"
+ ],
+ "Intégrations déverrouillées": [
+  "Integrations unlocked",
+  "Integraciones desbloqueadas"
+ ],
+ "Intégrations déverrouillées pour {0} minutes": [
+  "Integrations unlocked for {0} minutes",
+  "Integraciones desbloqueadas durante {0} minutos"
+ ],
+ "intégrée": [
+  "built-in",
+  "integrada"
+ ],
+ "Interface web non installée sur ce serveur.": [
+  "Web interface not installed on this server.",
+  "Interfaz web no instalada en este servidor."
+ ],
+ "Interne": [
+  "Internal",
+  "Interno"
+ ],
+ "Intervention introuvable.": [
+  "Maintenance record not found.",
+  "Intervención no encontrada."
+ ],
+ "Itinéraire": [
+  "Directions",
+  "Itinerario"
+ ],
+ "j de retard": [
+  "d late",
+  "d de retraso"
+ ],
+ "J’ai compris": [
+  "Got it",
+  "Entendido"
+ ],
+ "J’ai copié": [
+  "I've copied it",
+  "Ya la he copiado"
+ ],
+ "Jamais louée.": [
+  "Never rented.",
+  "Nunca alquilada."
+ ],
+ "jamais utilisée": [
+  "never used",
+  "nunca usada"
+ ],
+ "Jour": [
+  "Day",
+  "Día"
+ ],
+ "Journal": [
+  "Log",
+  "Registro"
+ ],
+ "Jours": [
+  "Days",
+  "Días"
+ ],
+ "JSON invalide.": [
+  "Invalid JSON.",
+  "JSON no válido."
+ ],
+ "Jusqu’au {0} inclus": [
+  "Until {0} inclusive",
+  "Hasta el {0} incluido"
+ ],
+ "L / heure": [
+  "L / hour",
+  "L / hora"
+ ],
+ "L'adresse doit commencer par https://.": [
+  "The address must start with https://.",
+  "La dirección debe empezar por https://."
+ ],
+ "L’en-tête": [
+  "The header",
+  "El encabezado"
+ ],
+ "L'historique est conservé dans les dépenses des chantiers.": [
+  "The history is kept in the sites' expenses.",
+  "El historial se conserva en los gastos de las obras."
+ ],
+ "L'installateur se télécharge{0} : fermez l'application puis lancez-le. Vos données sont conservées.": [
+  "The installer is downloading{0}: close the app and then run it. Your data is kept.",
+  "El instalador se está descargando{0}: cierre la aplicación y ejecútelo. Sus datos se conservan."
+ ],
+ "La date de fin de l'étape est avant sa date de début.": [
+  "The stage end date is before its start date.",
+  "La fecha de fin de la etapa es anterior a su fecha de inicio."
+ ],
+ "La date de fin est avant la date de début.": [
+  "The end date is before the start date.",
+  "La fecha de fin es anterior a la fecha de inicio."
+ ],
+ "La date de fin précède la date de début.": [
+  "The end date is before the start date.",
+  "La fecha de fin es anterior a la fecha de inicio."
+ ],
+ "La demande n’a pas pu être transmise : appelez-nous au {0}{1}.": [
+  "The request could not be sent: call us on {0}{1}.",
+  "No se pudo transmitir la solicitud: llámenos al {0}{1}."
+ ],
+ "La demande n’a pas pu être transmise : réessayez dans un instant.": [
+  "The request could not be sent: try again in a moment.",
+  "No se pudo transmitir la solicitud: vuelva a intentarlo en un momento."
+ ],
+ "La demande n’a pas pu être transmise : réessayez plus tard ou contactez {0} au {1}{2}.": [
+  "The request could not be sent: try again later or contact {0} on {1}{2}.",
+  "No se pudo transmitir la solicitud: vuelva a intentarlo más tarde o contacte con {0} al {1}{2}."
+ ],
+ "La dernière lecture a échoué. Nouvel essai automatique.": [
+  "The last read failed. Retrying automatically.",
+  "La última lectura falló. Nuevo intento automático."
+ ],
+ "La livraison est ajoutée aux dépenses du chantier (nature Matériaux).": [
+  "The delivery is added to the site's expenses (Materials type).",
+  "La entrega se añade a los gastos de la obra (tipo Materiales)."
+ ],
+ "La nouvelle version se télécharge{0} : ouvrez le fichier et installez-la par-dessus l'application. Vos données sont conservées.": [
+  "The new version is downloading{0}: open the file and install it over the app. Your data is kept.",
+  "La nueva versión se está descargando{0}: abra el archivo e instálela sobre la aplicación. Sus datos se conservan."
+ ],
+ "La réinitialisation en ligne n’est pas encore activée pour": [
+  "Online reset is not yet enabled for",
+  "El restablecimiento en línea todavía no está activado para"
+ ],
+ "La version de démonstration n’a pas de coordonnées de récupération.": [
+  "The demo version has no recovery details.",
+  "La versión de demostración no tiene datos de recuperación."
+ ],
+ "La version de démonstration ne relie pas de logiciel extérieur : créez votre compte pour configurer API et webhooks.": [
+  "The demo version does not connect external software: create your account to set up the API and webhooks.",
+  "La versión de demostración no conecta software externo: cree su cuenta para configurar la API y los webhooks."
+ ],
+ "La version de démonstration ne se paie pas : créez votre compte pour choisir une formule.": [
+  "The demo version cannot be paid for: create your account to choose a plan.",
+  "La versión de demostración no se paga: cree su cuenta para elegir un plan."
+ ],
+ "La version gratuite": [
+  "The free version",
+  "La versión gratuita"
+ ],
+ "Langue": [
+  "Language",
+  "Idioma"
+ ],
+ "Langue des écrans sur cet appareil. Les documents imprimés et les e-mails restent en français.": [
+  "Screen language on this device. Printed documents and emails stay in French.",
+  "Idioma de las pantallas en este dispositivo. Los documentos impresos y los correos electrónicos siguen en francés."
+ ],
+ "Latitude": [
+  "Latitude",
+  "Latitud"
+ ],
+ "Lavande": [
+  "Lavender",
+  "Lavanda"
+ ],
+ "le {0} à": [
+  "on {0} at",
+  "el {0} a las"
+ ],
+ "Le client voit ses paiements dans son espace.": [
+  "The client sees their payments in their space.",
+  "El cliente ve sus pagos en su espacio."
+ ],
+ "Le compteur ne peut pas reculer (dernier relevé : {0} h).": [
+  "The meter cannot go backwards (last reading: {0} h).",
+  "El horómetro no puede retroceder (última lectura: {0} h)."
+ ],
+ "le début": [
+  "the start",
+  "el inicio"
+ ],
+ "Le mois dernier": [
+  "Last month",
+  "El mes pasado"
+ ],
+ "Le montant dû a changé depuis l’affichage (nouveau pointage) : vérifiez la paie et recommencez.": [
+  "The amount due has changed since it was displayed (new attendance): check the pay and try again.",
+  "El importe adeudado ha cambiado desde que se mostró (nueva asistencia): revise el pago y vuelva a empezar."
+ ],
+ "Le mot de passe doit contenir au moins {0} caractères.": [
+  "The password must contain at least {0} characters.",
+  "La contraseña debe contener al menos {0} caracteres."
+ ],
+ "Le paiement dépasse le montant dû ({0} au total).": [
+  "The payment exceeds the amount due ({0} in total).",
+  "El pago supera el importe adeudado ({0} en total)."
+ ],
+ "Le paiement en ligne est momentanément indisponible : réessayez plus tard ou contactez {0} au {1}.": [
+  "Online payment is temporarily unavailable: try again later or contact {0} on {1}.",
+  "El pago en línea no está disponible por el momento: vuelva a intentarlo más tarde o contacte con {0} al {1}."
+ ],
+ "Le paiement n’a pas pu être préparé : réessayez dans un instant.": [
+  "The payment could not be prepared: try again in a moment.",
+  "No se pudo preparar el pago: vuelva a intentarlo en un momento."
+ ],
+ "Le point sur vos chantiers.": [
+  "An overview of your sites.",
+  "Resumen de sus obras."
+ ],
+ "Le pointage se fait aussi depuis le chantier.": [
+  "Attendance can also be recorded from the site.",
+  "La asistencia también se registra desde la obra."
+ ],
+ "le prévient dès qu’un événement survient.": [
+  "notifies it as soon as an event occurs.",
+  "le avisa en cuanto ocurre un evento."
+ ],
+ "Le rapport du jour": [
+  "Today's report",
+  "El informe del día"
+ ],
+ "Le rapport est vide : ajoutez un texte ou des photos.": [
+  "The report is empty: add some text or photos.",
+  "El informe está vacío: añada un texto o fotos."
+ ],
+ "Le serveur n'est pas encore configuré.": [
+  "The server is not set up yet.",
+  "El servidor todavía no está configurado."
+ ],
+ "Le texte et les photos seront perdus.": [
+  "The text and photos will be lost.",
+  "El texto y las fotos se perderán."
+ ],
+ "Lecture du compteur": [
+  "Meter reading",
+  "Lectura del horómetro"
+ ],
+ "lecture et écriture": [
+  "read and write",
+  "lectura y escritura"
+ ],
+ "Lecture et écriture": [
+  "Read and write",
+  "Lectura y escritura"
+ ],
+ "Lecture et écriture (consulter et enregistrer)": [
+  "Read and write (view and record)",
+  "Lectura y escritura (consultar y registrar)"
+ ],
+ "lecture seule": [
+  "read-only",
+  "solo lectura"
+ ],
+ "Lecture seule": [
+  "Read-only",
+  "Solo lectura"
+ ],
+ "Lecture seule : les clés de": [
+  "Read-only: the keys of",
+  "Solo lectura: las claves de"
+ ],
+ "Lecture seule (consulter)": [
+  "Read-only (view)",
+  "Solo lectura (consultar)"
+ ],
+ "Les deux mots de passe ne correspondent pas.": [
+  "The two passwords do not match.",
+  "Las dos contraseñas no coinciden."
+ ],
+ "Les deux nouveaux mots de passe ne correspondent pas.": [
+  "The two new passwords do not match.",
+  "Las dos nuevas contraseñas no coinciden."
+ ],
+ "Les étapes habituelles (fondations, élévation, toiture, finitions…) seront créées : vous pourrez les modifier.": [
+  "The usual stages (foundations, walls, roofing, finishing…) will be created: you can edit them.",
+  "Se crearán las etapas habituales (cimentación, muros, cubierta, acabados…): podrá modificarlas."
+ ],
+ "Les formules ne sont pas joignables pour le moment.": [
+  "The plans cannot be reached at the moment.",
+  "Los planes no están accesibles por el momento."
+ ],
+ "Les inscriptions sont fermées sur ce serveur.": [
+  "Sign-ups are closed on this server.",
+  "Las inscripciones están cerradas en este servidor."
+ ],
+ "Les intégrations sont verrouillées : déverrouillez-les avec votre mot de passe pour les modifier.": [
+  "Integrations are locked: unlock them with your password to change them.",
+  "Las integraciones están bloqueadas: desbloquéelas con su contraseña para modificarlas."
+ ],
+ "Les modalités vous ont aussi été envoyées par e-mail.": [
+  "The terms have also been sent to you by email.",
+  "Las condiciones también se le han enviado por correo electrónico."
+ ],
+ "Les modifications sont possibles jusqu’à": [
+  "Changes are possible until",
+  "Los cambios son posibles hasta"
+ ],
+ "Libellé": [
+  "Label",
+  "Concepto"
+ ],
+ "Libellé de la dépense requis.": [
+  "Expense label required.",
+  "Se requiere el concepto del gasto."
+ ],
+ "libérée": [
+  "released",
+  "liberada"
+ ],
+ "Licence": [
+  "Licence",
+  "Licencia"
+ ],
+ "Licence active": [
+  "Licence active",
+  "Licencia activa"
+ ],
+ "Licence expirée": [
+  "Licence expired",
+  "Licencia vencida"
+ ],
+ "Licence expirée : vos données restent accessibles avec les limites de la version gratuite. Renouvelez pour retrouver votre formule.": [
+  "Licence expired: your data remains accessible within the limits of the free version. Renew to get your plan back.",
+  "Licencia vencida: sus datos siguen accesibles con los límites de la versión gratuita. Renueve para recuperar su plan."
+ ],
+ "Licence sans date de fin.": [
+  "Licence with no end date.",
+  "Licencia sin fecha de fin."
+ ],
+ "Licence suspendue": [
+  "Licence suspended",
+  "Licencia suspendida"
+ ],
+ "Licence suspendue : contactez {0} au {1}.": [
+  "Licence suspended: contact {0} on {1}.",
+  "Licencia suspendida: contacte con {0} al {1}."
+ ],
+ "Licence valable jusqu’au {0}.": [
+  "Licence valid until {0}.",
+  "Licencia válida hasta el {0}."
+ ],
+ "Lieu": [
+  "Location",
+  "Lugar"
+ ],
+ "Livraison": [
+  "Delivery",
+  "Entrega"
+ ],
+ "Livraison enregistrée.": [
+  "Delivery recorded.",
+  "Entrega registrada."
+ ],
+ "Livraison sur le chantier": [
+  "Delivery to the site",
+  "Entrega en la obra"
+ ],
+ "Livré": [
+  "Delivered",
+  "Entregado"
+ ],
+ "Location": [
+  "Rental",
+  "Alquiler"
+ ],
+ "Location à {0} (machine n° {1})": [
+  "Rental to {0} (machine no. {1})",
+  "Alquiler a {0} (máquina n.º {1})"
+ ],
+ "Location introuvable.": [
+  "Rental not found.",
+  "Alquiler no encontrado."
+ ],
+ "Locations": [
+  "Rentals",
+  "Alquileres"
+ ],
+ "Locations de machines": [
+  "Machine rentals",
+  "Alquileres de máquinas"
+ ],
+ "Locations en cours": [
+  "Current rentals",
+  "Alquileres en curso"
+ ],
+ "Locations encaissées": [
+  "Rentals received",
+  "Alquileres cobrados"
+ ],
+ "Logiciel de comptabilité": [
+  "Accounting software",
+  "Software de contabilidad"
+ ],
+ "Longitude": [
+  "Longitude",
+  "Longitud"
+ ],
+ "Louer": [
+  "Rent out",
+  "Alquilar"
+ ],
+ "lui permet de lire ou d’enregistrer des données, un": [
+  "allows it to read or record data, a",
+  "le permite leer o registrar datos, un"
+ ],
+ "Machine": [
+  "Machine",
+  "Máquina"
+ ],
+ "Machine ajoutée : {0}": [
+  "Machine added: {0}",
+  "Máquina añadida: {0}"
+ ],
+ "Machine en panne, en entretien ou hors service : remettez-la en état (réparation faite, ou état « disponible ») avant de l’affecter.": [
+  "Machine broken down, under maintenance or out of service: restore it (repair done, or “available” status) before assigning it.",
+  "Máquina averiada, en mantenimiento o fuera de servicio: póngala en condiciones (reparación hecha o estado «disponible») antes de asignarla."
+ ],
+ "Machine inconnue.": [
+  "Unknown machine.",
+  "Máquina desconocida."
+ ],
+ "Machine introuvable.": [
+  "Machine not found.",
+  "Máquina no encontrada."
+ ],
+ "Machine n° {0} : {1}": [
+  "Machine no. {0}: {1}",
+  "Máquina n.º {0}: {1}"
+ ],
+ "machines": [
+  "machines",
+  "máquinas"
+ ],
+ "Machines": [
+  "Machines",
+  "Máquinas"
+ ],
+ "Machines disponibles": [
+  "Available machines",
+  "Máquinas disponibles"
+ ],
+ "Maçon": [
+  "Mason",
+  "Albañil"
+ ],
+ "Main-d'œuvre": [
+  "Labour",
+  "Mano de obra"
+ ],
+ "Maintenant": [
+  "Now",
+  "Ahora"
+ ],
+ "Manœuvre": [
+  "Labourer",
+  "Peón"
+ ],
+ "Marché": [
+  "Contract",
+  "Contrato"
+ ],
+ "Marque": [
+  "Make",
+  "Marca"
+ ],
+ "Marquer payé": [
+  "Mark as paid",
+  "Marcar como pagado"
+ ],
+ "Mascotte : cliquez pour changer de scène": [
+  "Mascot: click to change scene",
+  "Mascota: haga clic para cambiar de escena"
+ ],
+ "Masquer les étapes": [
+  "Hide the stages",
+  "Ocultar las etapas"
+ ],
+ "Matériau": [
+  "Material",
+  "Material"
+ ],
+ "Matériau inconnu.": [
+  "Unknown material.",
+  "Material desconocido."
+ ],
+ "Matériaux": [
+  "Materials",
+  "Materiales"
+ ],
+ "Md": [
+  "bn",
+  "mil M"
+ ],
+ "Menu": [
+  "Menu",
+  "Menú"
+ ],
+ "Menu violet, cartes blanches": [
+  "Purple menu, white cards",
+  "Menú violeta, tarjetas blancas"
+ ],
+ "Menuiserie et peinture": [
+  "Joinery and painting",
+  "Carpintería y pintura"
+ ],
+ "Menuisier": [
+  "Carpenter",
+  "Carpintero"
+ ],
+ "Merci pour votre paiement": [
+  "Thank you for your payment",
+  "Gracias por su pago"
+ ],
+ "Message (facultatif)": [
+  "Message (optional)",
+  "Mensaje (opcional)"
+ ],
+ "Méthode non autorisée.": [
+  "Method not allowed.",
+  "Método no permitido."
+ ],
+ "Métier": [
+  "Trade",
+  "Oficio"
+ ],
+ "Mise à jour disponible": [
+  "Update available",
+  "Actualización disponible"
+ ],
+ "Mobile Money ou virement": [
+  "Mobile Money or bank transfer",
+  "Mobile Money o transferencia"
+ ],
+ "Mode d'affichage": [
+  "Display mode",
+  "Modo de visualización"
+ ],
+ "Modèle": [
+  "Model",
+  "Modelo"
+ ],
+ "Modifier": [
+  "Edit",
+  "Modificar"
+ ],
+ "Modifier l'accès": [
+  "Edit access",
+  "Modificar el acceso"
+ ],
+ "Modifier l'étape": [
+  "Edit the stage",
+  "Modificar la etapa"
+ ],
+ "Modifier l'ouvrier": [
+  "Edit the worker",
+  "Modificar el obrero"
+ ],
+ "Modifier la dépense": [
+  "Edit the expense",
+  "Modificar el gasto"
+ ],
+ "Modifier la location": [
+  "Edit the rental",
+  "Modificar el alquiler"
+ ],
+ "Modifier la machine": [
+  "Edit the machine",
+  "Modificar la máquina"
+ ],
+ "Modifier le chantier": [
+  "Edit the site",
+  "Modificar la obra"
+ ],
+ "Mois": [
+  "Month",
+  "Mes"
+ ],
+ "mois ·": [
+  "month(s) ·",
+  "mes(es) ·"
+ ],
+ "Monnaie": [
+  "Currency",
+  "Moneda"
+ ],
+ "Montant": [
+  "Amount",
+  "Importe"
+ ],
+ "Montant (FCFA)": [
+  "Amount (FCFA)",
+  "Importe (FCFA)"
+ ],
+ "Montant à régler : {0}.": [
+  "Amount to pay: {0}.",
+  "Importe a pagar: {0}."
+ ],
+ "Montant du marché": [
+  "Contract amount",
+  "Importe del contrato"
+ ],
+ "Montant du marché (FCFA)": [
+  "Contract amount (FCFA)",
+  "Importe del contrato (FCFA)"
+ ],
+ "Montant invalide.": [
+  "Invalid amount.",
+  "Importe no válido."
+ ],
+ "Montant reçu (FCFA)": [
+  "Amount received (FCFA)",
+  "Importe recibido (FCFA)"
+ ],
+ "Moov Money": [
+  "Moov Money",
+  "Moov Money"
+ ],
+ "Mot de passe": [
+  "Password",
+  "Contraseña"
+ ],
+ "Mot de passe actuel": [
+  "Current password",
+  "Contraseña actual"
+ ],
+ "Mot de passe actuel incorrect.": [
+  "Incorrect current password.",
+  "Contraseña actual incorrecta."
+ ],
+ "Mot de passe changé": [
+  "Password changed",
+  "Contraseña cambiada"
+ ],
+ "mot de passe incorrect": [
+  "incorrect password",
+  "contraseña incorrecta"
+ ],
+ "Mot de passe incorrect : les intégrations restent verrouillées.": [
+  "Incorrect password: integrations remain locked.",
+  "Contraseña incorrecta: las integraciones siguen bloqueadas."
+ ],
+ "Mot de passe incorrect.": [
+  "Incorrect password.",
+  "Contraseña incorrecta."
+ ],
+ "Mot de passe modifié": [
+  "Password changed",
+  "Contraseña modificada"
+ ],
+ "Mot de passe ou code de vérification incorrect : les intégrations restent verrouillées.": [
+  "Incorrect password or verification code: integrations remain locked.",
+  "Contraseña o código de verificación incorrectos: las integraciones siguen bloqueadas."
+ ],
+ "mot de passe ou code incorrect": [
+  "incorrect password or code",
+  "contraseña o código incorrectos"
+ ],
+ "Mot de passe oublié": [
+  "Forgotten password",
+  "Contraseña olvidada"
+ ],
+ "Mot de passe oublié : aucun moyen d’envoyer un code (coordonnées de récupération ou envoi non configurés)": [
+  "Forgotten password: no way to send a code (recovery details or sending not set up)",
+  "Contraseña olvidada: ninguna forma de enviar un código (datos de recuperación o envío no configurados)"
+ ],
+ "Mot de passe oublié : code envoyé par {0}": [
+  "Forgotten password: code sent by {0}",
+  "Contraseña olvidada: código enviado por {0}"
+ ],
+ "Mot de passe oublié : envoi du code impossible (console injoignable)": [
+  "Forgotten password: unable to send the code (console unreachable)",
+  "Contraseña olvidada: envío del código imposible (consola inaccesible)"
+ ],
+ "Mot de passe oublié ?": [
+  "Forgot your password?",
+  "¿Olvidó su contraseña?"
+ ],
+ "Mot de passe provisoire": [
+  "Temporary password",
+  "Contraseña provisional"
+ ],
+ "Mot de passe réinitialisé avec un code de récupération (sessions fermées)": [
+  "Password reset with a recovery code (sessions closed)",
+  "Contraseña restablecida con un código de recuperación (sesiones cerradas)"
+ ],
+ "Mot de passe trop court : {0} caractères au moins.": [
+  "Password too short: at least {0} characters.",
+  "Contraseña demasiado corta: al menos {0} caracteres."
+ ],
+ "Mot de passe trop long (200 caractères au plus).": [
+  "Password too long (200 characters at most).",
+  "Contraseña demasiado larga (200 caracteres como máximo)."
+ ],
+ "Mot de passe trop long.": [
+  "Password too long.",
+  "Contraseña demasiado larga."
+ ],
+ "Mouvements": [
+  "Movements",
+  "Movimientos"
+ ],
+ "Moyen": [
+  "Method",
+  "Medio"
+ ],
+ "N° de transaction…": [
+  "Transaction no.…",
+  "N.º de transacción…"
+ ],
+ "Nature": [
+  "Type",
+  "Tipo"
+ ],
+ "Navigateur": [
+  "Browser",
+  "Navegador"
+ ],
+ "Navigation principale": [
+  "Main navigation",
+  "Navegación principal"
+ ],
+ "Navigation rapide": [
+  "Quick navigation",
+  "Navegación rápida"
+ ],
+ "Niveleuse": [
+  "Grader",
+  "Motoniveladora"
+ ],
+ "Nom": [
+  "Name",
+  "Nombre"
+ ],
+ "Nom de l'entreprise requis.": [
+  "Company name required.",
+  "Se requiere el nombre de la empresa."
+ ],
+ "Nom de l'étape requis.": [
+  "Stage name required.",
+  "Se requiere el nombre de la etapa."
+ ],
+ "Nom de l'ouvrier requis.": [
+  "Worker name required.",
+  "Se requiere el nombre del obrero."
+ ],
+ "Nom de la machine requis.": [
+  "Machine name required.",
+  "Se requiere el nombre de la máquina."
+ ],
+ "Nom du chantier": [
+  "Site name",
+  "Nombre de la obra"
+ ],
+ "Nom du client requis.": [
+  "Client name required.",
+  "Se requiere el nombre del cliente."
+ ],
+ "Nom du matériau requis.": [
+  "Material name required.",
+  "Se requiere el nombre del material."
+ ],
+ "Nom, client, lieu…": [
+  "Name, client, location…",
+  "Nombre, cliente, lugar…"
+ ],
+ "Nom, code, immatriculation…": [
+  "Name, code, registration…",
+  "Nombre, código, matrícula…"
+ ],
+ "Nommez la clé (ex. logiciel de comptabilité).": [
+  "Name the key (e.g. accounting software).",
+  "Ponga nombre a la clave (p. ej., software de contabilidad)."
+ ],
+ "non inclus": [
+  "not included",
+  "no incluido"
+ ],
+ "Non verrouillées": [
+  "Not locked",
+  "No bloqueadas"
+ ],
+ "Note": [
+  "Note",
+  "Nota"
+ ],
+ "Notes": [
+  "Notes",
+  "Notas"
+ ],
+ "Notification": [
+  "Notification",
+  "Notificación"
+ ],
+ "Notifications": [
+  "Notifications",
+  "Notificaciones"
+ ],
+ "Nous revenons vers vous très vite.": [
+  "We will get back to you very soon.",
+  "Le responderemos muy pronto."
+ ],
+ "Nouveau chantier": [
+  "New site",
+  "Nueva obra"
+ ],
+ "Nouveau matériau": [
+  "New material",
+  "Nuevo material"
+ ],
+ "Nouveau mot de passe": [
+  "New password",
+  "Nueva contraseña"
+ ],
+ "Nouveau rapport": [
+  "New report",
+  "Nuevo informe"
+ ],
+ "Nouveau rapport de chantier": [
+  "New site report",
+  "Nuevo informe de obra"
+ ],
+ "Nouveau sur IAM BTP ?": [
+  "New to IAM BTP?",
+  "¿Nuevo en IAM BTP?"
+ ],
+ "Nouveau webhook": [
+  "New webhook",
+  "Nuevo webhook"
+ ],
+ "Nouvel accès": [
+  "New access",
+  "Nuevo acceso"
+ ],
+ "Nouvel ouvrier": [
+  "New worker",
+  "Nuevo obrero"
+ ],
+ "Nouvelle clé": [
+  "New key",
+  "Nueva clave"
+ ],
+ "Nouvelle dépense": [
+  "New expense",
+  "Nuevo gasto"
+ ],
+ "Nouvelle étape": [
+  "New stage",
+  "Nueva etapa"
+ ],
+ "Nouvelle location": [
+  "New rental",
+  "Nuevo alquiler"
+ ],
+ "Nouvelle machine": [
+  "New machine",
+  "Nueva máquina"
+ ],
+ "Nuageux": [
+  "Cloudy",
+  "Nublado"
+ ],
+ "Numéro WhatsApp de récupération": [
+  "Recovery WhatsApp number",
+  "Número de WhatsApp de recuperación"
+ ],
+ "Numéro WhatsApp invalide (ex. +226 70 00 00 00).": [
+  "Invalid WhatsApp number (e.g. +226 70 00 00 00).",
+  "Número de WhatsApp no válido (p. ej., +226 70 00 00 00)."
+ ],
+ "Orage": [
+  "Thunderstorm",
+  "Tormenta"
+ ],
+ "Orange Money": [
+  "Orange Money",
+  "Orange Money"
+ ],
+ "Orange Money, Moov Money, Wave ou virement : envoyez votre demande, les modalités de paiement s’affichent, et": [
+  "Orange Money, Moov Money, Wave or bank transfer: send your request, the payment terms are displayed, and",
+  "Orange Money, Moov Money, Wave o transferencia: envíe su solicitud, se muestran las condiciones de pago, y"
+ ],
+ "ou": [
+  "or",
+  "o"
+ ],
+ "ou à {0}": [
+  "or at {0}",
+  "o en {0}"
+ ],
+ "ou écrivez à {0}": [
+  "or write to {0}",
+  "o escriba a {0}"
+ ],
+ "Où sont vos engins, combien ils tournent, ce qu'ils coûtent, et quand les entretenir.": [
+  "Where your equipment is, how much it runs, what it costs, and when to service it.",
+  "Dónde está su maquinaria, cuánto funciona, cuánto cuesta y cuándo mantenerla."
+ ],
+ "Ou votre nom, si vous suivez votre propre construction.": [
+  "Or your name, if you are following your own building project.",
+  "O su nombre, si sigue su propia construcción."
+ ],
+ "Ouagadougou": [
+  "Ouagadougou",
+  "Uagadugú"
+ ],
+ "outil": [
+  "tool",
+  "herramienta"
+ ],
+ "Ouverture du paiement…": [
+  "Opening payment…",
+  "Abriendo el pago…"
+ ],
+ "Ouvrier": [
+  "Worker",
+  "Obrero"
+ ],
+ "Ouvrier actif": [
+  "Active worker",
+  "Obrero activo"
+ ],
+ "Ouvrier introuvable.": [
+  "Worker not found.",
+  "Obrero no encontrado."
+ ],
+ "ouvriers": [
+  "workers",
+  "obreros"
+ ],
+ "Ouvriers": [
+  "Workers",
+  "Obreros"
+ ],
+ "Ouvriers et paie": [
+  "Workers and pay",
+  "Obreros y pagos"
+ ],
+ "Ouvriers et paie : pointez chaque jour, payez en un geste ; le coût entre dans le chantier.": [
+  "Workers and pay: record attendance every day, pay in one tap; the cost goes into the site.",
+  "Obreros y pagos: registre la asistencia cada día, pague con un gesto; el coste se suma a la obra."
+ ],
+ "Ouvriers présents": [
+  "Workers present",
+  "Obreros presentes"
+ ],
+ "Page introuvable": [
+  "Page not found",
+  "Página no encontrada"
+ ],
+ "Page introuvable.": [
+  "Page not found.",
+  "Página no encontrada."
+ ],
+ "Paie à régler": [
+  "Pay due",
+  "Pagos pendientes"
+ ],
+ "Paie d’un ouvrier versée": [
+  "Worker's pay paid out",
+  "Pago de un obrero abonado"
+ ],
+ "Paie de l'ouvrier n° {0} : {1}": [
+  "Pay for worker no. {0}: {1}",
+  "Pago del obrero n.º {0}: {1}"
+ ],
+ "Paie des ouvriers à régler :": [
+  "Workers' pay due:",
+  "Pagos de obreros pendientes:"
+ ],
+ "Paiement du client encaissé": [
+  "Client payment received",
+  "Pago del cliente cobrado"
+ ],
+ "Paiement par carte sécurisé par Stripe : la licence s’active d’elle-même.": [
+  "Card payment secured by Stripe: the licence activates itself.",
+  "Pago con tarjeta protegido por Stripe: la licencia se activa sola."
+ ],
+ "Paiements": [
+  "Payments",
+  "Pagos"
+ ],
+ "Paiements client": [
+  "Client payments",
+  "Pagos de clientes"
+ ],
+ "Paiements de vos chantiers en cours": [
+  "Payments for your sites in progress",
+  "Pagos de sus obras en curso"
+ ],
+ "Panne": [
+  "Breakdown",
+  "Avería"
+ ],
+ "par an": [
+  "per year",
+  "al año"
+ ],
+ "par e-mail ou WhatsApp": [
+  "by email or WhatsApp",
+  "por correo electrónico o WhatsApp"
+ ],
+ "par mois": [
+  "per month",
+  "al mes"
+ ],
+ "par rapport à hier, à la même heure": [
+  "compared with yesterday, at the same time",
+  "respecto a ayer, a la misma hora"
+ ],
+ "par rapport au mois dernier, à la même date": [
+  "compared with last month, on the same date",
+  "respecto al mes pasado, en la misma fecha"
+ ],
+ "par trimestre": [
+  "per quarter",
+  "por trimestre"
+ ],
+ "par WhatsApp": [
+  "by WhatsApp",
+  "por WhatsApp"
+ ],
+ "Paramètres": [
+  "Settings",
+  "Ajustes"
+ ],
+ "Parc de machines": [
+  "Machine fleet",
+  "Parque de máquinas"
+ ],
+ "Parc de machines : heures, carburant, entretiens, et alertes d’assurance et de visite technique.": [
+  "Machine fleet: hours, fuel, maintenance, and insurance and inspection alerts.",
+  "Parque de máquinas: horas, combustible, mantenimientos y alertas de seguro y de inspección técnica."
+ ],
+ "parle le protocole MCP : un assistant peut consulter vos données et agir pour vous, avec": [
+  "speaks the MCP protocol: an assistant can view your data and act for you, with",
+  "habla el protocolo MCP: un asistente puede consultar sus datos y actuar por usted, con"
+ ],
+ "Part payée": [
+  "Share paid",
+  "Parte pagada"
+ ],
+ "Partager": [
+  "Share",
+  "Compartir"
+ ],
+ "Payé": [
+  "Paid",
+  "Pagado"
+ ],
+ "Payé (FCFA)": [
+  "Paid (FCFA)",
+  "Pagado (FCFA)"
+ ],
+ "Payé par le client": [
+  "Paid by the client",
+  "Pagado por el cliente"
+ ],
+ "Payer {0} : {1} FCFA pour {2} jour(s) ?": [
+  "Pay {0}: {1} FCFA for {2} day(s)?",
+  "¿Pagar a {0}: {1} FCFA por {2} día(s)?"
+ ],
+ "Payer par carte": [
+  "Pay by card",
+  "Pagar con tarjeta"
+ ],
+ "Peintre": [
+  "Painter",
+  "Pintor"
+ ],
+ "Pelle CAT 320": [
+  "CAT 320 excavator",
+  "Excavadora CAT 320"
+ ],
+ "Pelle hydraulique": [
+  "Hydraulic excavator",
+  "Excavadora hidráulica"
+ ],
+ "Période": [
+  "Period",
+  "Período"
+ ],
+ "Personne pour l'instant.": [
+  "Nobody yet.",
+  "Nadie por ahora."
+ ],
+ "Pervenche douce, très sobre": [
+  "Soft periwinkle, very understated",
+  "Pervinca suave, muy sobrio"
+ ],
+ "Photo": [
+  "Photo",
+  "Foto"
+ ],
+ "Photo du chantier": [
+  "Site photo",
+  "Foto de la obra"
+ ],
+ "Photo indisponible": [
+  "Photo unavailable",
+  "Foto no disponible"
+ ],
+ "Photo indisponible (connexion coupée ou photo supprimée).": [
+  "Photo unavailable (connection lost or photo deleted).",
+  "Foto no disponible (conexión interrumpida o foto eliminada)."
+ ],
+ "Photo introuvable.": [
+  "Photo not found.",
+  "Foto no encontrada."
+ ],
+ "Photos": [
+  "Photos",
+  "Fotos"
+ ],
+ "Planning": [
+  "Schedule",
+  "Planificación"
+ ],
+ "Plomberie et électricité": [
+  "Plumbing and electrics",
+  "Fontanería y electricidad"
+ ],
+ "Plombier": [
+  "Plumber",
+  "Fontanero"
+ ],
+ "Pluie": [
+  "Rain",
+  "Lluvia"
+ ],
+ "Plus de 24 heures sur une journée : vérifiez la saisie.": [
+  "More than 24 hours in one day: check the entry.",
+  "Más de 24 horas en un día: revise lo introducido."
+ ],
+ "plus de 3 jours": [
+  "more than 3 days",
+  "más de 3 días"
+ ],
+ "Plus tard": [
+  "Later",
+  "Más tarde"
+ ],
+ "Pneus / chenilles": [
+  "Tyres / tracks",
+  "Neumáticos / orugas"
+ ],
+ "Pointage": [
+  "Attendance",
+  "Asistencia"
+ ],
+ "Pointage : 0, ½ ou 1 journée par ouvrier.": [
+  "Attendance: 0, ½ or 1 day per worker.",
+  "Asistencia: 0, ½ o 1 jornada por obrero."
+ ],
+ "Pointage et paie": [
+  "Attendance and pay",
+  "Asistencia y pagos"
+ ],
+ "Position": [
+  "Position",
+  "Posición"
+ ],
+ "Position GPS": [
+  "GPS position",
+  "Posición GPS"
+ ],
+ "Position indisponible : autorisez la localisation ou saisissez-la à la main.": [
+  "Position unavailable: allow location access or enter it by hand.",
+  "Posición no disponible: permita la ubicación o introdúzcala a mano."
+ ],
+ "PostgreSQL": [
+  "PostgreSQL",
+  "PostgreSQL"
+ ],
+ "pour {0} mois": [
+  "for {0} month(s)",
+  "por {0} mes(es)"
+ ],
+ "pour choisir un nouveau mot de passe.": [
+  "to choose a new password.",
+  "para elegir una nueva contraseña."
+ ],
+ "Pour estimer le coût sur les chantiers.": [
+  "To estimate the cost on sites.",
+  "Para estimar el coste en las obras."
+ ],
+ "pour faire le pointage.": [
+  "to record attendance.",
+  "para registrar la asistencia."
+ ],
+ "Pour l’avoir sur l’écran d’accueil : touchez": [
+  "To add it to your home screen: tap",
+  "Para tenerla en la pantalla de inicio: toque"
+ ],
+ "Pour le payer par Orange Money ou Moov Money": [
+  "To pay it by Orange Money or Moov Money",
+  "Para pagarla con Orange Money o Moov Money"
+ ],
+ "Pour quel chantier ?": [
+  "For which site?",
+  "¿Para qué obra?"
+ ],
+ "Première ouverture": [
+  "First launch",
+  "Primera apertura"
+ ],
+ "Prendre ma position actuelle": [
+  "Use my current position",
+  "Usar mi posición actual"
+ ],
+ "Préparation de votre démonstration…": [
+  "Preparing your demonstration…",
+  "Preparando su demostración…"
+ ],
+ "Présence de {0}": [
+  "Attendance on {0}",
+  "Asistencia del {0}"
+ ],
+ "présent(s)": [
+  "present",
+  "presente(s)"
+ ],
+ "Prévu": [
+  "Planned",
+  "Previsto"
+ ],
+ "Prix d'achat (FCFA)": [
+  "Purchase price (FCFA)",
+  "Precio de compra (FCFA)"
+ ],
+ "Prix habituel (FCFA)": [
+  "Usual price (FCFA)",
+  "Precio habitual (FCFA)"
+ ],
+ "Prix unitaire (FCFA)": [
+  "Unit price (FCFA)",
+  "Precio unitario (FCFA)"
+ ],
+ "Prochain entretien dans (h)": [
+  "Next maintenance in (h)",
+  "Próximo mantenimiento en (h)"
+ ],
+ "Quantité invalide.": [
+  "Invalid quantity.",
+  "Cantidad no válida."
+ ],
+ "Quantité{0}": [
+  "Quantity{0}",
+  "Cantidad{0}"
+ ],
+ "Quartier, ville": [
+  "Neighbourhood, town",
+  "Barrio, ciudad"
+ ],
+ "Quitter": [
+  "Leave",
+  "Salir"
+ ],
+ "Rapport de chantier": [
+  "Site report",
+  "Informe de obra"
+ ],
+ "Rapport du jour": [
+  "Today's report",
+  "Informe del día"
+ ],
+ "Rapport du jour : {0}": [
+  "Today's report: {0}",
+  "Informe del día: {0}"
+ ],
+ "Rapport du jour reçu": [
+  "Daily report received",
+  "Informe del día recibido"
+ ],
+ "Rapport introuvable.": [
+  "Report not found.",
+  "Informe no encontrado."
+ ],
+ "Rapports, photos, dépenses et pointages de ce chantier seront effacés.": [
+  "This site's reports, photos, expenses and attendance will be deleted.",
+  "Se borrarán los informes, fotos, gastos y asistencias de esta obra."
+ ],
+ "Réactiver": [
+  "Reactivate",
+  "Reactivar"
+ ],
+ "Recevoir les notifications ?": [
+  "Receive notifications?",
+  "¿Recibir las notificaciones?"
+ ],
+ "Recevoir un code": [
+  "Get a code",
+  "Recibir un código"
+ ],
+ "Recharger": [
+  "Reload",
+  "Recargar"
+ ],
+ "Recharger maintenant": [
+  "Reload now",
+  "Recargar ahora"
+ ],
+ "Recherche": [
+  "Search",
+  "Búsqueda"
+ ],
+ "Rechercher": [
+  "Search",
+  "Buscar"
+ ],
+ "Rechercher « {0} » dans les chantiers": [
+  "Search sites for “{0}”",
+  "Buscar «{0}» en las obras"
+ ],
+ "Rechercher (Ctrl+K)": [
+  "Search (Ctrl+K)",
+  "Buscar (Ctrl+K)"
+ ],
+ "Récupération du mot de passe": [
+  "Password recovery",
+  "Recuperación de la contraseña"
+ ],
+ "Réduire": [
+  "Collapse",
+  "Reducir"
+ ],
+ "Réessayer": [
+  "Try again",
+  "Reintentar"
+ ],
+ "Référence": [
+  "Reference",
+  "Referencia"
+ ],
+ "Réglages": [
+  "Settings",
+  "Ajustes"
+ ],
+ "Relevé : {0}": [
+  "Reading: {0}",
+  "Lectura: {0}"
+ ],
+ "Relevé du jour": [
+  "Today's reading",
+  "Lectura del día"
+ ],
+ "Relevé introuvable.": [
+  "Reading not found.",
+  "Lectura no encontrada."
+ ],
+ "Relier un assistant (Claude, ChatGPT, Cursor…)": [
+  "Connect an assistant (Claude, ChatGPT, Cursor…)",
+  "Conectar un asistente (Claude, ChatGPT, Cursor…)"
+ ],
+ "Reliez": [
+  "Connect",
+  "Conecte"
+ ],
+ "Remarque": [
+  "Remark",
+  "Observación"
+ ],
+ "Rendue le {0}": [
+  "Returned on {0}",
+  "Devuelta el {0}"
+ ],
+ "Rendues": [
+  "Returned",
+  "Devueltas"
+ ],
+ "Renouveler": [
+  "Renew",
+  "Renovar"
+ ],
+ "Rénovation": [
+  "Renovation",
+  "Renovación"
+ ],
+ "renvoi possible dans {0} s": [
+  "resend possible in {0} s",
+  "reenvío posible en {0} s"
+ ],
+ "renvoyer un code": [
+  "resend a code",
+  "reenviar un código"
+ ],
+ "Réparation": [
+  "Repair",
+  "Reparación"
+ ],
+ "Replier la section « {0} »": [
+  "Collapse the “{0}” section",
+  "Plegar la sección «{0}»"
+ ],
+ "Replier le menu": [
+  "Collapse the menu",
+  "Plegar el menú"
+ ],
+ "Réponse :": [
+  "Response:",
+  "Respuesta:"
+ ],
+ "Réponse inattendue du serveur (HTTP {0}).": [
+  "Unexpected server response (HTTP {0}).",
+  "Respuesta inesperada del servidor (HTTP {0})."
+ ],
+ "Requête trop volumineuse.": [
+  "Request too large.",
+  "Solicitud demasiado grande."
+ ],
+ "Réservé à l'administrateur de l'entreprise.": [
+  "Restricted to the company administrator.",
+  "Reservado al administrador de la empresa."
+ ],
+ "Réservé à l’administrateur.": [
+  "Restricted to the administrator.",
+  "Reservado al administrador."
+ ],
+ "Ressource inconnue.": [
+  "Unknown resource.",
+  "Recurso desconocido."
+ ],
+ "Reste": [
+  "Remaining",
+  "Resto"
+ ],
+ "Reste à encaisser :": [
+  "Still to collect:",
+  "Pendiente de cobro:"
+ ],
+ "Reste à payer": [
+  "Still to pay",
+  "Pendiente de pago"
+ ],
+ "Reste dû : {0} FCFA": [
+  "Outstanding: {0} FCFA",
+  "Saldo pendiente: {0} FCFA"
+ ],
+ "Reste dû (FCFA)": [
+  "Outstanding (FCFA)",
+  "Saldo pendiente (FCFA)"
+ ],
+ "Retard de livraison du ciment, panne de la bétonnière…": [
+  "Late cement delivery, concrete mixer breakdown…",
+  "Retraso en la entrega del cemento, avería de la hormigonera…"
+ ],
+ "Retirer": [
+  "Remove",
+  "Retirar"
+ ],
+ "Retirer « {0} » du parc ?": [
+  "Remove “{0}” from the fleet?",
+  "¿Retirar «{0}» del parque?"
+ ],
+ "Retirer du parc": [
+  "Remove from the fleet",
+  "Retirar del parque"
+ ],
+ "Retirer la photo": [
+  "Remove the photo",
+  "Quitar la foto"
+ ],
+ "Retour": [
+  "Back",
+  "Volver"
+ ],
+ "Retour à la connexion": [
+  "Back to sign-in",
+  "Volver al inicio de sesión"
+ ],
+ "Retour de {0} chez vous aujourd'hui ?": [
+  "{0} returned to you today?",
+  "¿Devolución de {0} hoy?"
+ ],
+ "Retour de la machine": [
+  "Machine return",
+  "Devolución de la máquina"
+ ],
+ "Reverrouiller maintenant": [
+  "Lock again now",
+  "Volver a bloquear ahora"
+ ],
+ "Révoquée": [
+  "Revoked",
+  "Revocada"
+ ],
+ "Révoquer": [
+  "Revoke",
+  "Revocar"
+ ],
+ "Rien à exporter.": [
+  "Nothing to export.",
+  "Nada que exportar."
+ ],
+ "Rien à signaler : budgets tenus, machines à jour.": [
+  "Nothing to report: budgets on track, machines up to date.",
+  "Nada que señalar: presupuestos respetados, máquinas al día."
+ ],
+ "Rien hier à la même heure": [
+  "Nothing yesterday at the same time",
+  "Nada ayer a la misma hora"
+ ],
+ "Rien le mois dernier à la même date": [
+  "Nothing last month on the same date",
+  "Nada el mes pasado en la misma fecha"
+ ],
+ "Rien reçu ? Vérifiez vos courriers indésirables,": [
+  "Nothing received? Check your spam folder,",
+  "¿No ha recibido nada? Revise su correo no deseado,"
+ ],
+ "Rôle": [
+  "Role",
+  "Rol"
+ ],
+ "Route / voirie": [
+  "Roads",
+  "Carreteras / vías"
+ ],
+ "s’active dans un instant : cette page se met à jour toute seule.": [
+  "activates in a moment: this page updates by itself.",
+  "se activa en un momento: esta página se actualiza sola."
+ ],
+ "Saisissez le code à 6 chiffres reçu.": [
+  "Enter the 6-digit code you received.",
+  "Introduzca el código de 6 dígitos recibido."
+ ],
+ "Saisissez le code d'installation fourni avec le serveur.": [
+  "Enter the setup code provided with the server.",
+  "Introduzca el código de instalación incluido con el servidor."
+ ],
+ "Saisissez votre identifiant, votre e-mail ou votre numéro de téléphone : vous recevrez un code": [
+  "Enter your username, email or phone number: you will receive a code",
+  "Introduzca su usuario, su correo o su número de teléfono: recibirá un código"
+ ],
+ "Saisit les rapports, dépenses, pointages et relevés de machines. Ne voit ni les encaissements des clients ni la paie des ouvriers.": [
+  "Records reports, expenses, attendance and machine readings. Sees neither client payments nor workers' pay.",
+  "Registra informes, gastos, asistencias y lecturas de máquinas. No ve los cobros de clientes ni los pagos de obreros."
+ ],
+ "Sans dates, absents du planning :": [
+  "No dates, not on the schedule:",
+  "Sin fechas, fuera de la planificación:"
+ ],
+ "Sans licence": [
+  "No licence",
+  "Sin licencia"
+ ],
+ "sans objet": [
+  "not applicable",
+  "no aplica"
+ ],
+ "Sans saisie :": [
+  "Not entered:",
+  "Sin registrar:"
+ ],
+ "Se connecter": [
+  "Sign in",
+  "Iniciar sesión"
+ ],
+ "Secret": [
+  "Secret",
+  "Secreto"
+ ],
+ "Secret de signature": [
+  "Signing secret",
+  "Secreto de firma"
+ ],
+ "Secret illisible : la clé de chiffrement du serveur (SECRETS_KEY) est absente ou a changé. Saisissez-le de nouveau.": [
+  "Unreadable secret: the server encryption key (SECRETS_KEY) is missing or has changed. Enter it again.",
+  "Secreto ilegible: la clave de cifrado del servidor (SECRETS_KEY) falta o ha cambiado. Introdúzcalo de nuevo."
+ ],
+ "SECRETS_KEY trop courte : 32 caractères au moins (ex. openssl rand -hex 32).": [
+  "SECRETS_KEY too short: at least 32 characters (e.g. openssl rand -hex 32).",
+  "SECRETS_KEY demasiado corta: al menos 32 caracteres (p. ej., openssl rand -hex 32)."
+ ],
+ "Sécurité": [
+  "Security",
+  "Seguridad"
+ ],
+ "Serveur": [
+  "Server",
+  "Servidor"
+ ],
+ "Serveur :": [
+  "Server:",
+  "Servidor:"
+ ],
+ "Serveur IAM BTP injoignable : vérifiez votre connexion Internet.": [
+  "IAM BTP server unreachable: check your Internet connection.",
+  "Servidor IAM BTP inaccesible: compruebe su conexión a Internet."
+ ],
+ "Service indisponible pour le moment.": [
+  "Service unavailable at the moment.",
+  "Servicio no disponible por el momento."
+ ],
+ "Session absente": [
+  "No session",
+  "Sin sesión"
+ ],
+ "Session expirée, veuillez vous reconnecter.": [
+  "Session expired, please sign in again.",
+  "Sesión vencida, vuelva a iniciar sesión."
+ ],
+ "Session inconnue.": [
+  "Unknown session.",
+  "Sesión desconocida."
+ ],
+ "Seul l’administrateur de l’espace peut acheter une formule.": [
+  "Only the workspace administrator can buy a plan.",
+  "Solo el administrador del espacio puede comprar un plan."
+ ],
+ "Seul l’administrateur de votre espace peut choisir une formule.": [
+  "Only your workspace administrator can choose a plan.",
+  "Solo el administrador de su espacio puede elegir un plan."
+ ],
+ "Seul l'administrateur peut supprimer un chantier.": [
+  "Only the administrator can delete a site.",
+  "Solo el administrador puede eliminar una obra."
+ ],
+ "Si un compte correspond à «": [
+  "If an account matches “",
+  "Si una cuenta corresponde a «"
+ ],
+ "Sombre": [
+  "Dark",
+  "Oscuro"
+ ],
+ "Soudeur": [
+  "Welder",
+  "Soldador"
+ ],
+ "Sous-traitance": [
+  "Subcontracting",
+  "Subcontratación"
+ ],
+ "Soyez prévenu sur cet appareil de ce qui compte (": [
+  "Be notified on this device of what matters (",
+  "Reciba avisos en este dispositivo de lo importante ("
+ ],
+ "Stock insuffisant sur ce chantier : il reste {0} {1} de {2}.": [
+  "Not enough stock on this site: {0} {1} of {2} left.",
+  "Stock insuficiente en esta obra: quedan {0} {1} de {2}."
+ ],
+ "Suit uniquement ses chantiers : avancement, photos, paiements. Aucune modification.": [
+  "Follows only their own sites: progress, photos, payments. No changes.",
+  "Sigue solo sus obras: avance, fotos, pagos. Ninguna modificación."
+ ],
+ "Supprimer": [
+  "Delete",
+  "Eliminar"
+ ],
+ "Supprimer ce rapport et ses photos ?": [
+  "Delete this report and its photos?",
+  "¿Eliminar este informe y sus fotos?"
+ ],
+ "Supprimer ce relevé ?": [
+  "Delete this reading?",
+  "¿Eliminar esta lectura?"
+ ],
+ "Supprimer cet encaissement ?": [
+  "Delete this payment?",
+  "¿Eliminar este cobro?"
+ ],
+ "Supprimer cette intervention ?": [
+  "Delete this maintenance record?",
+  "¿Eliminar esta intervención?"
+ ],
+ "Supprimer cette location ?": [
+  "Delete this rental?",
+  "¿Eliminar este alquiler?"
+ ],
+ "Supprimer définitivement le chantier « {0} » ?": [
+  "Permanently delete the site “{0}”?",
+  "¿Eliminar definitivamente la obra «{0}»?"
+ ],
+ "Supprimer l'étape « {0} » ?": [
+  "Delete the stage “{0}”?",
+  "¿Eliminar la etapa «{0}»?"
+ ],
+ "Supprimer la dépense « {0} » ?": [
+  "Delete the expense “{0}”?",
+  "¿Eliminar el gasto «{0}»?"
+ ],
+ "Supprimer le rapport": [
+  "Delete the report",
+  "Eliminar el informe"
+ ],
+ "sur": [
+  "on",
+  "en"
+ ],
+ "sur « {0} »": [
+  "on “{0}”",
+  "en «{0}»"
+ ],
+ "sur cet appareil ?": [
+  "on this device?",
+  "en este dispositivo?"
+ ],
+ "Sur chantier": [
+  "On site",
+  "En obra"
+ ],
+ "sur WhatsApp": [
+  "on WhatsApp",
+  "por WhatsApp"
+ ],
+ "Suspendu": [
+  "Suspended",
+  "Suspendido"
+ ],
+ "Suspendus": [
+  "Suspended",
+  "Suspendidos"
+ ],
+ "Tableau": [
+  "Table",
+  "Tabla"
+ ],
+ "Tableau de bord": [
+  "Dashboard",
+  "Panel"
+ ],
+ "Tarif / jour": [
+  "Rate / day",
+  "Tarifa / día"
+ ],
+ "Tarif de location / jour (FCFA)": [
+  "Rental rate / day (FCFA)",
+  "Tarifa de alquiler / día (FCFA)"
+ ],
+ "Tarif journalier (FCFA)": [
+  "Daily rate (FCFA)",
+  "Tarifa diaria (FCFA)"
+ ],
+ "Tarif par jour (FCFA)": [
+  "Rate per day (FCFA)",
+  "Tarifa por día (FCFA)"
+ ],
+ "Télécharger": [
+  "Download",
+  "Descargar"
+ ],
+ "Télécharger la mise à jour": [
+  "Download the update",
+  "Descargar la actualización"
+ ],
+ "Téléphone": [
+  "Phone",
+  "Teléfono"
+ ],
+ "Téléphone du client": [
+  "Client's phone",
+  "Teléfono del cliente"
+ ],
+ "Téléphone ou WhatsApp": [
+  "Phone or WhatsApp",
+  "Teléfono o WhatsApp"
+ ],
+ "Terminé": [
+  "Completed",
+  "Terminada"
+ ],
+ "Terminés": [
+  "Completed",
+  "Terminadas"
+ ],
+ "Tester": [
+  "Test",
+  "Probar"
+ ],
+ "Thème de couleurs": [
+  "Colour theme",
+  "Tema de colores"
+ ],
+ "Total :": [
+  "Total:",
+  "Total:"
+ ],
+ "Total {0} {1}": [
+  "Total {0} {1}",
+  "Total {0} {1}"
+ ],
+ "Total à régler :": [
+  "Total to pay:",
+  "Total a pagar:"
+ ],
+ "Tous": [
+  "All",
+  "Todos"
+ ],
+ "Tous les chantiers": [
+  "All sites",
+  "Todas las obras"
+ ],
+ "tous les événements": [
+  "all events",
+  "todos los eventos"
+ ],
+ "Tous présents": [
+  "All present",
+  "Todos presentes"
+ ],
+ "Tout est à jour.": [
+  "Everything is up to date.",
+  "Todo está al día."
+ ],
+ "Tout est ouvert pendant l’essai : encore {0} jour{1}. Ensuite, la version gratuite garde vos données avec des limites réduites.": [
+  "Everything is unlocked during the trial: {0} day{1} left. After that, the free version keeps your data with reduced limits.",
+  "Todo está abierto durante la prueba: quedan {0} día{1}. Después, la versión gratuita conserva sus datos con límites reducidos."
+ ],
+ "Tout l'accès : équipe, chantiers, encaissements, paie, machines, paramètres.": [
+  "Full access: team, sites, payments received, pay, machines, settings.",
+  "Acceso total: equipo, obras, cobros, pagos, máquinas, ajustes."
+ ],
+ "Tout se suit aussi depuis le téléphone.": [
+  "Everything can also be followed from the phone.",
+  "Todo se sigue también desde el teléfono."
+ ],
+ "Toutes": [
+  "All",
+  "Todas"
+ ],
+ "Toutes les natures": [
+  "All types",
+  "Todos los tipos"
+ ],
+ "Transport": [
+  "Transport",
+  "Transporte"
+ ],
+ "Travaux réalisés": [
+  "Work done",
+  "Trabajos realizados"
+ ],
+ "Trop d’appels : 120 par minute au plus.": [
+  "Too many calls: 120 per minute at most.",
+  "Demasiadas llamadas: 120 por minuto como máximo."
+ ],
+ "Trop d’essais : 10 par minute au plus.": [
+  "Too many attempts: 10 per minute at most.",
+  "Demasiados intentos: 10 por minuto como máximo."
+ ],
+ "Trop d’essais : réessayez dans un quart d’heure.": [
+  "Too many attempts: try again in a quarter of an hour.",
+  "Demasiados intentos: vuelva a intentarlo dentro de un cuarto de hora."
+ ],
+ "Trop d’essais depuis cet appareil : réessayez dans une heure.": [
+  "Too many attempts from this device: try again in an hour.",
+  "Demasiados intentos desde este dispositivo: vuelva a intentarlo dentro de una hora."
+ ],
+ "Trop d'inscriptions depuis cette adresse. Réessayez dans une heure.": [
+  "Too many sign-ups from this address. Try again in an hour.",
+  "Demasiadas inscripciones desde esta dirección. Vuelva a intentarlo dentro de una hora."
+ ],
+ "Trop de demandes depuis cet appareil : réessayez dans une heure.": [
+  "Too many requests from this device: try again in an hour.",
+  "Demasiadas solicitudes desde este dispositivo: vuelva a intentarlo dentro de una hora."
+ ],
+ "Trop de demandes depuis cette connexion : réessayez dans une heure.": [
+  "Too many requests from this connection: try again in an hour.",
+  "Demasiadas solicitudes desde esta conexión: vuelva a intentarlo dentro de una hora."
+ ],
+ "Trop de requêtes. Patientez une minute.": [
+  "Too many requests. Wait a minute.",
+  "Demasiadas solicitudes. Espere un minuto."
+ ],
+ "Trop de tentatives de connexion. Réessayez dans 15 minutes.": [
+  "Too many sign-in attempts. Try again in 15 minutes.",
+  "Demasiados intentos de inicio de sesión. Vuelva a intentarlo dentro de 15 minutos."
+ ],
+ "Trop de tentatives sur ce compte. Réessayez dans 15 minutes.": [
+  "Too many attempts on this account. Try again in 15 minutes.",
+  "Demasiados intentos en esta cuenta. Vuelva a intentarlo dentro de 15 minutos."
+ ],
+ "Type": [
+  "Type",
+  "Tipo"
+ ],
+ "Un administrateur": [
+  "An administrator",
+  "Un administrador"
+ ],
+ "Un ancien ouvrier n'apparaît plus dans le pointage.": [
+  "A former worker no longer appears in attendance.",
+  "Un antiguo obrero ya no aparece en la asistencia."
+ ],
+ "Un instant…": [
+  "One moment…",
+  "Un momento…"
+ ],
+ "Un ouvrier est déjà pointé {0} ce jour-là : une journée au plus, tous chantiers confondus.": [
+  "A worker is already recorded {0} that day: one day at most, across all sites.",
+  "Un obrero ya está registrado {0} ese día: una jornada como máximo, sumando todas las obras."
+ ],
+ "une fois": [
+  "once",
+  "una vez"
+ ],
+ "Une fois vos clés et webhooks réglés, verrouillez-les : chaque modification demandera alors votre mot de passe, restera possible 15 minutes, sera inscrite au journal et signalée aux autres administrateurs.": [
+  "Once your keys and webhooks are set up, lock them: every change will then require your password, remain possible for 15 minutes, be written to the log and reported to the other administrators.",
+  "Una vez configuradas sus claves y webhooks, bloquéelos: cada cambio pedirá entonces su contraseña, será posible durante 15 minutos, quedará anotado en el registro y se avisará a los demás administradores."
+ ],
+ "Une icône sur l’écran d’accueil et l’application en plein écran, sans rien télécharger : elle se met à jour toute seule.": [
+  "An icon on the home screen and the app in full screen, with nothing to download: it updates by itself.",
+  "Un icono en la pantalla de inicio y la aplicación a pantalla completa, sin descargar nada: se actualiza sola."
+ ],
+ "Une location se crée dans Locations (client, dates, tarif).": [
+  "A rental is created in Rentals (client, dates, rate).",
+  "Un alquiler se crea en Alquileres (cliente, fechas, tarifa)."
+ ],
+ "Une nouvelle version est en ligne : rechargez pour en profiter. Vos données ne sont pas concernées.": [
+  "A new version is online: reload to use it. Your data is not affected.",
+  "Hay una nueva versión en línea: recargue para aprovecharla. Sus datos no se ven afectados."
+ ],
+ "Une nouvelle version est en ligne. Rechargez la page pour en profiter : vos données ne sont pas concernées.": [
+  "A new version is online. Reload the page to use it: your data is not affected.",
+  "Hay una nueva versión en línea. Recargue la página para aprovecharla: sus datos no se ven afectados."
+ ],
+ "Une nouvelle version pour {0} est prête. La page de téléchargement s’ouvre ; installez-la par-dessus l’application actuelle, vos données sont conservées.": [
+  "A new version for {0} is ready. The download page opens; install it over the current app, your data is kept.",
+  "Una nueva versión para {0} está lista. Se abre la página de descarga; instálela sobre la aplicación actual, sus datos se conservan."
+ ],
+ "Une panne non réparée met la machine « En panne ». Une réparation faite la remet en service ; un entretien fait relance le compte avant le prochain.": [
+  "An unrepaired breakdown sets the machine to “Broken down”. A completed repair puts it back in service; a completed maintenance restarts the countdown to the next one.",
+  "Una avería no reparada pone la máquina en «Averiada». Una reparación hecha la devuelve al servicio; un mantenimiento hecho reinicia la cuenta hasta el siguiente."
+ ],
+ "Une précision, une question…": [
+  "A detail, a question…",
+  "Una precisión, una pregunta…"
+ ],
+ "Une question ?": [
+  "A question?",
+  "¿Una pregunta?"
+ ],
+ "Une tâche de moins, ça se fête.": [
+  "One less task, that's worth celebrating.",
+  "Una tarea menos, hay que celebrarlo."
+ ],
+ "Unité": [
+  "Unit",
+  "Unidad"
+ ],
+ "Utilisateur introuvable.": [
+  "User not found.",
+  "Usuario no encontrado."
+ ],
+ "utilisateurs": [
+  "users",
+  "usuarios"
+ ],
+ "Utilisé": [
+  "Used",
+  "Usado"
+ ],
+ "utilisée le {0}": [
+  "used on {0}",
+  "usada el {0}"
+ ],
+ "Utiliser ce serveur": [
+  "Use this server",
+  "Usar este servidor"
+ ],
+ "Valeur hors limites ou date impossible : vérifiez les montants, quantités et dates saisis.": [
+  "Value out of range or impossible date: check the amounts, quantities and dates entered.",
+  "Valor fuera de límites o fecha imposible: revise los importes, cantidades y fechas introducidos."
+ ],
+ "Valeur livrée": [
+  "Delivered value",
+  "Valor entregado"
+ ],
+ "Valider": [
+  "Confirm",
+  "Validar"
+ ],
+ "Véhicule léger": [
+  "Light vehicle",
+  "Vehículo ligero"
+ ],
+ "Vent / poussière": [
+  "Wind / dust",
+  "Viento / polvo"
+ ],
+ "Vérification…": [
+  "Checking…",
+  "Verificando…"
+ ],
+ "Vérifiez l’en-tête X-IAM-Signature-V2 : sha256=HMAC-SHA256(secret, X-IAM-Timestamp + \".\" + corps de la requête), et refusez un horodatage écarté de plus de 300 secondes.": [
+  "Check the X-IAM-Signature-V2 header: sha256=HMAC-SHA256(secret, X-IAM-Timestamp + \".\" + request body), and reject a timestamp more than 300 seconds off.",
+  "Verifique el encabezado X-IAM-Signature-V2: sha256=HMAC-SHA256(secreto, X-IAM-Timestamp + \".\" + cuerpo de la solicitud), y rechace una marca de tiempo desviada más de 300 segundos."
+ ],
+ "Verrouillées": [
+  "Locked",
+  "Bloqueadas"
+ ],
+ "Verrouiller": [
+  "Lock",
+  "Bloquear"
+ ],
+ "Version {0} vers version {1}": [
+  "Version {0} to version {1}",
+  "Versión {0} a versión {1}"
+ ],
+ "Version de démonstration": [
+  "Demo version",
+  "Versión de demostración"
+ ],
+ "Version de démonstration : afficher les détails": [
+  "Demo version: show details",
+  "Versión de demostración: mostrar los detalles"
+ ],
+ "Version de démonstration : API et webhooks se configurent sur votre compte réel.": [
+  "Demo version: the API and webhooks are set up on your real account.",
+  "Versión de demostración: la API y los webhooks se configuran en su cuenta real."
+ ],
+ "Version de démonstration : aucune limite, aucun paiement.": [
+  "Demo version: no limits, no payment.",
+  "Versión de demostración: sin límites, sin pago."
+ ],
+ "Version de démonstration : pas de récupération de mot de passe.": [
+  "Demo version: no password recovery.",
+  "Versión de demostración: sin recuperación de contraseña."
+ ],
+ "Version gratuite": [
+  "Free version",
+  "Versión gratuita"
+ ],
+ "Version gratuite : vos données sont gardées, avec des limites réduites. Une formule lève ces limites.": [
+  "Free version: your data is kept, with reduced limits. A plan removes these limits.",
+  "Versión gratuita: sus datos se conservan, con límites reducidos. Un plan elimina esos límites."
+ ],
+ "Vidange": [
+  "Oil change",
+  "Cambio de aceite"
+ ],
+ "Vidange / entretien périodique. 0 pour ne pas suivre.": [
+  "Oil change / scheduled maintenance. 0 to not track.",
+  "Cambio de aceite / mantenimiento periódico. 0 para no seguirlo."
+ ],
+ "Vidange moteur + filtres, flexible hydraulique remplacé…": [
+  "Engine oil change + filters, hydraulic hose replaced…",
+  "Cambio de aceite del motor + filtros, latiguillo hidráulico sustituido…"
+ ],
+ "Vide : attribué automatiquement.": [
+  "Empty: assigned automatically.",
+  "Vacío: se asigna automáticamente."
+ ],
+ "Vide : inchangé.": [
+  "Empty: unchanged.",
+  "Vacío: sin cambios."
+ ],
+ "Villa / maison": [
+  "Villa / house",
+  "Chalé / casa"
+ ],
+ "Villa R+1 Ouaga 2000": [
+  "Two-storey villa, Ouaga 2000",
+  "Chalé de dos plantas, Ouaga 2000"
+ ],
+ "Virement": [
+  "Bank transfer",
+  "Transferencia"
+ ],
+ "Visible par le client": [
+  "Visible to the client",
+  "Visible para el cliente"
+ ],
+ "Visite technique": [
+  "Technical inspection",
+  "Inspección técnica"
+ ],
+ "Visite technique :": [
+  "Technical inspection:",
+  "Inspección técnica:"
+ ],
+ "Visite technique jusqu'au": [
+  "Technical inspection valid until",
+  "Inspección técnica válida hasta el"
+ ],
+ "voir": [
+  "see",
+  "ver"
+ ],
+ "Voir les chantiers": [
+  "View sites",
+  "Ver las obras"
+ ],
+ "Voir les étapes": [
+  "Show the stages",
+  "Ver las etapas"
+ ],
+ "Vos chantiers : avancement, photos et paiements.": [
+  "Your sites: progress, photos and payments.",
+  "Sus obras: avance, fotos y pagos."
+ ],
+ "Vos engins loués à d'autres entreprises : durée, montant, paiements et retours.": [
+  "Your equipment rented to other companies: duration, amount, payments and returns.",
+  "Su maquinaria alquilada a otras empresas: duración, importe, pagos y devoluciones."
+ ],
+ "Vos journaliers, leur pointage sur les chantiers et ce que vous leur devez.": [
+  "Your day workers, their attendance on sites and what you owe them.",
+  "Sus jornaleros, su asistencia en las obras y lo que les debe."
+ ],
+ "Vos machines": [
+  "Your machines",
+  "Sus máquinas"
+ ],
+ "Votre accès client permet de suivre vos chantiers, pas de les modifier.": [
+  "Your client access lets you follow your sites, not change them.",
+  "Su acceso de cliente permite seguir sus obras, no modificarlas."
+ ],
+ "Votre clé d’API": [
+  "Your API key",
+  "Su clave de API"
+ ],
+ "Votre formule « {0} »": [
+  "Your “{0}” plan",
+  "Su plan «{0}»"
+ ],
+ "Votre licence": [
+  "Your licence",
+  "Su licencia"
+ ],
+ "Votre licence a expiré : la version gratuite": [
+  "Your licence has expired: the free version",
+  "Su licencia ha vencido: la versión gratuita"
+ ],
+ "Votre mot de passe": [
+  "Your password",
+  "Su contraseña"
+ ],
+ "Votre mot de passe actuel": [
+  "Your current password",
+  "Su contraseña actual"
+ ],
+ "Votre mot de passe vient d’être réinitialisé. Si ce n’est pas vous, prévenez l’administrateur de votre espace.": [
+  "Your password has just been reset. If this wasn't you, notify your workspace administrator.",
+  "Su contraseña acaba de restablecerse. Si no ha sido usted, avise al administrador de su espacio."
+ ],
+ "Votre nom": [
+  "Your name",
+  "Su nombre"
+ ],
+ "Votre nouveau mot de passe est enregistré. Par sécurité, vos autres appareils ont été déconnectés.": [
+  "Your new password is saved. For security, your other devices have been signed out.",
+  "Su nueva contraseña está guardada. Por seguridad, sus otros dispositivos se han desconectado."
+ ],
+ "vous accompagne :": [
+  "is here to help:",
+  "le acompaña:"
+ ],
+ "Vous ne pouvez pas désactiver votre propre compte.": [
+  "You cannot disable your own account.",
+  "No puede desactivar su propia cuenta."
+ ],
+ "Vous ne pouvez pas retirer votre propre rôle d’administrateur.": [
+  "You cannot remove your own administrator role.",
+  "No puede retirar su propio rol de administrador."
+ ],
+ "webhook": [
+  "webhook",
+  "webhook"
+ ],
+ "Webhook ajouté : {0}": [
+  "Webhook added: {0}",
+  "Webhook añadido: {0}"
+ ],
+ "Webhook enregistré.": [
+  "Webhook saved.",
+  "Webhook guardado."
+ ],
+ "Webhook introuvable.": [
+  "Webhook not found.",
+  "Webhook no encontrado."
+ ],
+ "Webhook modifié : {0}{1}": [
+  "Webhook changed: {0}{1}",
+  "Webhook modificado: {0}{1}"
+ ],
+ "Webhook supprimé : {0}": [
+  "Webhook deleted: {0}",
+  "Webhook eliminado: {0}"
+ ],
+ "Webhook supprimé.": [
+  "Webhook deleted.",
+  "Webhook eliminado."
+ ],
+ "Webhooks": [
+  "Webhooks",
+  "Webhooks"
+ ],
+ "Webhooks : chaque envoi est un POST JSON": [
+  "Webhooks: each delivery is a JSON POST",
+  "Webhooks: cada envío es un POST JSON"
+ ],
+ "WhatsApp": [
+  "WhatsApp",
+  "WhatsApp"
+ ],
+ "Windows": [
+  "Windows",
+  "Windows"
+ ],
+ "y envoie une requête POST en JSON à chaque événement choisi (3 essais en cas d’échec).": [
+  "sends a JSON POST request to it on each chosen event (3 attempts on failure).",
+  "le envía una solicitud POST en JSON en cada evento elegido (3 intentos en caso de fallo)."
+ ]
+}
