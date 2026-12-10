@@ -10,6 +10,7 @@ import * as Icons from '@phosphor-icons/react'
 import { EDITEUR, finishSite, injectNouveautes, jsonLd, pagePrices, shareImage, stampAssets, writeSeoFiles } from './premium.mjs'
 import { writeGammeIcons, GAMME } from './gamme.mjs'
 import { writeLegalPages } from './legal.mjs'
+import { englishPage, hreflang } from './replica-en.mjs'
 
 // « node tools/site/build-entreprise.mjs mails » : site d'IAM MAILS (site-mails/ → out/site-mails)
 // « node tools/site/build-entreprise.mjs btp » : site d'IAM BTP (site-btp/ → out/site-btp)
@@ -525,7 +526,7 @@ html = html.replace('</head>', `${jsonLd({
   image: `https://${host}/assets/${slug}-icone.png`,
   prices: pagePrices(html),
 })}\n</head>`)
-writeSeoFiles(out, host, ENTREPRISE ? ['', 'boutique.html'] : [''])
+writeSeoFiles(out, host, ENTREPRISE ? ['', 'boutique.html'] : REPLICA ? ['', 'en/'] : [''])
 // Pages légales communes (confidentialité, conditions, mentions légales, cookies) dans /legal/
 const legalKey = ENTREPRISE ? 'technology' : V.dir.replace('site-', '')
 const legalApp = ENTREPRISE ? 'IAM Technology' : (GAMME.find((g) => g.key === legalKey)?.name ?? V.title.split(' — ')[0])
@@ -535,7 +536,15 @@ writeLegalPages(out, { app: legalApp, host, icon: `/assets/${slug}-favicon.png` 
 if (!ENTREPRISE) cpSync('tools/socle/site/socle-telechargements.js', `${out}/socle-telechargements.js`)
 // Empreinte dans l'adresse des images et des scripts, servis avec un cache d'un an
 html = stampAssets(html, out)
+// IAM REPLICA : page en anglais sur /en/ (tools/site/replica-en.mjs), annoncée par les deux pages
+if (REPLICA) html = html.replace('</head>', `${hreflang(host)}\n</head>`)
 writeFileSync(`${out}/index.html`, STATIC ? withCsp(html) : html)
+if (REPLICA) {
+  const en = englishPage(html, { host, dict: JSON.parse(readFileSync('site-replica/en.json', 'utf8')) })
+  mkdirSync(`${out}/en`, { recursive: true })
+  writeFileSync(`${out}/en/index.html`, withCsp(en.html))
+  if (en.missing.length) console.warn(`Page anglaise : ${en.missing.length} texte(s) sans traduction dans site-replica/en.json :\n  ${en.missing.join('\n  ')}`)
+}
 // Vraie page 404, habillée comme le site (même en-tête, pied et gamme) : contenu principal remplacé,
 // non indexée. Servie avec le statut 404 par le serveur (src/server/app.ts).
 {

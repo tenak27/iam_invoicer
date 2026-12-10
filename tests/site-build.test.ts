@@ -102,3 +102,55 @@ describe('site d’IAM REPLICA', () => {
     expect(html).not.toMatch(/aria-label="Ouvrir l’application IAM REPLICA"/)
   })
 })
+
+describe('site d’IAM REPLICA en anglais (/en/)', () => {
+  const replica = join(process.cwd(), 'out', 'site-replica')
+  let fr = ''
+  let en = ''
+  beforeAll(() => {
+    if (!existsSync(join(replica, 'en', 'index.html'))) execFileSync(process.execPath, ['tools/site/build-entreprise.mjs', 'replica'], { cwd: process.cwd(), stdio: 'pipe' })
+    fr = readFileSync(join(replica, 'index.html'), 'utf8')
+    en = readFileSync(join(replica, 'en', 'index.html'), 'utf8')
+  }, 120_000)
+
+  it('contient chaque fichier local que la page anglaise demande (adresses relatives au dossier en/)', () => {
+    const files = [...new Set([...en.matchAll(/\b(?:src|href|poster)="([^"]+)"/g)].map((m) => m[1].split(/[?#]/)[0]))]
+      .filter((p) => p && !/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(p))
+    expect(files.length).toBeGreaterThan(10)
+    expect(files.filter((f) => !existsSync(f.startsWith('/') ? join(replica, f) : join(replica, 'en', f)))).toEqual([])
+  })
+
+  it('autorise chacun de ses scripts intégrés dans sa politique de contenu', () => {
+    const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(en)?.[1] ?? ''
+    const scripts = [...en.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+    expect(scripts.length).toBeGreaterThan(0)
+    expect(scripts.filter((h) => !csp.includes(h))).toEqual([])
+  })
+
+  it('est annoncée par les deux pages, chacune avec un lien vers l’autre langue', () => {
+    expect(en).toMatch(/<html lang="en"/)
+    expect(en).toContain('<link rel="canonical" href="https://replica.iamtechnology.store/en/">')
+    for (const page of [fr, en]) {
+      expect(page).toContain('<link rel="alternate" hreflang="en" href="https://replica.iamtechnology.store/en/">')
+      expect(page).toContain('<link rel="alternate" hreflang="fr" href="https://replica.iamtechnology.store/">')
+    }
+    expect(fr).toContain('href="en/" hreflang="en"')
+    expect(en).toContain('href="../" hreflang="fr"')
+    expect(readFileSync(join(replica, 'sitemap.txt'), 'utf8')).toContain('https://replica.iamtechnology.store/en/')
+  })
+
+  it('traduit chaque texte de la page française (site-replica/en.json)', async () => {
+    const { englishPage } = await import('../tools/site/replica-en.mjs')
+    const dict = JSON.parse(readFileSync(join(process.cwd(), 'site-replica', 'en.json'), 'utf8'))
+    expect(englishPage(fr, { host: 'replica.iamtechnology.store', dict }).missing).toEqual([])
+  })
+
+  it('garde les prix en FCFA avec leur équivalent en euros, sans promettre d’essai', () => {
+    const text = en.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, '')
+    expect(text).toContain('250,000 <span>FCFA</span>')
+    expect(text).toContain('≈ €381 a year')
+    expect(text).not.toMatch(/\btrial\b/i)
+    expect(text).toContain('paid by bank card')
+    expect(en).toContain('https://replica.iamtechnology.store/demo/?lang=en')
+  })
+})
