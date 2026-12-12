@@ -92,7 +92,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function baseEn(): Dictionnaire {
   const d: Dictionnaire = {
     graphique: 'chart', Graphique: 'Chart', utilisateur: 'user', utilisateurs: 'users',
-    Visiteur: 'Visitor', 'Visiteur Démo': 'Demo visitor', vous: 'you', '(vous)': '(you)',
+    Visiteur: 'Visitor', 'Visiteur Démo': 'Demo visitor', vous: 'you', '(vous)': '(you)', 'par {0}': 'by {0}',
     "aujourd'hui": 'today', "Aujourd'hui": 'Today', hier: 'yesterday', Hier: 'Yesterday', demain: 'tomorrow', Demain: 'Tomorrow',
     '{0} ({1})': '{0} ({1})', '{0} : {1}': '{0}: {1}'
   }
@@ -116,7 +116,7 @@ function motifsOf(d: Dictionnaire): Motif[] {
     const order: number[] = []
     const re = parts.map(p => { const m = /^\{(\d+)\}$/.exec(p); if (m) { order.push(Number(m[1])); return '([\\s\\S]*?)' } return escapeRe(p) }).join('')
     const anchor = parts.filter(p => !/^\{\d+\}$/.test(p)).sort((a, b) => b.length - a.length)[0] ?? ''
-    const lits = parts.filter(p => !/^\{\d+\}$/.test(p)).map(p => p.trim()).filter(p => p.length >= 3)
+    const lits = anchor.trim().length >= 3 ? [anchor.trim()] : []
     list.push({ re: new RegExp(`^${re}$`), order, to: v, anchor, lits })
   }
   // Les motifs les plus longs d'abord : ils sont plus précis
@@ -134,7 +134,8 @@ const manque = new Set<string>()
 const noter = typeof localStorage !== 'undefined' && (() => { try { return localStorage.getItem('iam.langue.manque') === '1' } catch { return false } })()
 
 // Une partie variable qui déborde sur le texte voisin (liste « A (1/2 occupés), B (2/2 occupés) » prise pour
-// un seul texte) a des parenthèses déséquilibrées ou contient le texte fixe du motif : la correspondance est écartée.
+// un seul texte) a des parenthèses déséquilibrées ou contient le plus long texte fixe du motif : la correspondance
+// est écartée.
 function balanced(v: string): boolean {
   let n = 0
   for (const ch of v) { if (ch === '(') n++; else if (ch === ')' && --n < 0) return false }
@@ -157,6 +158,12 @@ function lookup(core: string, depth: number): string | undefined {
       const t = lookup(c, depth + 1)
       return t === undefined ? v : v.replace(c, t)
     })
+  }
+  // Puce en tête (« · 2 groupes d’options ») : la suite est traduite
+  const puce = /^([·•—–]\s+)(\p{L}[\s\S]*|\d[\s\S]*)$/u.exec(core)
+  if (puce) {
+    const t = lookup(puce[2], depth + 1)
+    if (t !== undefined) return puce[1] + t
   }
   // Listes (« A, B, C », « A · B ») : chaque élément est traduit à plat, quelle que soit la longueur
   for (const sep of [' · ', ', ', ' — ', ' / ']) {
