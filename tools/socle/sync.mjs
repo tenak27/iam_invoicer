@@ -87,7 +87,7 @@ for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
   // Survol réservé à la souris, appliqué à la compilation de l'interface (Vite lit ce fichier tout seul)
   put(join(here, 'build/postcss.config.mjs'), join(root, 'postcss.config.mjs'))
   if (app === SELF) {
-    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx', ...LIVE]) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx', 'langue.ts', 'langue-choix.tsx', ...LIVE]) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
     // Images de la mascotte (public/socle/mascotte)
     copyTree(join(here, 'renderer/public/socle/mascotte'), join(root, 'src/renderer/public/socle/mascotte'))
     for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))

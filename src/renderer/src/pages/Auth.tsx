@@ -10,6 +10,7 @@ import { Scenery } from '../components/Scenery'
 import { ThemeMenu } from '../components/Topbar'
 import { CountryField, FiscalFields, ImagePicker } from '../components/CompanyFields'
 import { countryDefaults, countryProfile, DEFAULT_COUNTRY } from '@shared/countries'
+import { LangueChoix } from '../socle/langue-choix'
 const isDesktop = () => window.erp.kind === 'desktop'
 
 /**
@@ -50,6 +51,7 @@ function AuthCard(props: { title: string; subtitle?: string; children: React.Rea
           </div>
         </div>
         {props.children}
+        <LangueChoix compact className="langue-auth" />
       </div>
     </div>
   )

@@ -15,6 +15,7 @@ import { useSession } from '../session'
 import { PALETTES, setPalette, setTheme, useAppearance, type ThemeChoice } from '../theme'
 import { flushSync } from 'react-dom'
 import { themeReveal } from './fx'
+import { LangueChoix } from '../socle/langue-choix'
 
 export type NavEntry = { to: string; label: string; module: Module; icon: Icon }
 
@@ -118,6 +119,10 @@ export function ThemeMenu({ floating = false }: { floating?: boolean }) {
                 {palette === p.id && <Check className="theme-check" size={18} weight="bold" aria-hidden="true" />}
               </button>
             ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12 }}>
+            <strong>Langue</strong>
+            <LangueChoix compact />
           </div>
         </div>
       )}

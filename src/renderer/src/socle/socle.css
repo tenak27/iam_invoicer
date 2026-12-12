@@ -253,3 +253,11 @@ input[type='color']::-moz-color-swatch { border: 0; border-radius: 8px; }
   .socle-mascotte-bulle.part { transform: none; }
 }
 @keyframes socle-mascotte-fondu { from { opacity: 0; } }
+
+/* Choix de la langue sur l'écran de connexion (langue-choix.tsx, classe langue-auth) : reprend la
+   couleur du texte autour, sur fond clair comme sur fond sombre ; flèche dessinée en currentColor. */
+.langue-auth { position: relative; justify-content: center; margin: 14px auto 0; }
+.langue-auth select { appearance: none; -webkit-appearance: none; background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 10px; padding: 6px 30px 6px 12px; font: inherit; font-size: 13px; min-height: 36px; cursor: pointer; }
+.langue-auth select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.langue-auth::after { content: ''; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-70%) rotate(45deg); pointer-events: none; opacity: .75; }
+.langue-auth option { color: #0b1f33; background: #fff; }
