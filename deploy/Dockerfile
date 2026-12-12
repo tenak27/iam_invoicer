@@ -13,7 +13,9 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# Trois essais : sous émulation arm64 (QEMU), npm ci plante parfois (code 132, instruction illégale).
+RUN for i in 1 2 3; do npm ci --omit=dev --ignore-scripts && break; [ "$i" = 3 ] && exit 1; echo "npm ci : nouvel essai ($i)"; sleep 5; done \
+ && npm cache clean --force
 COPY --from=build /app/out/server ./out/server
 COPY --from=build /app/out/web ./out/web
 COPY --from=build /app/out/site ./out/site
