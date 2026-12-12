@@ -254,10 +254,10 @@ input[type='color']::-moz-color-swatch { border: 0; border-radius: 8px; }
 }
 @keyframes socle-mascotte-fondu { from { opacity: 0; } }
 
-/* Choix de la langue sur l'écran de connexion (langue-choix.tsx, classe langue-auth) : reprend la
-   couleur du texte autour, sur fond clair comme sur fond sombre ; flèche dessinée en currentColor. */
-.langue-auth { position: relative; justify-content: center; margin: 14px auto 0; }
-.langue-auth select { appearance: none; -webkit-appearance: none; background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 10px; padding: 6px 30px 6px 12px; font: inherit; font-size: 13px; min-height: 36px; cursor: pointer; }
-.langue-auth select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.langue-auth::after { content: ''; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-70%) rotate(45deg); pointer-events: none; opacity: .75; }
+/* Choix de la langue sur l'écran de connexion (langue-choix.tsx, classe langue-auth) : pastille claire,
+   lisible sur fond sombre comme sur fond clair ; flèche dessinée (la flèche native disparaît sur fond sombre). */
+.langue-auth { position: relative; justify-content: center; margin: 14px auto 0; color: #0b1f33; }
+.langue-auth select { appearance: none; -webkit-appearance: none; background: rgba(255, 255, 255, .94); color: #0b1f33; border: 1px solid rgba(11, 31, 51, .16); border-radius: 999px; padding: 7px 34px 7px 14px; font: inherit; font-size: 13px; font-weight: 500; min-height: 36px; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 31, 51, .1); }
+.langue-auth select:focus-visible { outline: 2px solid #1d6fe8; outline-offset: 2px; }
+.langue-auth::after { content: ''; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #0b1f33; border-bottom: 1.5px solid #0b1f33; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .langue-auth option { color: #0b1f33; background: #fff; }
