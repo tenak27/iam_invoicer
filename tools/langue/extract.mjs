@@ -78,7 +78,7 @@ function files(dir, out = []) {
     const p = join(dir, f)
     const st = statSync(p)
     if (st.isDirectory()) { if (!SKIP_DIRS.has(f)) files(p, out) }
-    else if (/\.(tsx?|mjs|js)$/.test(f) && !/\.(d|test|spec)\.ts$/.test(f) && !(dir.includes('server') && SKIP_FILE.test(p))) out.push(p)
+    else if (/\.(tsx?|mjs|js)$/.test(f) && !/\.(d|test|spec)\.ts$/.test(f) && !(dir.includes('server') && SKIP_FILE.test(p)) && !/[\\/]socle[\\/]langue\.ts$/.test(p)) out.push(p)
   }
   return out
 }
@@ -130,6 +130,24 @@ export function extractSource(code, file = 'x.tsx') {
   traverse(ast, {
     JSXText(path) { const t = norm(path.node.value); if (looksJsxText(t)) found.add(t) },
     StringLiteral(path) { if (!skipped(path)) add(path.node.value) },
+    // Mots accordés au nombre : plural(n, 'couvert', 'couverts') ou n > 1 ? 'classes' : 'classe'.
+    // Un mot seul en minuscules est écarté par looksText ; ici il s'affiche toujours après un nombre.
+    CallExpression(path) {
+      if (!/^(plural|pluriel)$/.test(calleeName(path.node.callee))) return
+      for (const a of path.node.arguments) if (a.type === 'StringLiteral' && /^\p{L}[\p{L}'’\- ]+$/u.test(a.value.trim())) found.add(norm(a.value))
+    },
+    ConditionalExpression(path) {
+      const { test, consequent: c, alternate: a } = path.node
+      if (test.type !== 'BinaryExpression' || !['>', '>=', '===', '!==', '<', '<='].includes(test.operator)) return
+      if (![test.left, test.right].some(x => x.type === 'NumericLiteral' && x.value <= 2)) return
+      if (c.type !== 'StringLiteral' || a.type !== 'StringLiteral') return
+      // Seulement une paire singulier/pluriel (classe/classes, journal/journaux) ou des mots accentués :
+      // pas les noms de classes ni les états (« good » : « bad », « text-warn »)
+      const [x, y] = [c.value.trim(), a.value.trim()]
+      const pair = (u, v) => v === u + 's' || v === u + 'x' || (u.endsWith('al') && v === u.slice(0, -2) + 'aux')
+      if (!/^\p{L}[\p{L}'’ ]{2,}$/u.test(x) || !/^\p{L}[\p{L}'’ ]{2,}$/u.test(y)) return
+      if (pair(x, y) || pair(y, x) || (/[À-ÿŒœ]/.test(x) && /[À-ÿŒœ]/.test(y))) { found.add(norm(x)); found.add(norm(y)) }
+    },
     // Texte collé à des valeurs : 'Avancement ' + p + ' %' → « Avancement {0} % »
     BinaryExpression(path) {
       if (path.node.operator !== '+' || (path.parentPath.isBinaryExpression() && path.parent.operator === '+')) return

@@ -74,12 +74,39 @@ if (current !== 'fr') {
 
 // ── Dictionnaire ────────────────────────────────────────────────────────────────────────────────────
 const exact = new Map<string, string>()
-type Motif = { re: RegExp; order: number[]; to: string; anchor: string }
+type Motif = { re: RegExp; order: number[]; to: string; anchor: string; lits: string[] }
 let motifs: Motif[] = []
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-function compile(d: Dictionnaire): void {
+// Base commune à toutes les applications, après le dictionnaire de l'application (qui l'emporte) :
+// mois et jours écrits par le code, mots de la base commune, découpages génériques dont les morceaux
+// sont traduits à leur tour (« décembre 2026 (acompte) », « 443 (Web sécurisé) », « A · B »).
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export function baseEn(): Dictionnaire {
+  const d: Dictionnaire = {
+    graphique: 'chart', Graphique: 'Chart', utilisateur: 'user', utilisateurs: 'users',
+    Visiteur: 'Visitor', 'Visiteur Démo': 'Demo visitor', vous: 'you', '(vous)': '(you)',
+    "aujourd'hui": 'today', "Aujourd'hui": 'Today', hier: 'yesterday', Hier: 'Yesterday', demain: 'tomorrow', Demain: 'Tomorrow',
+    '{0} ({1})': '{0} ({1})', '{0} : {1}': '{0}: {1}'
+  }
+  MOIS.forEach((m, i) => {
+    const M = MONTHS[i]
+    for (const f of [m, cap(m)]) Object.assign(d, { [f]: M, [`${f} {0}`]: `${M} {0}`, [`{0} ${f} {1}`]: `{0} ${M} {1}`, [`{0} ${f}`]: `{0} ${M}` })
+    const c = MOIS_COURTS[i], C = M.slice(0, 3)
+    if (c !== m) for (const f of [c, cap(c)]) Object.assign(d, { [f]: C, [`${f} {0}`]: `${C} {0}`, [`{0} ${f} {1}`]: `{0} ${C} {1}`, [`{0} ${f}`]: `{0} ${C}` })
+  })
+  JOURS.forEach((j, i) => { for (const f of [j, cap(j)]) Object.assign(d, { [f]: DAYS[i], [`${f} {0}`]: `${DAYS[i]} {0}` }) })
+  return d
+}
+
+function motifsOf(d: Dictionnaire): Motif[] {
   const list: Motif[] = []
   for (const [k, v] of Object.entries(d)) {
     if (!v) continue
@@ -89,14 +116,30 @@ function compile(d: Dictionnaire): void {
     const order: number[] = []
     const re = parts.map(p => { const m = /^\{(\d+)\}$/.exec(p); if (m) { order.push(Number(m[1])); return '([\\s\\S]*?)' } return escapeRe(p) }).join('')
     const anchor = parts.filter(p => !/^\{\d+\}$/.test(p)).sort((a, b) => b.length - a.length)[0] ?? ''
-    list.push({ re: new RegExp(`^${re}$`), order, to: v, anchor })
+    const lits = parts.filter(p => !/^\{\d+\}$/.test(p)).map(p => p.trim()).filter(p => p.length >= 3)
+    list.push({ re: new RegExp(`^${re}$`), order, to: v, anchor, lits })
   }
   // Les motifs les plus longs d'abord : ils sont plus précis
-  motifs = list.sort((a, b) => b.anchor.length - a.anchor.length)
+  return list.sort((a, b) => b.anchor.length - a.anchor.length)
+}
+
+/** Charge un dictionnaire : la base commune d'abord, puis celui de l'application qui la remplace. */
+export function compile(d: Dictionnaire): void {
+  exact.clear()
+  const base = motifsOf(baseEn())
+  motifs = [...motifsOf(d), ...base]
 }
 
 const manque = new Set<string>()
 const noter = typeof localStorage !== 'undefined' && (() => { try { return localStorage.getItem('iam.langue.manque') === '1' } catch { return false } })()
+
+// Une partie variable qui déborde sur le texte voisin (liste « A (1/2 occupés), B (2/2 occupés) » prise pour
+// un seul texte) a des parenthèses déséquilibrées ou contient le texte fixe du motif : la correspondance est écartée.
+function balanced(v: string): boolean {
+  let n = 0
+  for (const ch of v) { if (ch === '(') n++; else if (ch === ')' && --n < 0) return false }
+  return n === 0
+}
 
 // Texte (sans espaces de bord) → traduction ; les parties variables d'un texte composé sont traduites à leur
 // tour (« {0} : {1} » avec « Entretien dans 22 h »), sur deux niveaux au plus.
@@ -106,7 +149,7 @@ function lookup(core: string, depth: number): string | undefined {
   for (const m of motifs) {
     if (m.anchor && !core.includes(m.anchor)) continue
     const hit = m.re.exec(core)
-    if (!hit) continue
+    if (!hit || !hit.slice(1).every(v => balanced(v) && !m.lits.some(l => v.includes(l)))) continue
     return m.to.replace(/\{(\d+)\}/g, (_, i) => {
       const v = hit[m.order.indexOf(Number(i)) + 1] ?? ''
       const c = squash(v)
@@ -115,8 +158,29 @@ function lookup(core: string, depth: number): string | undefined {
       return t === undefined ? v : v.replace(c, t)
     })
   }
+  // Listes (« A, B, C », « A · B ») : chaque élément est traduit à plat, quelle que soit la longueur
+  for (const sep of [' · ', ', ', ' — ', ' / ']) {
+    if (!core.includes(sep)) continue
+    let changed = false
+    const out = core.split(sep).map(p => {
+      const t = /\p{L}/u.test(p) ? lookup(p, depth + 1) : undefined
+      if (t === undefined) return p
+      changed = true
+      return t
+    })
+    if (changed) return out.join(sep)
+  }
+  // « 2 couverts », « 1 000 paquets/s » : le nombre reste, le texte qui le suit est traduit
+  const num = /^([-+−]?\d[\d\s  .,]*?)(\s+)(\p{L}[\s\S]*)$/u.exec(core)
+  if (num) {
+    const t = lookup(num[3], depth + 1)
+    if (t !== undefined) return num[1] + num[2] + t
+  }
   return undefined
 }
+
+/** Traduction anglaise d'un texte, quelle que soit la langue choisie (contrôles et tests). */
+export const traduction = (s: string): string | undefined => lookup(squash(s), 0)
 
 /** Traduction d'un texte français (le texte tel quel s'il n'est pas au dictionnaire). */
 export function traduire(s: string): string {

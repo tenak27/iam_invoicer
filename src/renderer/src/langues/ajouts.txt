@@ -1,0 +1,7 @@
+# Mots seuls et textes composés que l'extraction ne voit pas (pluriels écrits par le code)
+point
+points
+client
+clients
+article
+articles
