@@ -1,7 +1,7 @@
-// Langues de l'interface : français (langue d'écriture des écrans), anglais, espagnol.
+// Langues de l'interface : français (langue d'écriture des écrans) et anglais.
 //
 // Les écrans sont écrits en français. Ce module traduit l'affichage en place, à partir du dictionnaire de
-// l'application (src/renderer/src/langues/en.json et es.json : texte français → traduction ; {0}, {1}…
+// l'application (src/renderer/src/langues/en.json : texte français → traduction anglaise ; {0}, {1}…
 // pour les parties variables d'un texte composé). Il traduit les textes, les attributs title, placeholder,
 // aria-label et alt, le titre de la page, et affiche les dates dans la langue choisie. Ce que l'on saisit
 // (champs, zones de texte, zones éditables) n'est jamais touché, ni ce qui porte translate="no".
@@ -10,16 +10,15 @@
 // leurs formats de date. Puis attendre startLangue(…) avant le premier affichage.
 // Choix : ?lang=en dans l'adresse, puis le choix enregistré ; sans choix, français.
 
-export type Langue = 'fr' | 'en' | 'es'
+export type Langue = 'fr' | 'en'
 export type Dictionnaire = Record<string, string>
 export const LANGUES: { code: Langue; nom: string }[] = [
   { code: 'fr', nom: 'Français' },
-  { code: 'en', nom: 'English' },
-  { code: 'es', nom: 'Español' }
+  { code: 'en', nom: 'English' }
 ]
 const KEY = 'iam.langue'
-const LOCALE: Record<Langue, string> = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' }
-const isLangue = (v: unknown): v is Langue => v === 'fr' || v === 'en' || v === 'es'
+const LOCALE: Record<Langue, string> = { fr: 'fr-FR', en: 'en-GB' }
+const isLangue = (v: unknown): v is Langue => v === 'fr' || v === 'en'
 
 function choisie(): Langue {
   try {
