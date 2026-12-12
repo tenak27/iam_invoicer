@@ -1,0 +1,2 @@
+Site entreprise construit par GitHub Actions depuis main (a86e9fa).
+Branche de déploiement : ne pas modifier à la main.
