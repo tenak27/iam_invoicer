@@ -7,6 +7,15 @@
 //
 //   POST /api/socle/demo          nouvel espace de démonstration → { token, expires_at }
 //   GET  /api/socle/demo/status   espace de démonstration ? (bandeau de l'interface)
+//
+// Espace de revue (examen des boutiques d'applications, Google Play) : une démonstration permanente,
+// ouverte par identifiant et mot de passe depuis l'application installée. Mêmes données fictives,
+// même marquage « démo » (séparée des comptes réels, exclue des statistiques), gardée par le
+// nettoyage des 24 heures et recréée à neuf au démarrage du serveur puis chaque nuit (vers 3 h UTC).
+// Comptes : « revue » (administrateur de l'espace) et « revue-<rôle> » (premier compte de chaque
+// autre rôle), tous avec le mot de passe REVUE_PASSWORD de l'environnement du serveur (12 caractères
+// au moins). Sans REVUE_PASSWORD, rien n'est créé. Les rôles qui verraient au-delà de l'espace ne
+// sont jamais ouverts (DemoReview.exclude).
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { SocleDb } from './notify'
 
@@ -17,6 +26,41 @@ export interface DemoSeed {
   purge(before: Date): Promise<number>
   /** L'utilisateur appartient-il à un espace de démonstration ? Rend sa date de création. */
   createdAt(userId: number): Promise<Date | null>
+  /** Espace de revue : fourni par spaceDemo et userDemo. */
+  review?: ReviewHooks
+}
+
+/** Espace de revue côté données : l'espace est désigné par l'utilisateur rendu par create(). */
+export interface ReviewHooks {
+  /** Marque l'espace de cet utilisateur comme espace de revue (gardé par le nettoyage des 24 heures). */
+  keep(userId: number): Promise<void>
+  /** Comptes de l'espace de cet utilisateur, dans l'ordre de création. */
+  members(userId: number): Promise<{ id: number; role: string }[]>
+  /** Date de création de l'espace de revue en place (null : aucun). */
+  current(): Promise<Date | null>
+  /** Efface les espaces de revue autres que celui de cet utilisateur ; rend leur nombre. */
+  drop(userId: number): Promise<number>
+}
+
+/** Espace de revue côté application : chiffrement, colonne de connexion, rôles fermés. */
+export interface DemoReview {
+  /** Chiffre un mot de passe comme la connexion de l'application (services/auth.ts : hashPassword). */
+  hash: (password: string) => string | Promise<string>
+  /** Colonne de connexion de la table users : username (défaut), phone… */
+  login?: string
+  /** Identifiant d'un compte de l'espace ; null : compte fermé. Par défaut « revue » pour
+   *  l'administrateur (admin : compte rendu par create) et « revue-<rôle> » pour les autres. */
+  name?: (m: { id: number; role: string; admin: boolean }) => string | null
+  /** Rôles jamais ouverts : ils verraient au-delà de l'espace de démonstration. */
+  exclude?: string[]
+  /** Réglages propres à l'application après ouverture des comptes. */
+  after?: (opened: ReviewAccount[]) => Promise<void>
+}
+
+export interface ReviewAccount {
+  id: number
+  login: string
+  role: string
 }
 
 export interface DemoOptions {
@@ -26,7 +70,13 @@ export interface DemoOptions {
   /** Utilisateur d'un jeton (services/auth.ts : resolveToken). */
   resolveUser: (token: string) => Promise<{ id: number } | null | undefined>
   hours?: number
+  /** Espace de revue (avec REVUE_PASSWORD dans l'environnement). */
+  review?: DemoReview
+  db?: SocleDb
 }
+
+/** Longueur minimale de REVUE_PASSWORD. */
+export const REVIEW_MIN_PASSWORD = 12
 
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -56,12 +106,23 @@ export class DemoService {
   private perDay = new Window(400, 24 * 3600_000)
   private hours: number
 
+  /** Espace de revue (null sans REVUE_PASSWORD). */
+  readonly review: ReviewSpace | null = null
+
   constructor(private opts: DemoOptions) {
     this.hours = opts.hours ?? 24
     // Nettoyage : au démarrage puis toutes les heures
     const purge = () => void this.opts.seed.purge(new Date(Date.now() - this.hours * 3600_000)).catch((e) => console.warn('Démonstrations :', e?.message ?? e))
     setTimeout(purge, 20_000).unref?.()
     setInterval(purge, 3600_000).unref?.()
+    const password = process.env.REVUE_PASSWORD ?? ''
+    if (opts.review && opts.db && opts.seed.review && password) {
+      if (password.length < REVIEW_MIN_PASSWORD) console.warn(`Espace de revue non créé : REVUE_PASSWORD doit compter ${REVIEW_MIN_PASSWORD} caractères au moins.`)
+      else {
+        this.review = new ReviewSpace({ db: opts.db, seed: opts.seed, review: opts.review, password })
+        this.review.start()
+      }
+    }
   }
 
   async handle(req: IncomingMessage, res: ServerResponse, path: string, ip: string): Promise<boolean> {
@@ -154,36 +215,187 @@ export async function purgeRows(db: SocleDb, table: string, ids: number[], space
 /**
  * Démonstration d'une application à espaces (entreprises, écoles, organisations…) : `create` ouvre un
  * espace marqué demo = TRUE et rend son administrateur ; nettoyage et reconnaissance sont communs.
+ * `before` / `after` : travail propre à l'application pour chaque espace effacé (nettoyage des
+ * 24 heures comme renouvellement de l'espace de revue) — lignes hors clés étrangères, fichiers.
  */
-export function spaceDemo(o: { db: SocleDb; create: () => Promise<{ userId: number }>; spaces?: string; userSpace?: string }): DemoSeed {
+export function spaceDemo(o: {
+  db: SocleDb
+  create: () => Promise<{ userId: number }>
+  spaces?: string
+  userSpace?: string
+  before?: (spaceId: number) => Promise<void>
+  after?: (spaceId: number) => Promise<void>
+}): DemoSeed {
   const spaces = o.spaces ?? 'companies'
   const col = o.userSpace ?? (spaces === 'orgs' ? 'org_id' : 'company_id')
+  const marked = reviewColumn(o.db, spaces)
+  const spaceOf = async (userId: number) => Number((await o.db.one<{ s: number }>(`SELECT ${ident(col)} AS s FROM users WHERE id = $1`, [userId]))?.s ?? 0)
+  const remove = async (id: number) => {
+    await o.before?.(id)
+    await purgeRows(o.db, spaces, [id], col)
+    await o.after?.(id)
+  }
   return {
     create: o.create,
     async purge(before) {
-      const rows = await o.db.query<{ id: number }>(`SELECT id FROM ${ident(spaces)} WHERE demo AND created_at < $1`, [before])
-      for (const r of rows) await purgeRows(o.db, spaces, [r.id], col)
+      const kept = (await marked(false)) ? ' AND NOT revue' : ''
+      const rows = await o.db.query<{ id: number }>(`SELECT id FROM ${ident(spaces)} WHERE demo${kept} AND created_at < $1`, [before])
+      for (const r of rows) await remove(r.id)
       return rows.length
     },
     async createdAt(userId) {
       const r = await o.db.one<{ at: string | Date }>(`SELECT c.created_at AS at FROM users u JOIN ${ident(spaces)} c ON c.id = u.${ident(col)} WHERE u.id = $1 AND c.demo`, [userId])
       return r ? new Date(r.at) : null
+    },
+    review: {
+      async keep(userId) {
+        if (!(await marked())) throw new Error(`colonne revue indisponible (${spaces})`)
+        await o.db.query(`UPDATE ${ident(spaces)} SET revue = TRUE WHERE id = $1 AND demo`, [await spaceOf(userId)])
+      },
+      async members(userId) {
+        return o.db.query<{ id: number; role: string }>(`SELECT u.id, COALESCE(to_jsonb(u)->>'role', '') AS role FROM users u WHERE u.${ident(col)} = $1 ORDER BY u.id`, [await spaceOf(userId)])
+      },
+      async current() {
+        if (!(await marked())) return null
+        const r = await o.db.one<{ at: string | Date | null }>(`SELECT MAX(created_at) AS at FROM ${ident(spaces)} WHERE demo AND revue`)
+        return r?.at ? new Date(r.at) : null
+      },
+      async drop(userId) {
+        if (!(await marked())) return 0
+        const rows = await o.db.query<{ id: number }>(`SELECT id FROM ${ident(spaces)} WHERE demo AND revue AND id <> $1`, [await spaceOf(userId)])
+        for (const r of rows) await remove(r.id)
+        return rows.length
+      }
     }
   }
 }
 
-/** Démonstration d'une application sans espaces (un compte = un utilisateur) : users.demo = TRUE. */
-export function userDemo(o: { db: SocleDb; create: () => Promise<{ userId: number }> }): DemoSeed {
+/**
+ * Démonstration d'une application sans espaces (un compte = un utilisateur) : users.demo = TRUE.
+ * `group` : colonne qui rassemble les comptes fictifs d'une même démonstration (demo_group…).
+ */
+export function userDemo(o: { db: SocleDb; create: () => Promise<{ userId: number }>; group?: string }): DemoSeed {
+  const marked = reviewColumn(o.db, 'users')
+  // Comptes d'une même démonstration : son groupe, sinon le visiteur seul
+  const same = (alias: string) => (o.group ? `${alias}.${ident(o.group)} = (SELECT g.${ident(o.group)} FROM users g WHERE g.id = $1)` : `${alias}.id = $1`)
   return {
     create: o.create,
     async purge(before) {
-      const rows = await o.db.query<{ id: number }>('SELECT id FROM users WHERE demo AND created_at < $1', [before])
+      const kept = (await marked(false)) ? ' AND NOT revue' : ''
+      const rows = await o.db.query<{ id: number }>(`SELECT id FROM users WHERE demo${kept} AND created_at < $1`, [before])
       for (const r of rows) await purgeRows(o.db, 'users', [r.id], 'user_id')
       return rows.length
     },
     async createdAt(userId) {
       const r = await o.db.one<{ at: string | Date }>('SELECT created_at AS at FROM users WHERE id = $1 AND demo', [userId])
       return r ? new Date(r.at) : null
+    },
+    review: {
+      async keep(userId) {
+        if (!(await marked())) throw new Error('colonne revue indisponible (users)')
+        await o.db.query(`UPDATE users u SET revue = TRUE WHERE u.demo AND (u.id = $1 OR ${same('u')})`, [userId])
+      },
+      async members(userId) {
+        return o.db.query<{ id: number; role: string }>(`SELECT u.id, COALESCE(to_jsonb(u)->>'role', '') AS role FROM users u WHERE u.demo AND (u.id = $1 OR ${same('u')}) ORDER BY u.id`, [userId])
+      },
+      async current() {
+        if (!(await marked())) return null
+        const r = await o.db.one<{ at: string | Date | null }>('SELECT MAX(created_at) AS at FROM users WHERE demo AND revue')
+        return r?.at ? new Date(r.at) : null
+      },
+      async drop(userId) {
+        if (!(await marked())) return 0
+        const rows = await o.db.query<{ id: number }>(`SELECT u.id FROM users u WHERE u.demo AND u.revue AND u.id <> $1 AND NOT (${same('u')}) ORDER BY u.id DESC`, [userId])
+        for (const r of rows) await purgeRows(o.db, 'users', [r.id], 'user_id')
+        return rows.length
+      }
+    }
+  }
+}
+
+/**
+ * Colonne « revue » de la table des espaces : ajoutée (une fois) par l'espace de revue seulement ;
+ * marked(false) regarde seulement si elle existe (nettoyage des applications sans espace de revue).
+ */
+function reviewColumn(db: SocleDb, table: string): (add?: boolean) => Promise<boolean> {
+  let ready: Promise<boolean> | null = null
+  return async (add = true) => {
+    if (!add && !ready) {
+      const r = await db.one('SELECT 1 AS x FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2', [table, 'revue'])
+      return !!r
+    }
+    return (ready ??= db.query(`ALTER TABLE ${ident(table)} ADD COLUMN IF NOT EXISTS revue BOOLEAN NOT NULL DEFAULT FALSE`).then(
+      () => true,
+      (e) => {
+        console.warn('Espace de revue : colonne revue indisponible :', e?.message ?? e)
+        ready = null
+        return false
+      }
+    ))
+  }
+}
+
+/**
+ * Espace de revue (voir l'en-tête) : recréé au démarrage puis chaque nuit vers 3 h UTC. reset() crée
+ * un espace de démonstration neuf, le marque, efface l'ancien, puis ouvre ses comptes avec le mot de
+ * passe de revue ; il rend les comptes ouverts (identifiants seulement).
+ */
+export class ReviewSpace {
+  private running = false
+
+  constructor(private o: { db: SocleDb; seed: DemoSeed; review: DemoReview; password: string }) {}
+
+  start() {
+    setTimeout(() => void this.tick(true), 15_000).unref?.()
+    setInterval(() => void this.tick(false), 3600_000).unref?.()
+  }
+
+  private async tick(boot: boolean) {
+    if (this.running) return
+    try {
+      const at = boot ? null : await this.o.seed.review!.current()
+      const due = boot || !at || (new Date().getUTCHours() === 3 && Date.now() - at.getTime() > 20 * 3600_000)
+      if (!due) return
+      const opened = await this.reset()
+      console.log(`Espace de revue prêt : ${opened.map((a) => a.login).join(', ') || 'aucun compte ouvert'}`)
+    } catch (e: any) {
+      console.warn('Espace de revue :', e?.message ?? e)
+    }
+  }
+
+  async reset(): Promise<ReviewAccount[]> {
+    if (this.running) throw new Error('Espace de revue déjà en préparation.')
+    this.running = true
+    try {
+      const { db, seed, review } = this.o
+      const hooks = seed.review
+      if (!hooks) throw new Error('Cette démonstration ne prévoit pas d’espace de revue.')
+      const { userId } = await seed.create()
+      await hooks.keep(userId)
+      await hooks.drop(userId)
+      const hash = await review.hash(this.o.password)
+      const col = ident(review.login ?? 'username')
+      const exclude = new Set(review.exclude ?? [])
+      const used = new Set<string>()
+      const opened: ReviewAccount[] = []
+      for (const m of await hooks.members(userId)) {
+        if (exclude.has(m.role)) continue
+        const admin = m.id === userId
+        const login = review.name ? review.name({ ...m, admin }) : admin ? 'revue' : `revue-${m.role}`
+        if (!login || used.has(login)) continue
+        used.add(login)
+        // Identifiant déjà pris par un compte réel : on ne le lui prend jamais
+        if (await db.one(`SELECT 1 AS x FROM users WHERE ${col} = $1 AND id <> $2`, [login, m.id])) {
+          console.warn(`Espace de revue : l’identifiant ${login} appartient déjà à un autre compte ; non ouvert.`)
+          continue
+        }
+        await db.query(`UPDATE users SET ${col} = $1, password_hash = $2 WHERE id = $3`, [login, hash, m.id])
+        opened.push({ id: m.id, login, role: m.role })
+      }
+      await review.after?.(opened)
+      return opened
+    } finally {
+      this.running = false
     }
   }
 }

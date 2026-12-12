@@ -15,18 +15,18 @@
 // Prévenir les webhooks :        import { emitEvent } from '../socle' ; emitEvent(espace, 'order.created', { … })
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { ConsoleAgent } from './agent'
-import { DemoService, type DemoSeed } from './demo'
+import { DemoService, type DemoReview, type DemoSeed } from './demo'
 import { ExportService } from './exports'
 import { IntegrationsService, type IntegrationsConfig } from './integrations'
 import { RecoveryService, type RecoveryConfig } from './recovery'
 import { LicenceService, visitorIp, type LicenceConfig } from './licence'
-export { purgeRows, spaceDemo, userDemo } from './demo'
+export { purgeRows, ReviewSpace, spaceDemo, userDemo } from './demo'
 export { emitEvent, IntegrationLock, LOCKED_MESSAGE, UNLOCK_BLOCKED, UNLOCK_REFUSED, UNLOCK_REFUSED_CODE } from './integrations'
 import { listDownloads, serveDownload } from './downloads'
 import { Notifier, type Notice, type SocleDb } from './notify'
 
 export type { Notice } from './notify'
-export type { DemoSeed } from './demo'
+export type { DemoReview, DemoSeed, ReviewAccount, ReviewHooks } from './demo'
 export type { LicenceConfig, LicenceState } from './licence'
 export type { IntegrationsConfig, LockState } from './integrations'
 export { catalogProblems, McpEndpoint, toolName } from './mcp'
@@ -46,7 +46,7 @@ export interface SocleOptions {
   /** Faux : l'application envoie elle-même ses Web Push (IAM CLOUD) ; le fil reste servi. */
   webPush?: boolean
   /** Version de démonstration (navigateur) : espaces fictifs séparés, effacés après 24 heures. */
-  demo?: { seed: DemoSeed; token: (userId: number) => Promise<string> }
+  demo?: { seed: DemoSeed; token: (userId: number) => Promise<string>; review?: DemoReview }
   /** Licences vendues par la console : limites appliquées, formules et paiement, guide après paiement. */
   licence?: LicenceConfig
   /** Clés d'API et webhooks de l'espace client, verrouillables (Paramètres → API et webhooks). */
@@ -73,7 +73,7 @@ export function createSocle(opts: SocleOptions): SocleHandler {
   }
   // Console d'IAM Technology : mesures et journal, seulement avec CONSOLE_TOKEN
   const agent = opts.db && process.env.CONSOLE_TOKEN ? new ConsoleAgent({ db: opts.db, app: opts.app, version: opts.version, token: process.env.CONSOLE_TOKEN }) : null
-  const demo = opts.demo && opts.resolveUser ? new DemoService({ seed: opts.demo.seed, token: opts.demo.token, resolveUser: opts.resolveUser }) : null
+  const demo = opts.demo && opts.resolveUser ? new DemoService({ seed: opts.demo.seed, token: opts.demo.token, resolveUser: opts.resolveUser, review: opts.demo.review, db: opts.db }) : null
   const licence = opts.licence && opts.db && opts.resolveUser ? new LicenceService({ db: opts.db, app: opts.app, config: opts.licence, resolveUser: opts.resolveUser }) : null
   const integrations = opts.integrations && opts.db && opts.resolveUser ? new IntegrationsService({ db: opts.db, app: opts.app, config: opts.integrations, resolveUser: opts.resolveUser, notify, version: opts.version, enforce: licence ? (u, n, a) => licence.enforce(u, n, a) : undefined }) : null
   const recovery = opts.recovery && opts.db && opts.resolveUser ? new RecoveryService({ db: opts.db, app: opts.app, config: opts.recovery, resolveUser: opts.resolveUser, notify }) : null
