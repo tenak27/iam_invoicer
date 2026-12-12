@@ -4,6 +4,7 @@ import { permissionsOf, ROLE_LABELS } from '@shared/domain'
 import { VENDOR_ADMIN } from '@shared/licence'
 import type { Db } from '../db'
 import { audit, fail, str, type Ctx, type SessionUser } from './context'
+import { isReviewAccount } from './demoMode'
 import { checkUserQuota, forgetLicenceStatus } from './licence'
 import { saveSettings, type CompanySettings } from './settings'
 import { revokeOthers, revokeUser } from './tokens'
@@ -81,6 +82,8 @@ export function checkPassword(p: string): void {
   if (p.length > 200) fail('Mot de passe trop long (200 caractères au plus).')
   if (COMMON.has(p.toLowerCase())) fail('Ce mot de passe est trop courant : choisissez-en un autre.')
 }
+
+const REVIEW_FIXED = 'Compte de l’espace de revue : identifiant, mot de passe, rôle et état restent fixes jusqu’à la remise à neuf de la nuit.'
 
 function checkRole(role: string): asserts role is Role {
   if (!(role in ROLE_LABELS)) fail('Rôle inconnu.')
@@ -209,6 +212,8 @@ export async function saveUser(
     const target = await ctx.db.one<{ username: string; role: string; active: boolean }>('SELECT username, role, active FROM users WHERE id = $1', [input.id])
     if (!target) fail('Utilisateur introuvable.')
     if (!isAdmin && (target.role === 'admin' || target.role === 'licences')) fail('Seul un administrateur peut modifier ce compte.')
+    // Espace de revue : un examinateur ne ferme pas l'accès d'un compte de revue au suivant
+    if ((input.password || username !== target.username || input.role !== target.role || input.active === false) && (await isReviewAccount(ctx.db, target.username))) fail(REVIEW_FIXED)
     if (ctx.user && !isAdmin && input.id !== ctx.user.id && !within(target.role)) fail('Vous ne pouvez pas modifier un compte qui a plus de droits que le vôtre.')
     if (target?.username === VENDOR_ADMIN) {
       if (input.id !== ctx.user?.id) fail(`Le compte « ${VENDOR_ADMIN} » ne peut être modifié que par son titulaire.`)
@@ -242,6 +247,7 @@ export async function saveUser(
 }
 
 export async function changeOwnPassword(ctx: Ctx, input: { current: string; next: string }) {
+  if (await isReviewAccount(ctx.db, ctx.user!.username)) fail(REVIEW_FIXED)
   const row = await ctx.db.one('SELECT password_hash FROM users WHERE id = $1', [ctx.user!.id])
   // Pas de remise à niveau de l'ancien hachage : il est remplacé juste après
   if (!(await guardedVerify(ctx.db, ctx.user!.id, input?.current, row?.password_hash, false))) fail('Mot de passe actuel incorrect.')

@@ -318,8 +318,8 @@ export function Layout({ children }: { children: ReactNode }) {
       />
       <UpdatePrompt />
       <div className="socle-stack">
-        {/* Navigateur : installer IAM INVOICER sur l'appareil (pas dans la société de démonstration) */}
-        <InstallPrompt app="IAM INVOICER" eligible={() => !/^\/t\/demonstration(\/|$)/.test(window.location.pathname)} />
+        {/* Navigateur : installer IAM INVOICER sur l'appareil (pas dans la démonstration ni l'espace de revue) */}
+        <InstallPrompt app="IAM INVOICER" eligible={() => !/^\/t\/(demonstration|revue)(\/|$)/.test(window.location.pathname)} />
       </div>
       <div className="main-col">
         <Navbar

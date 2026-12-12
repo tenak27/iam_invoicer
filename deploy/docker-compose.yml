@@ -49,6 +49,9 @@ services:
       CLOUD_MIRROR_URL: ${CLOUD_MIRROR_URL:-}
       CLOUD_MIRROR_KEY: ${CLOUD_MIRROR_KEY:-}
       CLOUD_MIRROR_MINUTES: ${CLOUD_MIRROR_MINUTES:-15}
+      # Espace de revue des boutiques d'applications (Google Play), adresse /t/revue : comptes « revue »
+      # (administrateur) et « revue-<rôle> », tous avec ce mot de passe (12 caractères au moins). Vide : aucun espace.
+      REVUE_PASSWORD: ${REVUE_PASSWORD:-}
     volumes:
       # Déposez ici les installateurs (.exe, .dmg, .apk) proposés sur le site
       - ./telechargements:/telechargements:ro

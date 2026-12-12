@@ -135,7 +135,7 @@ export function slugify(name: string): string {
 export const SLUG = /^[a-z][a-z0-9_]{2,30}$/
 
 /** Identifiants jamais attribués d'après un nom de société (seul l'éditeur peut les imposer). */
-export const RESERVED_SLUGS = () => new Set([process.env.VENDOR_SPACE || 'iam_technology', 'iam_technology', 'demonstration', 'demo', 'admin', 'console', 'api'])
+export const RESERVED_SLUGS = () => new Set([process.env.VENDOR_SPACE || 'iam_technology', 'iam_technology', 'demonstration', 'demo', 'revue', 'admin', 'console', 'api'])
 
 const newPassword = () => randomBytes(24).toString('base64url')
 /** Code d'activation lisible (sans 0/O ni 1/I), demandé à la première configuration. */
@@ -230,7 +230,7 @@ export class TenantManager {
     let slug = String(input?.slug ?? '').trim().toLowerCase() || slugify(name)
     if (!SLUG.test(slug)) throw new Error('Identifiant invalide : 3 à 31 caractères, lettres minuscules, chiffres et « _ », en commençant par une lettre.')
     if (!input?.slug) {
-      // Identifiant déduit du nom : suffixe si déjà pris, ou réservé (base de l'éditeur, démonstration) :
+      // Identifiant déduit du nom : suffixe si déjà pris, ou réservé (base de l'éditeur, démonstration, revue) :
       // une inscription au nom « IAM Technology » ne devient jamais la base qui attribue les licences
       const base = slug.slice(0, 27)
       for (let i = 2; RESERVED_SLUGS().has(slug) || (await this.get(slug)); i++) slug = `${base}_${i}`

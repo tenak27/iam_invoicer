@@ -86,6 +86,8 @@ async function main() {
       // Inscription libre des sociétés depuis le site (SIGNUP=off pour la fermer)
       selfSignup: process.env.SIGNUP !== 'off',
       demo: process.env.DEMO !== 'off',
+      // Espace de revue des boutiques d'applications (/t/revue) : seulement avec REVUE_PASSWORD (12 caractères au moins)
+      reviewPassword: process.env.REVUE_PASSWORD,
       shared: { version: __APP_VERSION__, webRoot: process.env.WEB_ROOT ?? join(__dirname, '../web'), corsOrigin: process.env.CORS_ORIGIN, trustProxy, ratePerMinute: Number(process.env.API_RATE_PER_MINUTE) || undefined }
     })
     console.log(`Hébergement multi-clients actif : ${(await manager.list()).length} client(s), adresses /t/<client>`)

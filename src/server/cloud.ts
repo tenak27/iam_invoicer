@@ -7,6 +7,9 @@
 // Inscription libre (site) : POST /api/inscription { company, full_name, email, phone?, city?, password }
 // crée la société hébergée (base neuve, en évaluation) et son administrateur → { slug, path, token, user }.
 //
+// Espace de revue des boutiques d'applications (review.ts, avec REVUE_PASSWORD) : société fictive /t/revue,
+// comptes « revue » et « revue-<rôle> », recréée au démarrage puis chaque nuit.
+//
 // API d'administration. Authentification « Authorization: Bearer … » avec, au choix :
 //   - le jeton ADMIN_TOKEN du serveur ;
 //   - le jeton de session du compte administrateur de l'éditeur (VENDOR_ADMIN) sur la base
@@ -39,6 +42,7 @@ import { issueLicence, listIssued, revokeIssued, vendorKeyAvailable } from '../m
 import { createToken, resolveToken } from '../main/services/tokens'
 import { checkPassword, setup } from '../main/services/auth'
 import { InvoicerDemo } from './demo'
+import { InvoicerReview } from './review'
 import { adminPageHtml } from './adminPage'
 import { createHandler, type ServerOptions } from './app'
 import { SLUG, type TenantManager, type TenantRow } from './tenants'
@@ -59,6 +63,8 @@ export interface CloudOptions {
   selfSignup?: boolean
   /** Version de démonstration du site : société fictive partagée, remise à neuf toutes les 3 heures (demo.ts). */
   demo?: boolean
+  /** Espace de revue des boutiques d'applications (review.ts) : mot de passe des comptes (REVUE_PASSWORD) ; absent : aucun espace. */
+  reviewPassword?: string
   /** Réglages communs aux clients (version, application web, CORS). */
   shared: Omit<ServerOptions, 'db' | 'siteRoot' | 'downloadsDir' | 'publicPath' | 'setupCode'>
 }
@@ -113,6 +119,8 @@ export function createCloudHandler(opts: CloudOptions): Handler {
   const demo = opts.demo ? new InvoicerDemo(manager, (slug) => handlers.delete(slug)) : null
   demo?.start()
   const demosByIp = new Limiter(10, 60 * 60_000)
+  // Espace de revue (Google Play) : société fictive à part (/t/revue), recréée au démarrage puis chaque nuit
+  InvoicerReview.create(manager, (slug) => handlers.delete(slug), opts.reviewPassword)?.start()
 
   const ipOf = (req: IncomingMessage) => clientIp(req, opts.shared.trustProxy)
 
