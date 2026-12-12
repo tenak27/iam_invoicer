@@ -69,6 +69,12 @@ interface Hooks {
   token: () => string | null
 }
 
+// Version distribuée par Google Play (compilée avec VITE_PLAY=1) : aucune vente dans l'application. Les
+// règles de paiement de Play interdisent d'y acheter une licence autrement que par la facturation Google
+// Play, et d'y renvoyer vers un autre moyen de paiement ; l'application n'affiche donc que l'état de la
+// licence. Les versions web, de bureau et l'APK du site gardent la vente.
+const PLAY = import.meta.env.VITE_PLAY === '1'
+
 const FALLBACK: Vendor = { name: 'IAM Technology', city: 'Ouagadougou', country: 'Burkina Faso', phone: '+226 05 14 23 23', whatsapp_link: '', email: 'info@iamtechnology.store', website: 'https://iamtechnology.store', hours: '', payments: [], pay_note: '' }
 
 async function call<T>(h: Hooks, path: string, body?: unknown): Promise<T> {
@@ -102,9 +108,9 @@ function summary(s: State, v: Vendor): string {
   if (s.status === 'demo') return 'Version de démonstration : aucune limite, aucun paiement.'
   if (s.status === 'essai') return `Tout est ouvert pendant l’essai : encore ${s.trial_left} jour${(s.trial_left ?? 0) > 1 ? 's' : ''}. Ensuite, la version gratuite garde vos données avec des limites réduites.`
   if (s.status === 'active') return s.ends_on ? `Licence valable jusqu’au ${date(s.ends_on)}.` : 'Licence sans date de fin.'
-  if (s.status === 'expiree') return 'Licence expirée : vos données restent accessibles avec les limites de la version gratuite. Renouvelez pour retrouver votre formule.'
+  if (s.status === 'expiree') return PLAY ? 'Licence expirée : vos données restent accessibles avec les limites de la version gratuite.' : 'Licence expirée : vos données restent accessibles avec les limites de la version gratuite. Renouvelez pour retrouver votre formule.'
   if (s.status === 'suspendue') return `Licence suspendue : contactez ${v.name} au ${v.phone}.`
-  return 'Version gratuite : vos données sont gardées, avec des limites réduites. Une formule lève ces limites.'
+  return PLAY ? 'Version gratuite : vos données sont gardées, avec des limites réduites.' : 'Version gratuite : vos données sont gardées, avec des limites réduites. Une formule lève ces limites.'
 }
 
 /** Panneau « Licence » des paramètres : état, consommation, formules, paiement par carte ou demande Mobile Money. */
@@ -174,7 +180,8 @@ export function LicencePanel(props: Hooks & { open: (url: string) => unknown }) 
           )}
         </>
       )}
-      {data?.can_buy &&
+      {PLAY && s && s.status !== 'demo' && <p className="muted socle-lic-note">Aucun achat n’est proposé dans cette version de l’application.</p>}
+      {data?.can_buy && !PLAY &&
         (data.offers.length ? (
           <>
             <div className="socle-lic-offers">
@@ -221,7 +228,7 @@ export function LicencePanel(props: Hooks & { open: (url: string) => unknown }) 
             {v.email ? ` ou à ${v.email}` : ''}.
           </p>
         ))}
-      {data && !data.can_buy && s && s.status !== 'demo' && <p className="muted socle-lic-note">Seul l’administrateur de votre espace peut choisir une formule.</p>}
+      {!PLAY && data && !data.can_buy && s && s.status !== 'demo' && <p className="muted socle-lic-note">Seul l’administrateur de votre espace peut choisir une formule.</p>}
     </section>
   )
 }

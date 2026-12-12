@@ -10,6 +10,9 @@ import { api, run, useQuery } from '../api'
 import { Field, PageHeader, notify } from '../components/ui'
 import { useSession } from '../session'
 
+// Version Google Play (compilée avec VITE_PLAY=1) : aucune vente dans l'application (règles de paiement de Play).
+const PLAY = import.meta.env.VITE_PLAY === '1'
+
 const STATE_TEXT = { trial: 'Évaluation', active: 'Active', expired: 'Expirée', trial_over: 'Évaluation terminée', invalid: 'Invalide' }
 const TIER_ICON = { essentiel: Storefront, pro: Rocket, entreprise: Crown }
 const TIER_TONE = { essentiel: 'kpi-blue', pro: 'kpi-violet', entreprise: 'kpi-amber' }
@@ -124,6 +127,7 @@ export function LicencePage() {
           )
         })}
       </div>
+      {!PLAY && (
       <div className="card vendor-card">
         <Phone size={26} weight="duotone" aria-hidden="true" />
         <div>
@@ -132,6 +136,7 @@ export function LicencePage() {
           <div className="muted small">Offre sur mesure possible : choisissez seulement les modules dont vous avez besoin.</div>
         </div>
       </div>
+      )}
     </div>
   )
 }
