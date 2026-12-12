@@ -22,6 +22,7 @@ import { useSession } from '../session'
 import { httpSession } from '../bridge'
 import { IntegrationsPanel } from '../socle/integrations'
 import { RecoveryContacts } from '../socle/recovery'
+import { SuppressionCompte } from '../socle/compte'
 
 const MODULE_LABELS: Record<string, string> = {
   dashboard: 'Tableau de bord', sales: 'Ventes', purchases: 'Achats', stock: 'Stock', payments: 'Paiements', clients: 'Clients',
@@ -713,6 +714,7 @@ export function MyAccount() {
           <RecoveryContacts server={http.server} token={http.token} />
         </div>
       )}
+      <SuppressionCompte site="invoice.iamtechnology.store" open={(url) => window.erp.openExternal?.(url) ?? window.open(url, '_blank', 'noopener')} className="card narrow" />
     </div>
   )
 }

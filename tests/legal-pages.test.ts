@@ -1,0 +1,37 @@
+// Pages légales communes des sites (tools/site/legal.mjs) : les cinq pages, dont la demande de
+// suppression du compte exigée par Google Play, sont écrites sans repère {{…}} oublié.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+function write(app: string, host: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'legal-'))
+  const code = `import { writeLegalPages } from './tools/site/legal.mjs'
+writeLegalPages(process.argv[1], { app: process.argv[2], host: process.argv[3], icon: '/assets/x.png' })`
+  execFileSync(process.execPath, ['--input-type=module', '-e', code, dir, app, host], { cwd: process.cwd(), stdio: 'pipe' })
+  return join(dir, 'legal')
+}
+
+describe('pages légales communes', () => {
+  it('écrit les cinq pages et vendor.js, tous les repères remplis', () => {
+    const out = write('IAM SANTÉ', 'sante.iamtechnology.store')
+    expect(readdirSync(out).sort()).toEqual(['conditions.html', 'confidentialite.html', 'cookies.html', 'mentions-legales.html', 'suppression-compte.html', 'vendor.js'])
+    for (const f of readdirSync(out).filter((n) => n.endsWith('.html'))) expect(readFileSync(join(out, f), 'utf8')).not.toMatch(/\{\{/)
+  })
+
+  it('la page de suppression nomme l’application, encode son nom dans l’e-mail et est bilingue', () => {
+    const html = readFileSync(join(write('IAM SANTÉ', 'sante.iamtechnology.store'), 'suppression-compte.html'), 'utf8')
+    expect(html).toContain('<strong>IAM SANTÉ</strong> (sante.iamtechnology.store)')
+    expect(html).toContain('subject=Suppression%20de%20compte%20IAM%20SANT%C3%89')
+    expect(html).toContain('subject=Account%20deletion%20IAM%20SANT%C3%89')
+    expect(html).toContain('<article id="en" lang="en">')
+    expect(html).toContain('30 jours')
+  })
+
+  it('la politique de confidentialité renvoie à la page de suppression', () => {
+    const html = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'confidentialite.html'), 'utf8')
+    expect(html).toContain('href="/legal/suppression-compte.html"')
+  })
+})

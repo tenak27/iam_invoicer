@@ -34,9 +34,9 @@ const FLUID = ['touch.ts', 'fluid.ts', 'apple.css', 'motion.css']
 const LIVE = ['livechart.tsx', 'livechart.css', 'livemath.ts']
 /** Copies partielles : fichiers de renderer/ et de server/ à recopier tels quels ; keep : voir l'en-tête. */
 export const EXTRA = {
-  'iam-depense': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
-  'iam-sentinel': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
-  'iam-resto': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
+  'iam-depense': { renderer: [...FLUID, ...LIVE, 'compte.tsx'], server: ['static.ts', 'live.ts'], keep: true },
+  'iam-sentinel': { renderer: [...FLUID, ...LIVE, 'compte.tsx'], server: ['static.ts', 'live.ts'], keep: true },
+  'iam-resto': { renderer: [...FLUID, ...LIVE, 'compte.tsx'], server: ['static.ts', 'live.ts'], keep: true },
   // Copie de DÉPENSE sans variante locale (chaque fichier comparé à l'historique de la base le 2026-12-06)
   'traore-depenses': { renderer: [...FLUID, ...LIVE], server: ['static.ts', 'live.ts'], keep: true },
   // La console a sa propre feuille de mouvement (motion.css à côté de main.tsx)
@@ -87,7 +87,7 @@ for (const app of [...APPS, ...Object.keys(EXTRA), SELF]) {
   // Survol réservé à la souris, appliqué à la compilation de l'interface (Vite lit ce fichier tout seul)
   put(join(here, 'build/postcss.config.mjs'), join(root, 'postcss.config.mjs'))
   if (app === SELF) {
-    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx', 'langue.ts', 'langue-choix.tsx', ...LIVE]) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
+    for (const f of ['touch.ts', 'fluid.ts', 'apple.css', 'socle.css', 'integrations.tsx', 'recovery.tsx', 'navfold.tsx', 'install.tsx', 'motion.css', 'mascotte.tsx', 'langue.ts', 'langue-choix.tsx', 'compte.tsx', ...LIVE]) put(join(here, 'renderer', f), join(root, 'src/renderer/src/socle', f))
     // Images de la mascotte (public/socle/mascotte)
     copyTree(join(here, 'renderer/public/socle/mascotte'), join(root, 'src/renderer/public/socle/mascotte'))
     for (const f of LAUNCH_FILES) put(join(here, f), join(root, 'src', f))

@@ -2,15 +2,19 @@
 // mentions légales, cookies) et au stockage local. Les gabarits sont dans tools/site/legal/ ; ce module
 // les écrit dans <site>/legal/ en remplissant {{APP}} {{HOST}} {{ICON}} {{DATE}}, et fournit à la
 // finition commune (premium.mjs) les liens de pied de page et le bandeau cookies.
-//   writeLegalPages(outDir, { app, host, icon }) — écrit les 4 pages + vendor.js dans <outDir>/legal/.
+//   writeLegalPages(outDir, { app, host, icon }) — écrit les 5 pages + vendor.js dans <outDir>/legal/.
 //   injectLegal(html)                            — ajoute les liens légaux au pied et le bandeau cookies.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const DIR = fileURLToPath(new URL('./legal/', import.meta.url))
-const PAGES = ['confidentialite', 'conditions', 'mentions-legales', 'cookies']
-// Date de dernière mise à jour affichée en tête de chaque page (une seule source).
+// suppression-compte : demande de suppression du compte (exigée par Google Play pour les applications
+// qui créent des comptes ; les applications y renvoient depuis leurs paramètres).
+const PAGES = ['confidentialite', 'conditions', 'mentions-legales', 'cookies', 'suppression-compte']
+// Date de dernière mise à jour affichée en tête de chaque page (une seule source), sauf les pages
+// modifiées depuis.
 const DATE = '19 novembre 2026'
+const DATES = { confidentialite: '12 décembre 2026', 'suppression-compte': '12 décembre 2026' }
 
 /** Écrit les pages légales de ce site dans <outDir>/legal/ (gabarits remplis + vendor.js copié). */
 export function writeLegalPages(outDir, { app, host, icon }) {
@@ -19,10 +23,11 @@ export function writeLegalPages(outDir, { app, host, icon }) {
   for (const name of PAGES) {
     const html = readFileSync(`${DIR}${name}.html`, 'utf8')
       .replace(/\r\n?/g, '\n')
+      .replaceAll('{{APP_URI}}', encodeURIComponent(app))
       .replaceAll('{{APP}}', app)
       .replaceAll('{{HOST}}', host)
       .replaceAll('{{ICON}}', icon)
-      .replaceAll('{{DATE}}', DATE)
+      .replaceAll('{{DATE}}', DATES[name] ?? DATE)
     writeFileSync(`${outDir}/legal/${name}.html`, html)
   }
   cpSync(`${DIR}vendor.js`, `${outDir}/legal/vendor.js`)
