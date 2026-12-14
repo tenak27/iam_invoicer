@@ -1,6 +1,7 @@
 // Construit le site de présentation : site/ → out/site, icônes Phosphor insérées en SVG,
 // générateur de codes QR, galerie (captures du manuel de formation) et manuels PDF.
 // Usage : node tools/site/build.mjs
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -39,6 +40,11 @@ for (const d of ['IAM-INVOICER-Manuel-de-formation.pdf'])
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 // Nouveautés communes à la gamme ({{NOUVEAUTES}} dans index.html, texte dans premium.mjs)
 let html = injectNouveautes(readFileSync('site/index.html', 'utf8').replaceAll('__VERSION__', version))
+// Le manuel garde son nom d'une édition à l'autre : son empreinte dans le lien force le rechargement
+if (existsSync('docs/IAM-INVOICER-Manuel-de-formation.pdf')) {
+  const v = createHash('sha256').update(readFileSync('docs/IAM-INVOICER-Manuel-de-formation.pdf')).digest('hex').slice(0, 10)
+  html = html.replaceAll('docs/IAM-INVOICER-Manuel-de-formation.pdf"', `docs/IAM-INVOICER-Manuel-de-formation.pdf?v=${v}"`)
+}
 const missing = new Set()
 html = html.replace(/<i data-icon="([A-Za-z]+)"(?: data-size="(\d+)")?(?: data-weight="([a-z]+)")?><\/i>/g, (_, name, size, weight) => {
   const Icon = Icons[name]
