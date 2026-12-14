@@ -68,7 +68,7 @@
   <h1>Bien utiliser IAM INVOICER, au quotidien</h1>
   <p class="lead">Un parcours pour chaque utilisateur : commercial, caissier, magasinier, comptable, ressources humaines, chef de projet et administrateur. Des procédures pas à pas, des captures d'écran et des exercices pour s'entraîner.</p>
   <div class="roles-cover"><span>Commercial</span><span>Caissier</span><span>Magasinier</span><span>Comptable</span><span>RH et paie</span><span>Chef de projet</span><span>Administrateur</span><span>Tous</span></div>
-  <div class="foot"><div><b>IAM Technology</b><br>Ouagadougou, Burkina Faso</div><div style="text-align:right">IAM INVOICER <b>0.5.0</b><br>Octobre 2026</div></div>
+  <div class="foot"><div><b>IAM Technology</b><br>Ouagadougou, Burkina Faso</div><div style="text-align:right">IAM INVOICER <b>{{version}}</b><br>{{date}}</div></div>
   <div class="weave"></div>
 </div>
 
@@ -104,7 +104,7 @@
       <ol class="steps">
         <li>Ouvrez IAM INVOICER : l'icône sur le bureau, l'application sur le téléphone ou l'adresse de votre société dans le navigateur (lien <b class="ui">Se connecter</b> du site).</li>
         <li>Saisissez votre <b class="ui">Nom d'utilisateur</b> et votre <b class="ui">Mot de passe</b>, puis <b class="ui">Se connecter</b>.</li>
-        <li>Après 10 essais erronés, attendez 15 minutes ; en cas d'oubli, demandez à l'administrateur de redéfinir votre mot de passe.</li>
+        <li>Mot de passe oublié : lien <b class="ui">Mot de passe oublié ?</b>, ou demandez à l'administrateur de le redéfinir. Après 10 essais erronés, attendez 15 minutes.</li>
       </ol>
     </div>
     <figure><img src="captures/connexion.jpg" alt=""><figcaption>Écran de connexion</figcaption></figure>
@@ -266,6 +266,15 @@
     <li><b class="ui">Bilan</b> : actif et passif à une date, avec contrôle d'équilibre ; imprimable.</li>
   </ul>
   <figure><img src="captures/bilan.jpg" alt=""><figcaption>Bilan SYSCOHADA</figcaption></figure>
+  <h3>Rapports de gestion</h3>
+  <p><b class="ui">Rapports</b> calcule, sur la période choisie (<b class="ui">Ce mois</b>, <b class="ui">Cette année</b> ou des dates libres), à partir des documents validés et nets des avoirs :</p>
+  <ul>
+    <li><b>CA par mois</b> et <b>CA par client</b> (hors taxes et toutes taxes comprises, part de chaque client) ;</li>
+    <li><b>Ventes et marges par article</b> : quantités, coût estimé au coût moyen pondéré, marge et taux de marge ;</li>
+    <li><b>TVA</b> : collectée, déductible et nette à reverser, mois par mois (calcul indicatif à rapprocher de la déclaration) ;</li>
+    <li><b>Achats par fournisseur</b>.</li>
+  </ul>
+  <p>Chaque tableau s'exporte avec <b class="ui">Exporter (Excel)</b>.</p>
   <h3>Immobilisations et trésorerie</h3>
   <p><b class="ui">Immobilisations</b> : registre des biens, plan d'amortissement, dotations annuelles, cessions. <b class="ui">Budgets et trésorerie</b> : budget prévu / réalisé et trésorerie prévisionnelle avec alerte de découvert.</p>
   <div class="box warn"><b class="t">À faire en fin d'exercice</b><p>Dotations aux amortissements, provisions, inventaire du stock et régularisations, avant d'imprimer le bilan définitif.</p></div>

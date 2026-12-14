@@ -37,6 +37,10 @@
 .dl-card b { font-size: 1.15rem; }
 .dl-card small { color: var(--muted); margin-bottom: 10px; }
 .dl-card.soon { opacity: .7; }
+.dl-manuel { text-align: center; margin-top: 26px; }
+.dl-manuel a { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; text-decoration: none; box-shadow: 0 16px 34px -24px rgba(7, 42, 75, .55); transition: transform .16s ease-out; }
+.dl-manuel a svg { color: var(--navy-2); }
+.dl-manuel a:active { transform: scale(.97); }
 .dl-help { text-align: center; margin-top: 22px; color: var(--muted); }
 .dl-help a, .hero-bar a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 860px) { .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

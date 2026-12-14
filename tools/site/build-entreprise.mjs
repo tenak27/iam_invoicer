@@ -3,7 +3,7 @@
 // et ses déchirures de papier, puis on y place le contenu de site-entreprise/body.html.
 // Usage : node tools/site/build-entreprise.mjs
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as Icons from '@phosphor-icons/react'
@@ -340,6 +340,35 @@ body = body.replace(/<section([^>]*)>([\s\S]*?)<\/section>/g, (whole, attrs, inn
 // Nouveautés communes à la gamme ({{NOUVEAUTES}} dans le corps de la page, texte dans premium.mjs) ; posées
 // après le choix des sections en « fil », qui ne compte que l'en-tête et les étapes
 body = injectNouveautes(body)
+
+// Manuel d'utilisation par rôle (tools/manuels) : le PDF du dépôt du logiciel est publié avec le site, sous
+// /docs/, et annoncé dans « Télécharger » et dans le pied de page. Sans PDF dans le dépôt, rien n'est ajouté.
+const MANUELS = {
+  mails: 'iam-mails/docs/IAM-MAILS-Manuel-utilisation.pdf',
+  btp: 'iam-btp/docs/IAM-BTP-Manuel-utilisation.pdf',
+  ecommerce: 'iam-ecommerce/docs/IAM-ECOMMERCE-Manuel-utilisation.pdf',
+  reminder: 'iam-reminder/docs/IAM-REMINDER-Manuel-utilisation.pdf',
+  education: 'iam-education/docs/IAM-EDUCATION-Manuel-utilisation.pdf',
+  cloud: 'iam-cloud/docs/IAM-CLOUD-Manuel-utilisation.pdf',
+  sante: 'iam-sante/docs/IAM-SANTE-Manuel-utilisation.pdf',
+  location: 'iam-location/docs/IAM-LOCATION-Manuel-utilisation.pdf',
+  traffic: 'iam-traffic/docs/IAM-TRAFFIC-Manuel-utilisation.pdf',
+  depense: 'iam-depense/docs/IAM-DEPENSE-Manuel-utilisation.pdf',
+  sentinel: 'iam-sentinel/docs/IAM-SENTINEL-Manuel-utilisation.pdf',
+  resto: 'iam-resto/docs/IAM-RESTO-Manuel-utilisation.pdf'
+}
+const manuel = MANUELS[process.argv[2]] && `../${MANUELS[process.argv[2]]}`
+if (manuel && existsSync(manuel)) {
+  const pdf = manuel.split('/').pop()
+  mkdirSync(`${out}/docs`, { recursive: true })
+  cpSync(manuel, `${out}/docs/${pdf}`)
+  // Les serveurs gardent les fichiers du site un an en cache (« immutable ») : l'empreinte change le lien à
+  // chaque nouvelle édition du manuel
+  const v = createHash('sha256').update(readFileSync(manuel)).digest('hex').slice(0, 10)
+  const lien = `<a href="/docs/${pdf}?v=${v}" target="_blank" rel="noopener">`
+  body = body.replace('<p class="dl-help', `<p class="dl-manuel rv">${lien}<i data-icon="BookOpenText" data-size="22"></i>Manuel d’utilisation par rôle (PDF)</a></p>\n      <p class="dl-help`)
+  body = body.replace(/(<footer id="pied"[\s\S]*?<div><h4>[^<]*<\/h4>[\s\S]*?)(<\/div>)/, `$1${lien}Manuel d’utilisation</a>$2`)
+}
 if (body.includes('{{')) throw new Error('Repère non remplacé dans ' + V.dir + '/body.html : ' + /\{\{[^}]*\}\}/.exec(body)[0])
 
 const script = `<script>
