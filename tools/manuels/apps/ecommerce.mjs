@@ -63,6 +63,13 @@ export async function plan({ nav, app, cliquer }) {
   // ── Administrateur ──
   const a = await nav.ouvrir('revue')
   await nav.capture(a, 'tableau-de-bord', '/', '.kpi-tiles')
+  // Recherche (Ctrl+K) : un nom cherché dans les commandes, les produits ou les clients
+  await nav.capture(a, 'recherche', '/', '.kpi-tiles', async (p) => {
+    await p.keyboard.press('Control+k')
+    await p.locator('.palette input').fill('Mariam')
+    await pause(p)
+  })
+  await a.keyboard.press('Escape')
   await nav.capture(a, 'tableau-de-bord-suite', '/', '.kpi-tiles', puis(defiler('.share-card', 'start', 90), enLigne))
   await nav.capture(a, 'commandes', '/commandes', 'table.orders-table')
   await nav.capture(a, 'commande-nouvelle', '/commandes', 'table.orders-table', async (p) => {

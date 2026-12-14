@@ -6,8 +6,8 @@ import { jeton } from '../outil.mjs'
 
 export const depot = 'C:/Users/konat/Documents/iam-education'
 export const port = 8314
-// Adresse de vérification des reçus et bulletins : celle de l'instance locale (127.0.0.1) ; masquée, le QR code reste
-export const options = { navigateur: { cle: 'iam-education.token', css: '.verify-qr small{visibility:hidden}' } }
+// Adresse de vérification des reçus (QR codes) : l'adresse publique du service (PUBLIC_URL), pas celle de l'instance locale
+export const options = { instance: { env: { PUBLIC_URL: 'https://education.iamtechnology.store' } }, navigateur: { cle: 'iam-education.token' } }
 
 /** Appel de l'API de l'instance locale sous un compte. */
 async function rpc(app, token, name, args = {}) {
@@ -35,6 +35,9 @@ async function preparer(app) {
   const ids = []
   for (const [title, author, category, copies] of livres) ids.push((await rpc(app, admin, 'library.save', { title, author, category, copies })).id)
   for (const [i, j] of [[0, 0], [2, 5], [1, 9]]) await rpc(app, admin, 'library.lend', { book_id: ids[i], student_id: eleves[j].id, days: 14 })
+  // Un prêt au personnel : l'Atlas au professeur d'histoire-géographie
+  const staff = await rpc(app, admin, 'staff.list', {})
+  await rpc(app, admin, 'more.lend', { book_id: ids[3], staff_id: (staff.find((s) => /Traoré/.test(s.name)) ?? staff[0]).id, days: 30 })
   // Discussions : salle des professeurs et échange entre un parent et l'enseignant de mathématiques
   await rpc(app, admin, 'chat.send', { channel: 'general', body: 'Rappel : conseil de classe du 1er trimestre jeudi à 15 h, salle des professeurs. Merci de terminer la saisie des notes avant mercredi soir.' })
   await rpc(app, prof, 'chat.send', { channel: 'general', body: 'Bien noté. Les notes de mathématiques de toutes mes classes seront saisies demain.' })
@@ -67,6 +70,11 @@ export async function plan({ nav, app, cliquer }) {
   await nav.capture(a, 'classe', '/classes', '.class-card', cliquer('.class-card:has-text("6e A")'))
   await nav.capture(a, 'programme', '/programme', 'main table')
   await nav.capture(a, 'calendrier', '/calendrier', 'main')
+  await nav.capture(a, 'emploi-du-temps', '/calendrier', 'main', async (pg) => {
+    await cliquer('.seg button:has-text("Emploi du temps"), [role=tab]:has-text("Emploi du temps")')(pg)
+    await pg.locator('main select').first().selectOption({ label: '6e A' })
+    await pg.locator('.week-slot').first().waitFor()
+  })
   await nav.capture(a, 'appel', '/appel', 'main')
   await nav.capture(a, 'vie-scolaire', '/vie-scolaire', 'tbody tr')
   await nav.capture(a, 'discipline', null, '[role=tab]', onglet('Discipline'))
@@ -85,8 +93,8 @@ export async function plan({ nav, app, cliquer }) {
   await nav.capture(a, 'personnel', '/personnel', 'tbody tr')
   await nav.capture(a, 'rh', '/rh', 'tbody tr')
   await nav.capture(a, 'cartes', '/cartes', 'main')
-  // Le cadre des prêts au personnel s'affiche au-dessus de l'en-tête : la capture part du titre de la page
-  await nav.capture(a, 'bibliotheque', '/bibliotheque', 'main h1', async (pg) => { await pg.locator('main h1:has-text("Bibliothèque")').first().evaluate((h) => h.scrollIntoView({ block: 'start' })); await pg.waitForTimeout(500) })
+  await nav.capture(a, 'bibliotheque', '/bibliotheque', 'main h1')
+  await nav.capture(a, 'bibliotheque-prets', null, '[role=tab]', onglet('Prêts'))
   await nav.capture(a, 'communication', '/communication', 'main')
   await nav.capture(a, 'annonces', '/messages', 'main')
   await nav.capture(a, 'equipe', '/equipe', 'main')
@@ -116,6 +124,24 @@ export async function plan({ nav, app, cliquer }) {
   await nav.capture(tp, 'parent-enfant', '/', '.kid-card', cliquer('.kid-card >> nth=1'))
   const te = await nav.ouvrir('revue-enseignant', { tel: true })
   await nav.capture(te, 'enseignant-appel', '/appel', 'main')
+
+  // Comparaison des bulletins : un devoir du 2e trimestre par matière pour la 3e A (instance locale
+  // seulement, après toutes les autres captures), proche de la moyenne du 1er trimestre de chaque élève
+  const admin = await jeton(app, 'revue')
+  const annee = (await rpc(app, admin, 'years.list')).find((y) => y.current)
+  const [t1, t2] = annee.periods
+  const classe = (await rpc(app, admin, 'classes.list', {})).find((k) => k.name === '3e A')
+  const { subjects } = await rpc(app, admin, 'classes.get', { id: classe.id })
+  const t1rows = (await rpc(app, admin, 'analysis.compare', { class_id: classe.id, p1: t1.id, p2: t2.id })).rows.filter((r) => r.a != null)
+  for (const [i, m] of subjects.entries()) {
+    const ev = await rpc(app, admin, 'evaluations.save', { class_id: classe.id, period_id: t2.id, subject_id: m.id, kind: 'devoir', title: 'Devoir n° 1', out_of: 20 })
+    const rows = t1rows.map((r, j) => {
+      const ecart = ((j * 5) % 9 - 4) * 0.4 + ((i * 3 + j) % 5 - 2) * 0.25
+      return { student_id: r.id, value: Math.min(20, Math.max(0, Math.round((r.a + ecart) * 4) / 4)) }
+    })
+    await rpc(app, admin, 'grades.save', { evaluation_id: ev.id, rows })
+  }
+  await nav.capture(a, 'comparaison', `/comparaison?classe=${classe.id}&periode=${t1.id}`, 'tbody tr')
 }
 
 export const nom = 'IAM EDUCATION'

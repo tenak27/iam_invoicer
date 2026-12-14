@@ -55,7 +55,7 @@ export async function plan({ nav, app, cliquer }) {
   await essai('palette', () => nav.capture(a, 'palette', '/', '.hello-card', async (p) => { await p.keyboard.press('Control+k'); await p.waitForTimeout(400); await p.keyboard.type('devis'); await p.waitForTimeout(900) }))
   await a.keyboard.press('Escape')
 
-  // Brouillons d'abord (avant que « Répondre » n'en crée un autre)
+  // Brouillons d'abord (« Répondre » n'enregistre plus rien tant que la réponse n'est ni envoyée ni ouverte dans l'éditeur)
   await essai('a-valider', () => nav.capture(a, 'a-valider', '/drafts', '.rows'))
   if (devis) await essai('brouillon', () => nav.capture(a, 'brouillon', `/drafts/${devis.id}`, '.form-card'))
   await essai('brouillon-programmer', () => nav.capture(a, 'brouillon-programmer', null, '.form-card', cliquer('button:has-text("Programmer")')))

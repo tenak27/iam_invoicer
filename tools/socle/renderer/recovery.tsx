@@ -34,8 +34,10 @@ async function call<T>(server: () => string, path: string, body?: unknown, token
 
 const ways = (r: Ready | null) => (r?.email && r?.whatsapp ? 'par e-mail ou WhatsApp' : r?.whatsapp ? 'par WhatsApp' : 'par e-mail')
 
-/** « Mot de passe oublié » : code reçu par e-mail ou WhatsApp, puis nouveau mot de passe. */
-export function ForgotPassword(props: { server: () => string; app: string; initial?: string; onDone: (identifier: string) => void; onCancel: () => void }) {
+/** « Mot de passe oublié » : code reçu par e-mail ou WhatsApp, puis nouveau mot de passe.
+ *  `help` remplace le recours « administrateur de votre espace » pour une application sans administrateur
+ *  (IAM REMINDER : comptes individuels). */
+export function ForgotPassword(props: { server: () => string; app: string; initial?: string; help?: string; onDone: (identifier: string) => void; onCancel: () => void }) {
   const [step, setStep] = useState<'ask' | 'code' | 'done'>('ask')
   const [ready, setReady] = useState<Ready | null>(null)
   const [identifier, setIdentifier] = useState(props.initial ?? '')
@@ -92,7 +94,7 @@ export function ForgotPassword(props: { server: () => string; app: string; initi
     return (
       <div className="auth-form socle-recovery">
         <h1>Mot de passe oublié</h1>
-        <p className="muted">La réinitialisation en ligne n’est pas encore activée pour {props.app}. Demandez à l’administrateur de votre espace de vous attribuer un nouveau mot de passe.</p>
+        <p className="muted">La réinitialisation en ligne n’est pas encore activée pour {props.app}{props.help ? <>. {props.help}</> : '. Demandez à l’administrateur de votre espace de vous attribuer un nouveau mot de passe.'}</p>
         <button type="button" className="btn btn-block" onClick={props.onCancel}>Retour à la connexion</button>
       </div>
     )
@@ -128,7 +130,7 @@ export function ForgotPassword(props: { server: () => string; app: string; initi
         <button className="btn btn-primary btn-block" disabled={busy || code.length !== 6 || !password}>{busy ? 'Un instant…' : 'Changer le mot de passe'}</button>
         <p className="muted small socle-recovery-help">
           Rien reçu ? Vérifiez vos courriers indésirables,{' '}
-          {wait ? `renvoi possible dans ${wait} s` : <button type="button" className="socle-link" onClick={() => void ask()}>renvoyer un code</button>}, ou demandez à l’administrateur de votre espace de réinitialiser votre mot de passe.
+          {wait ? `renvoi possible dans ${wait} s` : <button type="button" className="socle-link" onClick={() => void ask()}>renvoyer un code</button>}{props.help ? <>. {props.help}</> : ', ou demandez à l’administrateur de votre espace de réinitialiser votre mot de passe.'}
         </p>
         <button type="button" className="socle-link" onClick={props.onCancel}>Retour à la connexion</button>
       </form>

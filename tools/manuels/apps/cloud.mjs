@@ -5,10 +5,7 @@ import { jeton } from '../outil.mjs'
 
 export const depot = 'C:/Users/konat/Documents/iam-cloud'
 export const port = 8315
-// Défaut de l'application contourné pour la capture : la liste des notifications est écrasée sur une colonne
-// étroite (règles .notif-list de cloud.css et d'invoicer.css en conflit) ; signalé dans le rapport.
-const CORRECTIF = '.notif-list{max-height:none!important;overflow:visible!important}.notif-list li>a{flex:1 1 0!important;min-width:0!important;display:block!important}.notif-list li>button{width:auto!important;flex:none!important;padding:6px!important}'
-export const options = { navigateur: { cle: 'iam-cloud.token', css: CORRECTIF } }
+export const options = { navigateur: { cle: 'iam-cloud.token' } }
 
 const ADMIN = 'revue@demo.invalid'
 const MEMBRE = 'revue-membre@demo.invalid'

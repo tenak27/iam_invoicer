@@ -6,11 +6,7 @@ import { jeton } from '../outil.mjs'
 
 export const depot = 'C:/Users/konat/Documents/iam-traffic'
 export const port = 8321
-// La liste de l'équipe n'a pas de styles dans IAM TRAFFIC 0.3.0 (.team-list et .mavatar absents) :
-// mise en forme reprise d'IAM BTP pour la capture seulement (défaut signalé).
-const EQUIPE = '.team-list{list-style:none;padding:4px 18px}.team-list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap}' +
-  '.team-list li:first-child{border-top:0}.team-list .grow b,.team-list .grow span{display:block}.mavatar{display:inline-grid;place-items:center;flex-shrink:0;border-radius:50%;color:#fff;font-weight:700}'
-export const options = { navigateur: { cle: 'iam-traffic.token', css: EQUIPE } }
+export const options = { navigateur: { cle: 'iam-traffic.token' } }
 
 /** Appel de l'API de l'application (POST /api/call) sous un jeton. */
 async function appel(app, token, name, args = {}) {

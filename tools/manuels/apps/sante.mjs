@@ -8,7 +8,7 @@ import { createHmac } from 'node:crypto'
 import { jeton } from '../outil.mjs'
 
 export const depot = 'C:/Users/konat/Documents/iam-sante'
-export const port = 8316
+export const port = 8371
 const CLE = 'iam-sante.token'
 const STOCKAGE = {}
 export const options = { navigateur: { cle: CLE, stockage: STOCKAGE } }
@@ -90,9 +90,12 @@ export async function plan({ nav, app, cliquer }) {
   await cap(a, 'surveillance', '/surveillance', 'main')
   await cap(a, 'parametres', '/parametres', '.tab')
   for (const [t, n] of [['Matrice des droits', 'parametres-matrice'], ['Tarifs', 'parametres-tarifs'], ['SMS aux patients', 'parametres-sms'], ['Mon compte', 'parametres-compte']]) await cap(a, n, null, '.tab', onglet(t))
+  // Journal d'audit ouvert par l'administrateur : la matrice le réserve à l'auditeur (R20), la page le dit
+  await cap(a, 'audit-refuse', '/audit', 'main [role=alert]')
 
   // Accueil
   const r = await nav.ouvrir('revue-accueil')
+  await cap(r, 'accueil-tableau', '/', 'main .md-kpis')
   await cap(r, 'patients', '/patients', 'main')
   await cap(r, 'patient-nouveau', '/patients', 'main', cliquer('button:has-text("Nouveau patient")'))
   await r.keyboard.press('Escape')
@@ -105,7 +108,7 @@ export async function plan({ nav, app, cliquer }) {
 
   // Médecin
   const m = await nav.ouvrir('revue-medecin')
-  await cap(m, 'medecin-tableau', '/', 'main')
+  await cap(m, 'medecin-tableau', '/', 'main .md-kpis')
   await cap(m, 'consultations', '/consultations', '.queue-row')
   await cap(m, 'consultation', `/consultations/${enc.id}`, '.card-head')
   await cap(m, 'ordonnance', null, '.card-head', cliquer('button:has-text("Prescrire")'))
@@ -119,12 +122,14 @@ export async function plan({ nav, app, cliquer }) {
 
   // Sage-femme, infirmier
   const s = await nav.ouvrir('revue-sagefemme')
+  await cap(s, 'sagefemme-tableau', '/', 'main .md-kpis')
   await cap(s, 'sagefemme-patiente', `/patients/${awa.id}`, '.tab')
   const i = await nav.ouvrir('revue-infirmier')
   await cap(i, 'infirmier-file', '/accueil', '.queue-row')
 
   // Laboratoire
   const l = await nav.ouvrir('revue-labo')
+  await cap(l, 'laboratoire-tableau', '/', 'main .md-kpis')
   await cap(l, 'laboratoire', '/laboratoire', '.queue-row')
   await cap(l, 'laboratoire-demande', `/laboratoire/${examen.id}`, '.card-head')
   await cap(l, 'laboratoire-fiche', null, '.card-head', cliquer('button:has-text("Remplir la fiche")'))
@@ -146,7 +151,7 @@ export async function plan({ nav, app, cliquer }) {
 
   // Téléphone
   const t = await nav.ouvrir('revue-medecin', { tel: true })
-  await cap(t, 'medecin-tableau', '/', 'main')
+  await cap(t, 'medecin-tableau', '/', 'main .md-kpis')
   await cap(t, 'file', '/accueil', '.queue-row')
   await cap(t, 'patient', `/patients/${kabore.id}`, '.tab')
 
