@@ -38,6 +38,9 @@ figure img { width: 100%; border-radius: 2.5mm; border: 1px solid #dfe3ec; box-s
 figure.half img { width: 66%; margin: 0 auto; }
 .phones { display: flex; gap: 8mm; justify-content: center; }
 .phones figure { flex: 0 0 34%; }
+/* Trois téléphones sur une même ligne : <div class="phones trois"> */
+.phones.trois { gap: 5mm; }
+.phones.trois figure { flex-basis: 30%; }
 .phones figure img, .two-phone figure img { border-radius: 5mm; }
 figcaption { font-size: 8.8pt; color: #5d6475; margin-top: 1.5mm; text-align: center; }
 .box { border-radius: 2.5mm; padding: 3mm 4mm; margin: 0 0 4mm; page-break-inside: avoid; border-left: 4px solid; }
