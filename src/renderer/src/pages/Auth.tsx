@@ -11,6 +11,7 @@ import { ThemeMenu } from '../components/Topbar'
 import { CountryField, FiscalFields, ImagePicker } from '../components/CompanyFields'
 import { countryDefaults, countryProfile, DEFAULT_COUNTRY } from '@shared/countries'
 import { LangueChoix } from '../socle/langue-choix'
+import { VitrineConnexion, type Diapo } from '../socle/vitrine'
 const isDesktop = () => window.erp.kind === 'desktop'
 
 /**
@@ -37,22 +38,45 @@ export function AuthBackdrop() {
   )
 }
 
+// Diapositives de la page de connexion : vraies captures du logiciel (tools/connexion/captures.mjs)
+const DIAPOS: Diapo[] = [
+  { titre: "Votre entreprise d’un seul coup d’œil", texte: "Chiffre d’affaires, encaissements, factures en attente et stock : l’essentiel de votre activité, mis à jour en direct.", image: "./connexion/tableau-de-bord.webp", puces: ["Ventes en direct","Relances à faire"] },
+  { titre: "Des factures prêtes en quelques secondes", texte: "Devis, factures et avoirs à vos couleurs, envoyés à vos clients, avec le suivi de chaque paiement.", image: "./connexion/factures.webp", puces: ["Devis changés en factures","Paiements suivis"] },
+  { titre: "Une caisse rapide au comptoir", texte: "Encaissez en quelques gestes : le stock et la comptabilité se mettent à jour d’eux-mêmes.", image: "./connexion/caisse.webp", puces: ["Ticket de caisse","Stock à jour"] },
+  { titre: "Une comptabilité qui se tient toute seule", texte: "Journal, grand livre et bilan conformes au SYSCOHADA, préparés au fil de vos ventes et de vos achats.", image: "./connexion/bilan.webp", puces: ["Bilan prêt","Plan SYSCOHADA"] }
+]
+
+/**
+ * Cadre des écrans d'accueil. La connexion (carte étroite) prend la vitrine commune : diapositives du
+ * logiciel à gauche, formulaire à droite. Les assistants larges (premier démarrage, configuration)
+ * gardent toute la largeur sur l'arrière-plan animé.
+ */
 function AuthCard(props: { title: string; subtitle?: string; children: React.ReactNode; wide?: boolean; logo?: string }) {
+  const carte = (
+    <div className={`auth-card ${props.wide ? 'auth-wide' : ''}`}>
+      <div className="auth-brand">
+        {props.logo ? <img className="auth-company-logo" src={props.logo} alt="" /> : <BrandMark size={46} />}
+        <div>
+          <div className="auth-title">{props.title}</div>
+          {props.subtitle && <div className="muted">{props.subtitle}</div>}
+        </div>
+      </div>
+      {props.children}
+      {props.wide && <LangueChoix compact className="langue-auth" />}
+    </div>
+  )
+  if (!props.wide)
+    return (
+      <VitrineConnexion nom="IAM INVOICER" logo="./favicon.svg" slogan="Facturation, caisse et comptabilité" couleurs={['#071f45', '#1a55a8', '#e2a81f']} diapos={DIAPOS}>
+        <ThemeMenu floating />
+        {carte}
+      </VitrineConnexion>
+    )
   return (
     <div className="auth-screen">
       <AuthBackdrop />
       <ThemeMenu floating />
-      <div className={`auth-card ${props.wide ? 'auth-wide' : ''}`}>
-        <div className="auth-brand">
-          {props.logo ? <img className="auth-company-logo" src={props.logo} alt="" /> : <BrandMark size={46} />}
-          <div>
-            <div className="auth-title">{props.title}</div>
-            {props.subtitle && <div className="muted">{props.subtitle}</div>}
-          </div>
-        </div>
-        {props.children}
-        <LangueChoix compact className="langue-auth" />
-      </div>
+      {carte}
     </div>
   )
 }
