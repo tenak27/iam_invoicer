@@ -1,0 +1,2 @@
+Site entreprise construit par GitHub Actions depuis main (8161c47).
+Branche de déploiement : ne pas modifier à la main.
