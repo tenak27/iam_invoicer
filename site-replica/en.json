@@ -214,7 +214,10 @@
   "En savoir plus": "Learn more",
   "J’ai compris": "Got it",
   "Information sur les cookies": "About cookies",
-  "Commander IAM REPLICA sur WhatsApp": "Order IAM REPLICA on WhatsApp"
+  "Commander IAM REPLICA sur WhatsApp": "Order IAM REPLICA on WhatsApp",
+  "Options bonus": "Bonus options",
+  "Gestion des incidents : 75 000 FCFA / an": "Incident management: 75,000 FCFA a year (≈ €114)",
+  ", en plus d’une formule Pro ou Entreprise. Une panne connue et sans urgence (domaine expiré, maintenance prévue, panne chez l’hébergeur) se classe « incident mineur » avec son motif : elle reste surveillée et notée, mais ne met plus la console ni l’écran mural au rouge. Plus d’alerte répétée, et un rappel à la date de votre choix. L’option s’ajoute par carte depuis la console.": ", on top of a Pro or Enterprise plan. A known outage that is not urgent (domain expired, planned maintenance, outage at the hosting provider) is classified as a “minor incident” with its reason: it stays monitored and recorded, but no longer turns the console or the wall display red. No more repeated alerts, and a reminder on the date you choose. The option is added by card from the console."
  },
  "scripts": {
   "'assets/mascotte/'": "'../assets/mascotte/'",
