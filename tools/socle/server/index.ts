@@ -8,6 +8,7 @@
 //   /api/socle/licence        licence de l'espace client, formules et paiement (licence.ts)
 //   /api/socle/integrations   clés d'API, webhooks et leur verrouillage ; /api/v1/… pour les logiciels tiers (integrations.ts)
 //   /api/socle/recovery       « Mot de passe oublié ? » : code envoyé par la console (e-mail, WhatsApp) (recovery.ts)
+//   /api/socle/social         connexion et inscription avec Google, Facebook ou Microsoft (social.ts)
 //   /api/socle/export         export d'une liste (CSV) vers l'application installée sur téléphone (exports.ts)
 //
 // Branchement dans app.ts, avant les autres routes :  if (await socle(req, res, path)) return
@@ -19,6 +20,7 @@ import { DemoService, type DemoReview, type DemoSeed } from './demo'
 import { ExportService } from './exports'
 import { IntegrationsService, type IntegrationsConfig } from './integrations'
 import { RecoveryService, type RecoveryConfig } from './recovery'
+import { SocialService, type SocialConfig } from './social'
 import { LicenceService, visitorIp, type LicenceConfig } from './licence'
 export { purgeRows, ReviewSpace, spaceDemo, userDemo } from './demo'
 export { emitEvent, IntegrationLock, LOCKED_MESSAGE, UNLOCK_BLOCKED, UNLOCK_REFUSED, UNLOCK_REFUSED_CODE } from './integrations'
@@ -33,6 +35,7 @@ export { catalogProblems, McpEndpoint, toolName } from './mcp'
 export { coffreAvailable, configureCoffreKey, isSealed, seal, sealColumn, unseal, unsealOr } from './coffre'
 export type { McpAccess, McpArg, McpTool } from './mcp'
 export type { RecoveryConfig, RecoveryUser } from './recovery'
+export type { SocialConfig, SocialProfile, SocialProvider } from './social'
 
 export interface SocleOptions {
   /** Nom affiché de l'application (IAM BTP, Faso Artisans…). */
@@ -53,9 +56,11 @@ export interface SocleOptions {
   integrations?: IntegrationsConfig
   /** « Mot de passe oublié ? » : codes envoyés par la console (SMTP et WhatsApp d'IAM Technology). */
   recovery?: RecoveryConfig
+  /** Connexion et inscription avec Google, Facebook ou Microsoft (clés dans l'environnement, voir social.ts). */
+  social?: SocialConfig
 }
 
-export type SocleHandler = ((req: IncomingMessage, res: ServerResponse, path: string) => Promise<boolean>) & { notifier: Notifier | null; agent: ConsoleAgent | null; licence: LicenceService | null; integrations: IntegrationsService | null; recovery: RecoveryService | null }
+export type SocleHandler = ((req: IncomingMessage, res: ServerResponse, path: string) => Promise<boolean>) & { notifier: Notifier | null; agent: ConsoleAgent | null; licence: LicenceService | null; integrations: IntegrationsService | null; recovery: RecoveryService | null; social: SocialService | null }
 
 let current: Notifier | null = null
 
@@ -77,6 +82,8 @@ export function createSocle(opts: SocleOptions): SocleHandler {
   const licence = opts.licence && opts.db && opts.resolveUser ? new LicenceService({ db: opts.db, app: opts.app, config: opts.licence, resolveUser: opts.resolveUser }) : null
   const integrations = opts.integrations && opts.db && opts.resolveUser ? new IntegrationsService({ db: opts.db, app: opts.app, config: opts.integrations, resolveUser: opts.resolveUser, notify, version: opts.version, enforce: licence ? (u, n, a) => licence.enforce(u, n, a) : undefined }) : null
   const recovery = opts.recovery && opts.db && opts.resolveUser ? new RecoveryService({ db: opts.db, app: opts.app, config: opts.recovery, resolveUser: opts.resolveUser, notify }) : null
+  const social = opts.social && opts.db ? new SocialService({ db: opts.db, app: opts.app, config: opts.social }) : null
+  social?.init().catch((e) => console.warn('Connexion externe indisponible :', e?.message ?? e))
   const exportFiles = opts.resolveUser ? new ExportService(opts.resolveUser) : null
   const socle = async function socle(req: IncomingMessage, res: ServerResponse, path: string) {
     agent?.watch(res)
@@ -85,6 +92,7 @@ export function createSocle(opts: SocleOptions): SocleHandler {
       if (await demo.handle(req, res, path, ip())) return true
     }
     if (recovery && path.startsWith('/api/socle/recovery')) return recovery.handle(req, res, path, ip())
+    if (social && path.startsWith('/api/socle/social')) return social.handle(req, res, path, ip())
     if (licence && path.startsWith('/api/socle/licence')) return licence.handle(req, res, path)
     // Site de présentation : coordonnées de vente et demandes de licence des visiteurs (sans session)
     if (licence && (path === '/api/socle/vendor' || path === '/api/socle/commande')) return licence.handle(req, res, path)
@@ -114,5 +122,6 @@ export function createSocle(opts: SocleOptions): SocleHandler {
   socle.licence = licence
   socle.integrations = integrations
   socle.recovery = recovery
+  socle.social = social
   return socle
 }

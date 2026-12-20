@@ -1,0 +1,19 @@
+/* Boutons « Continuer avec Google, Facebook ou Microsoft » (base commune, social.tsx). */
+.socle-social { display: grid; gap: 8px; margin-top: 14px; }
+.socle-social-or { display: flex; align-items: center; gap: 10px; color: var(--muted, #6b7280); font-size: 13px; }
+.socle-social-or::before, .socle-social-or::after { content: ''; flex: 1; height: 1px; background: var(--border, rgba(127, 127, 127, 0.25)); }
+.socle-social-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.3));
+  background: var(--surface, #fff); color: var(--text, #1f2937);
+  font: inherit; font-weight: 600; font-size: 14px; text-decoration: none;
+  transition: background-color 120ms ease, transform 100ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.socle-social-btn:active { transform: scale(0.98); }
+@media (hover: hover) { .socle-social-btn:hover { background: var(--hover, rgba(127, 127, 127, 0.08)); } }
+.socle-social-btn:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: 2px; }
+.socle-social-btn[aria-disabled] { pointer-events: none; opacity: 0.6; }
+.socle-social-btn svg { flex: none; }
+@media (prefers-reduced-motion: reduce) { .socle-social-btn { transition: none; } .socle-social-btn:active { transform: none; } }
