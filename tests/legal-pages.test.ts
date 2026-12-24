@@ -34,4 +34,13 @@ describe('pages légales communes', () => {
     const html = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'confidentialite.html'), 'utf8')
     expect(html).toContain('href="/legal/suppression-compte.html"')
   })
+
+  it('la politique dit ce que fait vraiment la mesure d’audience et combien de temps les données restent', () => {
+    // Durées réelles : VISITS_DAYS (iam-console, audience.ts), iam-backup.sh (+14) et recuperer.ps1 ($Garder = 60)
+    const html = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'confidentialite.html'), 'utf8')
+    expect(html).toContain('90 jours pour les visites avec adresse IP')
+    expect(html).toContain('environ 60 jours pour les copies chiffrées')
+    expect(html).toContain('Google, Facebook ou Microsoft')
+    expect(html).not.toContain('ne permettent pas de vous identifier')
+  })
 })

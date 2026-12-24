@@ -14,7 +14,7 @@ const PAGES = ['confidentialite', 'conditions', 'mentions-legales', 'cookies', '
 // Date de dernière mise à jour affichée en tête de chaque page (une seule source), sauf les pages
 // modifiées depuis.
 const DATE = '19 novembre 2026'
-const DATES = { confidentialite: '12 décembre 2026', 'suppression-compte': '12 décembre 2026' }
+const DATES = { confidentialite: '24 décembre 2026', 'suppression-compte': '12 décembre 2026' }
 
 /** Écrit les pages légales de ce site dans <outDir>/legal/ (gabarits remplis + vendor.js copié). */
 export function writeLegalPages(outDir, { app, host, icon }) {

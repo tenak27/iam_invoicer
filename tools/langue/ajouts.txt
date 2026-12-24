@@ -1,0 +1,3 @@
+# Textes communs que l'extraction ne reconnaît pas (minuscules sans accent). Repris seulement si le
+# code de l'application les contient. Propres à une application : son fichier langues/ajouts.txt.
+ou inscrivez-vous avec

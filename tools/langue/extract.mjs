@@ -191,6 +191,10 @@ export function extractApp(appDir) {
     const attrs = [...body.matchAll(/\b(?:aria-label|title|alt|placeholder)="([^"]+)"/g)].map(m => m[1])
     for (const x of [...htmlText(body), ...attrs]) { const t = norm(x); if (looksText(t)) all.add(t) }
   }
+  // Textes de la base commune (tools/langue/ajouts.txt), gardés si le code de l'application les contient
+  const communs = readFileSync(new URL('./ajouts.txt', import.meta.url), 'utf8').split('\n').map(norm).filter(l => l && !l.startsWith('#'))
+  const sources = DIRS.flatMap(d => files(join(appDir, d))).map(f => readFileSync(f, 'utf8'))
+  for (const t of communs) if (sources.some(s => s.includes(t))) all.add(t)
   // Textes ajoutés à la main (relevés à l'écran, mots seuls que l'extraction ne peut pas distinguer d'un identifiant)
   const ajouts = join(appDir, 'src/renderer/src/langues/ajouts.txt')
   if (existsSync(ajouts)) for (const l of readFileSync(ajouts, 'utf8').split('\n')) { const t = norm(l); if (t && !t.startsWith('#')) all.add(t) }
