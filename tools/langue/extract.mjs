@@ -118,7 +118,9 @@ export function extractSource(code, file = 'x.tsx') {
     if (p.isBinaryExpression() && ['===', '!==', '==', '!='].includes(p.node.operator)) return true
     if (p.isSwitchCase()) return true
     if (p.isTaggedTemplateExpression?.()) return true
-    if (p.isCallExpression() && NOT_TEXT_CALL.test(calleeName(p.node.callee))) return true
+    // run(() => api(…), 'Enregistré.') : message de réussite affiché (à ne pas confondre avec run('SQL'))
+    const toast = p.isCallExpression() && calleeName(p.node.callee) === 'run' && path.key > 0 && /Function/.test(p.node.arguments[0]?.type ?? '')
+    if (!toast && p.isCallExpression() && NOT_TEXT_CALL.test(calleeName(p.node.callee))) return true
     if (p.isNewExpression() && /^(RegExp|URL|Intl\.\w+|Date)$/.test(calleeName(p.node.callee))) return true
     if (p.isJSXAttribute()) {
       const n = p.node.name.name
