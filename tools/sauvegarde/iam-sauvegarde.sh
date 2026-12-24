@@ -3,7 +3,8 @@
 #
 # Chaque nuit (cron, voir LISEZMOI.md) : pour chaque logiciel IAM qui tourne (dossier /opt/iam-* ou
 # /opt/faso-artisans), exporte toutes ses bases (pg_dump, une par fichier), ses rôles, et copie ses
-# clés (deploy/.env, tokens.json). Le tout est mis dans une seule archive, chiffrée avec le certificat
+# clés (deploy/.env, tokens.json) et ses fichiers déposés (volume <logiciel>_files : IAM CLOUD).
+# Le tout est mis dans une seule archive, chiffrée avec le certificat
 # public depot.crt : le serveur peut écrire une archive, il ne peut pas la relire. La clé privée reste
 # sur le poste d'IAM Technology, qui vient chercher les archives (recuperer.ps1).
 #
@@ -49,6 +50,12 @@ while IFS='|' read -r name dir; do
   for f in "$dir/.env" "$dir/tokens.json"; do
     if [ -f "$f" ]; then cp "$f" "$out/cles/$(basename "$f" | sed 's/^\./point-/')"; fi
   done
+  # Fichiers déposés par les utilisateurs, gardés hors de la base (volume Docker <logiciel>_files)
+  if docker volume inspect "${label}_files" >/dev/null 2>&1; then
+    mkdir -p "$out/fichiers"
+    docker run --rm --network none -v "${label}_files:/data:ro" postgres:17-alpine tar -czf - -C /data . > "$out/fichiers/fichiers.tar.gz" \
+      || echo "AVERTISSEMENT : fichiers de $label copiés en partie" >&2
+  fi
   logiciels=$((logiciels + 1))
 done < "$work/.conteneurs"
 rm -f "$work/.conteneurs"

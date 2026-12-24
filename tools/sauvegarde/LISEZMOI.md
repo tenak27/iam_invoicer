@@ -13,7 +13,7 @@ Pour chaque logiciel lancé depuis `/opt/iam-*` ou `/opt/faso-artisans` :
 - `cles/point-env` : le fichier `deploy/.env` (clé de chiffrement `SECRETS_KEY`, mots de passe, jetons) ;
 - `cles/tokens.json` : les jetons de la console.
 
-Non sauvegardé : les fichiers déposés par les utilisateurs (volume `files` d'IAM CLOUD) et les installateurs.
+Les fichiers déposés par les utilisateurs d'IAM CLOUD (volume `iam-cloud_files`) y sont aussi. Non sauvegardé : les installateurs.
 
 ## Où
 
@@ -38,6 +38,17 @@ Elle n'a pas de mot de passe ; pour en mettre un sur la copie : `openssl pkey -i
 .\verifier.ps1          # ouvre la dernière archive, contrôle les empreintes et les exports, efface la copie en clair
 ```
 
+## Essayer une restauration
+
+À faire de temps en temps (chaque trimestre, et après un changement du serveur), depuis Git Bash :
+
+```sh
+bash tools/sauvegarde/essai-restauration.sh      # dernière archive ; ou le chemin d'une archive précise
+```
+
+Chaque base est restaurée dans un PostgreSQL jetable du serveur (sans réseau), ses tables et ses lignes sont comptées et
+comparées à la base en service, puis tout est effacé. Aucune donnée n'est affichée.
+
 ## Restaurer une base
 
 ```powershell
@@ -52,6 +63,12 @@ ssh root@<serveur>
 cd /opt/iam-btp/deploy
 docker compose -p iam-btp exec -T db pg_restore -U iam -d iam_btp --clean --if-exists < /root/iam_btp.dump
 rm /root/iam_btp.dump
+```
+
+Les fichiers déposés dans IAM CLOUD sont à part, dans `iam-cloud\fichiers\fichiers.tar.gz` ; après l'avoir envoyé au serveur :
+
+```sh
+docker run --rm -i -v iam-cloud_files:/data postgres:17-alpine tar -xzf - -C /data < /root/fichiers.tar.gz
 ```
 
 Effacer `C:\restauration` ensuite : il contient les clés en clair.
