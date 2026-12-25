@@ -1,7 +1,7 @@
 // Pages légales de FASO ARTISANS : place de marché entre particuliers et artisans, et non logiciel de
 // gestion. Les phrases du gabarit commun qui n'y sont pas vraies (sous-traitant, espaces, export) sont
 // remplacées ici ; legal.mjs échoue si l'une d'elles ne s'y trouve plus.
-// Source des affirmations : faso-artisans/src/server/services/{artisans,media,requests,blocks}.ts.
+// Source des affirmations : faso-artisans/src/server/services/{artisans,media,requests,blocks,twofa}.ts.
 const entre = (debut, fin) => ({ debut, fin })
 
 export const FASO = {
@@ -29,8 +29,8 @@ export const FASO = {
     ['Votre consentement, pour les communications commerciales', "Votre consentement, pour l'accès à la position de votre téléphone et pour les communications commerciales"],
     ['les utilisateurs que vous créez dans votre espace, selon les rôles que vous leur donnez ;', "les autres utilisateurs, dans les limites décrites à « Qui voit quoi ? » ;"],
     ["pour les SMS et messages WhatsApp que vous choisissez d'envoyer depuis l'application.", "pour les codes de vérification et les avis envoyés par SMS ou WhatsApp. Le fond de carte vient d'OpenStreetMap : quand vous ouvrez la carte, votre appareil lui transmet son adresse IP et la zone affichée."],
-    ["pour l'assistance et la maintenance, avec double authentification ;", "pour la vérification des artisans, les litiges, l'assistance et la maintenance ;"],
-    [" double authentification obligatoire pour l'équipe de l'éditeur,", ''],
+    ["pour l'assistance et la maintenance, avec double authentification ;", "pour la vérification des artisans, les litiges, l'assistance et la maintenance, avec double authentification ;"],
+    ["double authentification obligatoire pour l'équipe de l'éditeur,", "double authentification obligatoire pour les comptes d'administration,"],
     [entre('<li>Compte et données métier', '</li>'),
       "<li>Compte, profil, demandes, messages et photos : tant que votre compte existe, puis jusqu'à 30 jours après votre demande de suppression ;</li>\n    <li>Pièce d'identité : tant que le compte de l'artisan existe ; vous pouvez en demander l'effacement plus tôt, ce qui peut entraîner le retrait du badge « Vérifié » ;</li>"],
     ['Demandes de licence et paiements : 10 ans', 'Paiements des formules et commissions : 10 ans'],

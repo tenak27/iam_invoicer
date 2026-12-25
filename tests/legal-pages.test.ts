@@ -48,7 +48,8 @@ describe('pages légales communes', () => {
     const faso = readFileSync(join(write('FASO ARTISANS', 'artisans-bf.com'), 'confidentialite.html'), 'utf8')
     for (const t of ["pièce d'identité", 'position', 'OpenStreetMap', 'signalement']) expect(faso).toContain(t)
     // Pas d'export dans cette application, et l'éditeur n'y est pas un simple sous-traitant
-    for (const t of ['propose l\'export', 'comme sous-traitant', 'utilisateurs que vous créez', 'double authentification']) expect(faso).not.toContain(t)
+    for (const t of ['propose l\'export', 'comme sous-traitant', 'utilisateurs que vous créez']) expect(faso).not.toContain(t)
+    expect(faso).toContain("double authentification obligatoire pour les comptes d'administration")
     const btp = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'confidentialite.html'), 'utf8')
     expect(btp).toContain('comme sous-traitant')
     expect(btp).not.toContain('OpenStreetMap')
