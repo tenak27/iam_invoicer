@@ -6,6 +6,7 @@
 //   injectLegal(html)                            — ajoute les liens légaux au pied et le bandeau cookies.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { FASO } from './legal-faso.mjs'
 
 const DIR = fileURLToPath(new URL('./legal/', import.meta.url))
 // suppression-compte : demande de suppression du compte (exigée par Google Play pour les applications
@@ -14,15 +15,30 @@ const PAGES = ['confidentialite', 'conditions', 'mentions-legales', 'cookies', '
 // Date de dernière mise à jour affichée en tête de chaque page (une seule source), sauf les pages
 // modifiées depuis.
 const DATE = '19 novembre 2026'
-const DATES = { confidentialite: '24 décembre 2026', 'suppression-compte': '12 décembre 2026' }
+const DATES = { confidentialite: '24 décembre 2026', 'suppression-compte': '25 décembre 2026' }
+// Sites dont les traitements diffèrent du texte commun : remplacements par page.
+const PROPRES = { 'artisans-bf.com': FASO }
+
+function adapter(html, regles, page) {
+  for (const [quoi, par] of regles) {
+    let cible = quoi
+    if (typeof quoi !== 'string') {
+      const i = html.indexOf(quoi.debut)
+      const j = html.indexOf(quoi.fin, i)
+      cible = i >= 0 && j >= 0 ? html.slice(i, j + quoi.fin.length) : quoi.debut
+    }
+    if (html.split(cible).length !== 2) throw new Error(`legal ${page} : passage à remplacer introuvable ou en double : ${cible.slice(0, 60)}`)
+    html = html.replace(cible, () => par)
+  }
+  return html
+}
 
 /** Écrit les pages légales de ce site dans <outDir>/legal/ (gabarits remplis + vendor.js copié). */
 export function writeLegalPages(outDir, { app, host, icon }) {
   if (!app || !host || !icon) throw new Error('writeLegalPages : app, host et icon attendus')
   mkdirSync(`${outDir}/legal`, { recursive: true })
   for (const name of PAGES) {
-    const html = readFileSync(`${DIR}${name}.html`, 'utf8')
-      .replace(/\r\n?/g, '\n')
+    const html = adapter(readFileSync(`${DIR}${name}.html`, 'utf8').replace(/\r\n?/g, '\n'), PROPRES[host]?.[name] ?? [], name)
       .replaceAll('{{APP_URI}}', encodeURIComponent(app))
       .replaceAll('{{APP}}', app)
       .replaceAll('{{HOST}}', host)

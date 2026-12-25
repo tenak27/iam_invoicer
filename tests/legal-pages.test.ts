@@ -43,4 +43,20 @@ describe('pages légales communes', () => {
     expect(html).toContain('Google, Facebook ou Microsoft')
     expect(html).not.toContain('ne permettent pas de vous identifier')
   })
+
+  it('FASO ARTISANS décrit ses propres traitements, sans les phrases réservées aux logiciels de gestion', () => {
+    const faso = readFileSync(join(write('FASO ARTISANS', 'artisans-bf.com'), 'confidentialite.html'), 'utf8')
+    for (const t of ["pièce d'identité", 'position', 'OpenStreetMap', 'signalement']) expect(faso).toContain(t)
+    // Pas d'export dans cette application, et l'éditeur n'y est pas un simple sous-traitant
+    for (const t of ['propose l\'export', 'comme sous-traitant', 'utilisateurs que vous créez', 'double authentification']) expect(faso).not.toContain(t)
+    const btp = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'confidentialite.html'), 'utf8')
+    expect(btp).toContain('comme sous-traitant')
+    expect(btp).not.toContain('OpenStreetMap')
+  })
+
+  it('la page de suppression donne la même durée de sauvegarde que la politique de confidentialité', () => {
+    const html = readFileSync(join(write('IAM BTP', 'btp.iamtechnology.store'), 'suppression-compte.html'), 'utf8')
+    expect(html).toContain('environ 60 jours')
+    expect(html).toContain('about 60 days')
+  })
 })
